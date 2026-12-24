@@ -4,7 +4,7 @@
 // rail, which stays, and the reason is still said. And no card showed its
 // whole text (a spell's description, what changes at higher levels) outside
 // the board panel: the read panel and the aim bar both open it on asking.
-import { check, eventually, untilStill } from "../lib.mjs";
+import { check, eventually, raisedCard, untilStill } from "../lib.mjs";
 
 const visible = (locator) => locator.locator("visible=true");
 
@@ -46,9 +46,9 @@ export default {
     // press is forced, as a finger's would land.
     if (t.touch) await (t.app ? shield.tap({ force: true }) : shield.click({ force: true }));
     else await press(shield);
-    const panel = visible(page.locator(`${root}.hand-read`));
+    const panel = visible(page.locator(t.touch ? ".hand-card-sheet .hand-read" : `${root}.hand-read`));
     await eventually(() => panel.count(), { label: "the read panel of the held card" });
-    const notice = page.locator(`${root}section[aria-label="Your hand"] p[role="status"]`).locator("visible=true").first();
+    const notice = (t.touch ? panel.locator("p").last() : page.locator(`${root}section[aria-label="Your hand"] p[role="status"]`).locator("visible=true").first());
     await eventually(async () => (await notice.count()) && (await notice.innerText()).trim().length > 0, { label: "the reason, still said" });
     check(await visible(fan.locator("button.hand-card")).count() > 0, "the rail stays beside the panel");
     const read = await panel.first().evaluate((box) => ({
@@ -98,7 +98,7 @@ export default {
       await eventually(async () => !(await panel.count()), { label: "the read panel closed" });
       await backOnShield();
       await press(card("Magic Missile"));
-      const aim = visible(page.locator(`${root}.hand-aim:not(.hand-read)`)).first();
+      const aim = raisedCard(page, page.locator(`${root}section[aria-label="Your hand"]`));
       await eventually(() => aim.count(), { label: "the aim bar of Magic Missile" });
       check(!(await aim.locator(".hand-full-text-toggle").count()), "nor does a playable card's aim bar");
       await heldWhileAimed(aim);
@@ -131,7 +131,7 @@ export default {
     // with what changes at higher levels.
     const missile = card("Magic Missile");
     await press(missile);
-    const aim = visible(page.locator(`${root}.hand-aim:not(.hand-read)`)).first();
+    const aim = raisedCard(page, page.locator(`${root}section[aria-label="Your hand"]`));
     await eventually(() => aim.count(), { label: "the aim bar of Magic Missile" });
     await t.tap(aim.locator(".hand-full-text-toggle"));
     const aimBody = aim.locator(".hand-full-text-body");

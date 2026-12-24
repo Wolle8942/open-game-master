@@ -5,7 +5,7 @@
 // the board's distances (PlayerMapView.feet) now keep it to the ally in
 // reach. The card is a finger's size on a phone, named for a screen reader,
 // and played from the aim bar like any reaction (the seed's bench2.paladin).
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedIs, raisedSend, untilStill } from "../lib.mjs";
 
 export default {
   name: "paladin-reactions",
@@ -50,8 +50,8 @@ export default {
     }
     // Played: the aim bar names it, and it goes out as Sela's reaction.
     await t.tap(nearCard);
-    const send = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /glorious defense/i.test(await send.innerText()), { label: "the aim bar for Glorious Defense" });
+    const send = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /glorious defense/i), { label: "the aim bar for Glorious Defense" });
     const played = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${bench.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);
     const answer = await played;

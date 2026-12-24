@@ -8,7 +8,7 @@
 // A fighter's cards fold under Items; at a wizard's table the same card is under
 // Spells and under Items. The lead runs these tables and plays at them, so a card
 // resolves as it is played.
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedCard, raisedSend, untilStill } from "../lib.mjs";
 
 const RING = "Ring of Spell Storing";
 
@@ -52,6 +52,8 @@ const scenario = {
       // Played, a card leaves its group shut: the spell is read inside it again.
       if (!(await back.count()) && (await groupCard("items").count())) {
         await openGroup("items");
+        // It opens on a section with a card to play, which a spent ring is not.
+        await t.tap(page.locator(`${root}.hand-group`).getByRole("tab", { name: new RegExp(RING) }).first());
         await eventually(() => card(spell).count(), { label: `${spell}'s card under Items` });
         const label = await labelOf(spell);
         await closeGroup();
@@ -148,14 +150,14 @@ const scenario = {
     // From the keyboard, which a fan's overlapping cards cannot get in the way of.
     await card("Hold Person").focus();
     await page.keyboard.press("Enter");
-    const aimBar = page.locator(`${root}.hand-aim`).locator("visible=true").first();
+    const aimBar = raisedCard(page, page.locator(`${root}section[aria-label="Your hand"]`));
     await eventually(() => aimBar.count(), { label: "the aim bar" });
     await t.tap(aimBar.getByRole("group", { name: "Targets" }).getByRole("button", { name: /Goblin/ }).first());
-    const commit = aimBar.getByRole("button", { name: "Ring: Hold Person", exact: true }).first();
+    const commit = aimBar.locator(".hand-aim-send button").last();
     await eventually(() => commit.isEnabled(), { label: "the aim bar's button" });
     const said = await page.evaluate(() => document.body.textContent ?? "");
     check(said.includes(`I cast Hold Person from my ${RING} at Goblin`), "the sentence says it comes out of the ring");
-    await inBothThemes("aimed", `${root}.hand-aim`);
+    await inBothThemes("aimed", ".hand-aim");
     const played = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${table.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     played.catch(() => {});
     await t.tap(commit);
@@ -204,7 +206,7 @@ const scenario = {
     );
     await inBothThemes("reaction", `${root}[role="group"][aria-label="Reactions"]`);
     await t.tap(chip);
-    const send = page.locator(`${root}.hand-aim`).getByRole("button", { name: "Ring: Shield", exact: true }).locator("visible=true").first();
+    const send = raisedSend(page, page.locator(`${root}section[aria-label="Your hand"]`));
     await eventually(() => send.isEnabled(), { label: "Shield's button" });
     const cast = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${table.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     cast.catch(() => {});

@@ -9,6 +9,7 @@ import { useLocale, useT } from "@/lib/locale";
 import { contentName } from "@/lib/content/names";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { HandCardFace, HandPreviewRows, typeLabel, typeTone } from "@/app/campaigns/[campaignId]/HandCardFace";
+import { useFinger } from "@/app/campaigns/[campaignId]/useFinger";
 import type { HandCard } from "@/lib/battlemap/hand";
 import { previewRows } from "@/lib/battlemap/hand-play";
 import {
@@ -64,6 +65,7 @@ function MonsterHandInner({
 }) {
   const t = useT();
   const locale = useLocale();
+  const finger = useFinger();
   // A foe's stored name reads in the reader's language when the official
   // maps carry it; everything sent (ids, invokes) keeps the stored name.
   const shown = (name: string) => contentName("monsters", name, locale);
@@ -288,6 +290,7 @@ function MonsterHandInner({
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from a card inside the hand drops the aim; the section is not a control of its own
     <section
       className="hand"
+      data-finger={finger ? "true" : undefined}
       data-tour="monster-hand"
       aria-label={t("The monsters' hand")}
       onKeyDown={(event) => {

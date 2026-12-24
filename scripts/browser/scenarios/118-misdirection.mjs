@@ -4,7 +4,7 @@
 // the pick: the arrow comes off the rogue and lands on the goblin in its line,
 // whose body gave the rogue cover. On a desktop and
 // a phone, day and night, the Hand through axe (the seed's bench2.misdirection).
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedCard, raisedIs, raisedSend, untilStill } from "../lib.mjs";
 
 export default {
   name: "misdirection",
@@ -42,11 +42,11 @@ export default {
     }
 
     await t.tap(chip);
-    const picks = hand.locator('[role="group"][aria-label="Targets"]').locator("visible=true").first();
+    const picks = raisedCard(page, hand).getByRole("group", { name: "Targets" });
     await eventually(() => picks.isVisible(), { timeoutMs: 20_000, label: "the creatures to pick from" });
     const options = picks.getByRole("button");
     check((await options.count()) === 1, `one creature to pick, the goblin beside Vex (${await options.count()}: ${await picks.innerText()})`);
-    await hand.evaluate((node) => node.setAttribute("data-misdirection", "hand"));
+    await raisedCard(page, hand).evaluate((node) => node.setAttribute("data-misdirection", "hand"));
     for (const theme of ["dark", "light"]) {
       await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
       await untilStill(page).catch(() => undefined);
@@ -56,8 +56,8 @@ export default {
     }
 
     await t.tap(options.first());
-    const send = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /misdirection/i.test(await send.innerText()), { label: "the aim bar for Misdirection" });
+    const send = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /misdirection/i), { label: "the aim bar for Misdirection" });
     const resolving = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${bench.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);
     const resolved = await resolving;
@@ -91,7 +91,7 @@ export default {
     const offChip = strips.filter({ hasText: off.vex.name }).getByRole("button", { name: /^Misdirection/ }).first();
     await eventually(() => offChip.isVisible(), { timeoutMs: 20_000, label: "Vex's Misdirection, off their turn" });
     await t.tap(offChip);
-    const offPicks = hand.locator('[role="group"][aria-label="Targets"]').locator("visible=true").first();
+    const offPicks = raisedCard(page, hand).getByRole("group", { name: "Targets" });
     await eventually(() => offPicks.isVisible(), { timeoutMs: 20_000, label: "the creatures to pick from, off turn" });
     const offered = offPicks.getByRole("button");
     check((await offered.count()) === 3, `both other goblins and Brom are offered (${await offPicks.innerText()})`);
@@ -99,8 +99,8 @@ export default {
     check(!(await offPicks.innerText()).includes(off.vex.name), "not Vex, whose hit it answers");
     await t.shot("misdirection-off-turn");
     await t.tap(offPicks.getByRole("button", { name: new RegExp(`^${nameOf(off.beside)}`) }).first());
-    const offSend = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /misdirection/i.test(await offSend.innerText()), { label: "the aim bar off turn" });
+    const offSend = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /misdirection/i), { label: "the aim bar off turn" });
     const offResolving = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${off.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(offSend);
     const offAnswer = await offResolving;

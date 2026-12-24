@@ -3,7 +3,7 @@
 // ally and not under the fighter's own; played, it goes out as the fighter's
 // reaction to that hit. Reflexive Resistance is offered under the
 // ranger's own hit and not under an ally's (the seed's bench2.echo and bench2.drake).
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedIs, raisedSend, untilStill } from "../lib.mjs";
 
 export default {
   name: "echo-drake-reactions",
@@ -65,8 +65,8 @@ export default {
     const open = ((await (await api.get(`${base}/api/campaigns/${echo.id}`)).json()).encounter?.lastHits ?? []).filter((hit) => hit.characterId === echo.ally.id);
     check(open.length === 1, `one open hit on ${echo.ally.name} (${JSON.stringify(open).slice(0, 300)})`);
     await t.tap(martyr);
-    const send = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /shadow martyr/i.test(await send.innerText()), { label: "the aim bar for Shadow Martyr" });
+    const send = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /shadow martyr/i), { label: "the aim bar for Shadow Martyr" });
     await t.shot("shadow-martyr-aim");
     const played = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${echo.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);

@@ -13,9 +13,11 @@ import { askConcentrationSwap, isConcentrationQuestion } from "@/components/conc
 import type { ConcentrationSwap } from "@/lib/dm/concentration-confirm-logic";
 import { HandAimBar, HandReadPanel, type HandTargetChip } from "@/app/campaigns/[campaignId]/HandAimBar";
 import { costShort, HandCardFace, HandPlayedCard, WIELD_LABEL } from "@/app/campaigns/[campaignId]/HandCardFace";
+import { HandCardSheet, HandCardWords } from "@/app/campaigns/[campaignId]/HandCardSheet";
 import { HandArrange } from "@/app/campaigns/[campaignId]/HandArrange";
 import { HandMoreSheet } from "@/app/campaigns/[campaignId]/HandMoreSheet";
 import { HandGroupFace, HandGroupView, fanStep } from "@/app/campaigns/[campaignId]/HandGroups";
+import { useFinger } from "@/app/campaigns/[campaignId]/useFinger";
 import { useHandLayout } from "@/app/campaigns/[campaignId]/useHandLayout";
 import { HAND_TUTORIAL_ID, HandTutorial } from "@/app/campaigns/[campaignId]/HandTutorial";
 import { useHandSpells, useHandSummons } from "@/app/campaigns/[campaignId]/HandSpells";
@@ -444,6 +446,12 @@ function HandInner({
   const [pickedId, setPickedId] = useState<string | null>(null);
   // A card that cannot be played now, opened to be read (HandReadPanel).
   const [readId, setReadId] = useState<string | null>(null);
+  // On a touchscreen the card pressed is held up large (HandCardSheet.tsx):
+  // a finger has no hover to read it by.
+  const finger = useFinger();
+  const [large, setLarge] = useState(false);
+  // A rider opened large, to be read before it is put on an attack.
+  const [riderReadId, setRiderReadId] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [riderIds, setRiderIds] = useState<string[]>([]);
   const [played, setPlayed] = useState<{ card: HandCard; seq: number } | null>(null);
@@ -480,6 +488,7 @@ function HandInner({
   const picked = cards.find((card) => card.id === pickedId && !card.disabled) ?? null;
   // Read only while it stays unplayable: once the turn comes, a press aims it.
   const reading = picked ? null : cards.find((card) => card.id === readId && card.disabled) ?? null;
+  const riderReading = large && !picked && !reading ? cards.find((card) => card.id === riderReadId && !card.disabled) ?? null : null;
   const riders = useMemo(
     () => cards.filter((card) => riderIds.includes(card.id) && !card.disabled),
     [cards, riderIds],
@@ -561,6 +570,8 @@ function HandInner({
   }, [pickedId]);
 
   const clearAim = useCallback(() => {
+    setLarge(false);
+    setRiderReadId(null);
     setPickedId(null);
     setTargetId(null);
     resetChoices();
@@ -691,7 +702,10 @@ function HandInner({
         say(castRefusalLine(card.disabled, t, locale));
         // Not while another card is aimed: its bar keeps the place, and the
         // panel would only open unasked once that card is let go.
-        if (!native && !picked) setReadId(card.id);
+        if (!native && !picked) {
+          setReadId(card.id);
+          setLarge(finger);
+        }
         return;
       }
       setReadId(null);
@@ -700,12 +714,20 @@ function HandInner({
       setMoreOpen(false);
       // The player chose for themselves: an ask still out is let go.
       if (suggestAsking) clearSuggest();
+      const hold = finger && !native;
       if (card.type === "rider") {
+        // With a card already raised in the bar it joins that one, as before.
+        if (hold && !picked) {
+          setLarge(true);
+          setRiderReadId(card.id);
+          return;
+        }
         setRiderIds((current) => (current.includes(card.id) ? current.filter((id) => id !== card.id) : [...current, card.id]));
         // A maneuver rides the next attack card, which is in the main hand.
         setOpenGroupId(null);
         return;
       }
+      setLarge(hold);
       // A suggested card comes up already aimed at the creature it was
       // picked for; a tap on the board made before it still wins.
       setTargetId(boardTarget.current ?? marks.get(card.id)?.targetId ?? null);
@@ -714,7 +736,7 @@ function HandInner({
       resetChoices();
       setPickedId((current) => (!native && current === card.id ? null : card.id));
     },
-    [say, resetChoices, picked, suggestAsking, clearSuggest, marks, t, locale],
+    [say, resetChoices, picked, suggestAsking, clearSuggest, marks, t, locale, finger],
   );
 
   // The read panel closed (its Close, or Escape): the keyboard goes back to
@@ -722,6 +744,7 @@ function HandInner({
   const closeRead = useCallback(() => {
     const id = readId;
     setReadId(null);
+    setLarge(false);
     if (!id) return;
     window.requestAnimationFrame(() => {
       const card = [...(sectionRef.current?.querySelectorAll<HTMLElement>("[data-card-id]") ?? [])].find(
@@ -852,7 +875,9 @@ function HandInner({
         // A card played from a group goes home with it: End turn and the
         // attacks are in the main hand.
         setOpenGroupId(null);
-      }, LEFT_MS);
+        // The large card lies over the fan its played copy flies from: it goes
+        // at once, where the bar waits for the card to have left.
+      }, large ? 0 : LEFT_MS);
       // A second card played inside the first one's beat takes the stage over.
       window.clearTimeout(playedTimer.current);
       playedTimer.current = window.setTimeout(() => setPlayed(null), PLAYED_MS);
@@ -862,7 +887,7 @@ function HandInner({
       commitBusy.current = false;
       setSending(false);
     }
-  }, [picked, raised, sheet, sending, sentence, campaignId, aim, attachedRiders, choices, signature, setPending, onReactionSent, boardName, setInput, clearAim, say, toComposer, inputBlocked, blockedReason, boardNative, turnHeld, t, suggestAsking, clearSuggest, noticeKey]);
+  }, [picked, raised, sheet, sending, sentence, campaignId, aim, attachedRiders, choices, signature, setPending, onReactionSent, boardName, setInput, clearAim, say, toComposer, inputBlocked, blockedReason, boardNative, turnHeld, t, suggestAsking, clearSuggest, noticeKey, large]);
 
   const nativePanel = useMemo<BoardPanel | null>(() => {
     if (!boardNative) return null;
@@ -1034,6 +1059,8 @@ function HandInner({
     resetChoices();
     boardTarget.current = null;
     setPickedId(entry.card.id);
+    // Played for the player, it needs no reading first.
+    setLarge(finger && !(play && entry.ready));
     setTargetId(entry.target?.id ?? null);
     if (play && entry.ready) {
       boardRequest.current = true;
@@ -1053,6 +1080,16 @@ function HandInner({
   // (issue 96): its preview still opens, and the reason is said once.
   const waitingOn = waitingHand(sheet, turn, t);
   const isWaiting = (card: HandCard) => card.disabled !== null && Boolean(waitingOn?.sentences.has(card.disabled));
+
+  // The one card held up large, whatever it was pressed for; the bar and the
+  // read panel in the fan's place are for the rest.
+  const largeCard = large && !boardNative && !collapsed ? (picked ?? reading ?? riderReading) : null;
+  const barUp = Boolean(picked) && !largeCard;
+  const closeLarge = () => {
+    if (picked) releaseAim();
+    else if (reading) closeRead();
+    else clearAim();
+  };
 
   const { fan, more, displaced, fresh } = arrangement;
   const urgent = fan.filter((unit): unit is HandCard => !isGroup(unit) && isUrgentCard(unit));
@@ -1103,6 +1140,38 @@ function HandInner({
     return best;
   }, 0);
 
+  // One bar, in the fan's place or in the large card.
+  const aimBar = (card: HandCard, inSheet: boolean) => (
+    <HandAimBar
+      card={card}
+      large={inSheet}
+      onAimOnBoard={inSheet ? () => setLarge(false) : undefined}
+      targets={offered}
+      aim={aim}
+      onAim={(target) => {
+        setTargetId(target.id);
+        // A chip outranks a tap made on the board earlier, whose
+        // sentence is still in the box; it goes so the chip can win.
+        if (boardName) setInput("");
+      }}
+      riders={attachedRiders}
+      onDropRider={(rider) => setRiderIds((current) => current.filter((id) => id !== rider.id))}
+      rows={rows}
+      sentence={displaySentence}
+      sending={sending}
+      {...barProps}
+      onShare={splits ? barProps.onShare : undefined}
+      onRefused={say}
+      // A reaction is taken on anyone's turn: the initiative floor
+      // does not hold it (the engine's canAct judges it instead).
+      blocked={inputBlocked && card.cost !== "reaction" && card.intent.card !== "reaction" ? blockedReason : null}
+      onBack={releaseAim}
+      onEdit={() => toComposer(sentence)}
+      onCommit={() => void commit()}
+      suggestion={pickedWhy}
+    />
+  );
+
   return (
     <HandSuggestContext.Provider value={marks}>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from a card or a field inside the Hand backs out one step (the aim, the read panel, a group); the section is not a control of its own */}
@@ -1110,17 +1179,19 @@ function HandInner({
       ref={sectionRef}
       className="hand"
       data-tour="battle-hand"
+      data-finger={finger ? "true" : undefined}
       data-tutorial={showTutorial ? "true" : undefined}
       data-group-open={openGroup ? "true" : undefined}
       // The aim panel is up: on the board the Hand holds it to its share
       // and scrolls (world.css).
-      data-aim={picked && !boardNative ? "true" : undefined}
+      data-aim={barUp && !boardNative ? "true" : undefined}
       // A held card's read panel is up: on a short board it lies over the
       // cards' feet with the reason under it (world.css).
-      data-read={reading && !boardNative && !collapsed ? "true" : undefined}
+      data-read={reading && !largeCard && !boardNative && !collapsed ? "true" : undefined}
       aria-label={t("Your hand")}
       onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
+        // The large card closes on its own Escape.
+        if (event.key !== "Escape" || largeCard) return;
         // Escape in a group's search box clears the words first.
         const typed = event.target instanceof HTMLInputElement && event.target.value !== "";
         if (typed) return;
@@ -1269,7 +1340,7 @@ function HandInner({
               conditions={conditions}
               isWaiting={isWaiting}
               freshIds={freshIds}
-              aiming={Boolean(picked)}
+              aiming={barUp}
               folding={folding || Boolean(leaving)}
               onPick={pick}
               onBack={backToHand}
@@ -1277,7 +1348,7 @@ function HandInner({
           ) : (
           <div
             className="hand-fan"
-            data-aiming={picked ? "true" : undefined}
+            data-aiming={barUp ? "true" : undefined}
             data-more={more.length ? "true" : undefined}
             data-folding={folding || leaving ? "true" : undefined}
             role="group"
@@ -1335,33 +1406,8 @@ function HandInner({
           </div>
           )}
           {played ? <HandPlayedCard key={played.seq} card={played.card} t={t} /> : null}
-          {picked && !boardNative ? (
-            <HandAimBar
-              card={picked}
-              targets={offered}
-              aim={aim}
-              onAim={(target) => {
-                setTargetId(target.id);
-                // A chip outranks a tap made on the board earlier, whose
-                // sentence is still in the box; it goes so the chip can win.
-                if (boardName) setInput("");
-              }}
-              riders={attachedRiders}
-              onDropRider={(rider) => setRiderIds((current) => current.filter((id) => id !== rider.id))}
-              rows={rows}
-              sentence={displaySentence}
-              sending={sending}
-              {...barProps}
-              onShare={splits ? barProps.onShare : undefined}
-              onRefused={say}
-              // A reaction is taken on anyone's turn: the initiative floor
-              // does not hold it (the engine's canAct judges it instead).
-              blocked={inputBlocked && picked.cost !== "reaction" && picked.intent.card !== "reaction" ? blockedReason : null}
-              onBack={releaseAim}
-              onEdit={() => toComposer(sentence)}
-              onCommit={() => void commit()}
-              suggestion={pickedWhy}
-            />
+          {picked && barUp && !boardNative ? (
+            aimBar(picked, false)
           ) : reading && !boardNative ? null : riders.length ? (
             <p className="mt-1 animate-fade-up text-xs text-amber-200/80">
               {t("{names} will ride your next attack card. Press it again to take it off.", { names: riders.map((rider) => rider.name).join(", ") })}
@@ -1374,7 +1420,7 @@ function HandInner({
           read without the Hand growing over the map (world.css,
           data-hand-share). Elsewhere the seat is only where they stand. */}
       <div className="hand-read-seat">
-        {reading && !boardNative && !collapsed ? <HandReadPanel card={reading} onClose={closeRead} /> : null}
+        {reading && !largeCard && !boardNative && !collapsed ? <HandReadPanel card={reading} onClose={closeRead} /> : null}
         {/* Inset past the shake (5px each way, say() above): on a phone the hand
             scrolls, so it clips sideways, and the shake carried the first
             letters off its edge ("Dren Vale has...", issue 668). */}
@@ -1382,6 +1428,30 @@ function HandInner({
           {notice}
         </p>
       </div>
+      {largeCard ? (
+        <HandCardSheet key={largeCard.id} card={largeCard} genre={genre} notice={largeCard.disabled ? null : notice} onClose={closeLarge}>
+          {largeCard === picked ? (
+            aimBar(largeCard, true)
+          ) : (
+            <HandCardWords
+              card={largeCard}
+              rows={previewRows(largeCard, largeCard.intent.card === "reaction" ? null : defaultAim, conditions, {}, t, locale)}
+              attached={riderIds.includes(largeCard.id)}
+              onToggle={
+                largeCard.type === "rider" && !largeCard.disabled
+                  ? () => {
+                      setRiderIds((current) => (current.includes(largeCard.id) ? current.filter((id) => id !== largeCard.id) : [...current, largeCard.id]));
+                      // As a press with a mouse does: it rides the next attack card, which is in the main hand.
+                      setOpenGroupId(null);
+                      clearAim();
+                    }
+                  : null
+              }
+              onClose={closeLarge}
+            />
+          )}
+        </HandCardSheet>
+      ) : null}
       <HandMoreSheet
         genre={genre}
         open={moreOpen && !boardNative}

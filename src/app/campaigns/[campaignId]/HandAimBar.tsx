@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Lightbulb, Loader2, Minus, PencilLine, Plus, X } from "lucide-react";
+import { ArrowLeft, Crosshair, Lightbulb, Loader2, Minus, PencilLine, Plus, X } from "lucide-react";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import { replayAnimation } from "@/lib/motion/replay";
@@ -293,6 +293,8 @@ export function HandAimBar({
   onEdit,
   onCommit,
   suggestion = null,
+  large = false,
+  onAimOnBoard,
 }: {
   card: HandCard;
   targets: HandTargetChip[];
@@ -335,6 +337,12 @@ export function HandAimBar({
   // Why Suggest picked this card for the creature it is aimed at (issue
   // 1410); null for a card nobody suggested, or one aimed elsewhere since.
   suggestion?: string | null;
+  // Drawn in the large card a finger opens (HandCardSheet.tsx), which already
+  // names the card: the bar leaves its heading out and its button says "Play".
+  large?: boolean;
+  // Put the large card away and keep it raised, for an area laid on the board
+  // under it.
+  onAimOnBoard?: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -377,7 +385,8 @@ export function HandAimBar({
         ? t("Pick a target, here or on the board.")
         : t("Pick who it is for.");
   return (
-    <div className="hand-aim mt-1 rounded-xl border border-amber-500/30 bg-stone-950/80 p-2.5 shadow-elev-1">
+    <div className={cn("hand-aim", !large && "mt-1 rounded-xl border border-amber-500/30 bg-stone-950/80 p-2.5 shadow-elev-1")}>
+      {large ? null : (
       <div className="flex min-w-0 items-center gap-2">
         <span className="hand-type-chip" style={{ "--chip-tone": typeTone(card.type) } as CSSProperties}>
           {typeLabel(t, card.type)}
@@ -385,6 +394,7 @@ export function HandAimBar({
         <span className="min-w-0 truncate font-display text-sm font-semibold text-amber-100">{displayName}</span>
         <span className="ml-auto min-w-0 truncate text-xs text-stone-400">{hint}</span>
       </div>
+      )}
 
       {/* A phone has no hover, so the card's rules line, cut off on the
           card, was nowhere to be read in full: picking a card is where it
@@ -439,6 +449,11 @@ export function HandAimBar({
             </span>
           ) : null}
           <span className="text-xs text-stone-400">{pickHint(t, card.area, areaPick)}</span>
+          {onAimOnBoard && card.area.pick !== "none" ? (
+            <button type="button" onClick={onAimOnBoard} className={cn(ui.btnSmall, "min-h-11")}>
+              <Crosshair className="size-4" /> {t("Aim on the board")}
+            </button>
+          ) : null}
           {areaPicked && onClearArea ? (
             <button
               type="button"
@@ -615,7 +630,7 @@ export function HandAimBar({
                 className={cn(ui.btnPrimary, "max-w-full")}
               >
                 {sending ? <Loader2 className="size-4 animate-spin" /> : null}
-                <span className="truncate">{card.compose ? t("Write it") : displayName}</span>
+                <span className="truncate">{card.compose ? t("Write it") : !large ? displayName : ready ? t("Play card") : hint}</span>
               </button>
             </Tooltip>
           </div>

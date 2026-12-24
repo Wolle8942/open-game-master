@@ -20,7 +20,7 @@
 //
 // The helper model is stood in for (the harness runs none): the answer is
 // built from what the Hand asked about, so a pick always names a real card.
-import { axeViolations, check, eventually, sleep, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedCard, sleep, untilStill } from "../lib.mjs";
 
 const serious = (violations) => violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
 const named = (violations) => violations.map((violation) => `${violation.id}: ${violation.nodes?.[0]?.html ?? violation.nodes?.[0] ?? ""}`).join(" | ");
@@ -180,17 +180,17 @@ export default {
     // reason in its aim bar. Nothing is sent.
     await sword.focus();
     await page.keyboard.press("Enter");
-    const aimed = hand.locator('.hand-target[aria-pressed="true"]');
-    const why = hand.locator("[data-suggest-why]");
+    const aimed = raisedCard(page, hand).locator('.hand-target[aria-pressed="true"]');
+    const why = raisedCard(page, hand).locator("[data-suggest-why]");
     await eventually(async () => (await aimed.count()) === 1 && (await why.isVisible()), { timeoutMs: 10_000, label: "the card raised, aimed, with its reason" });
     check(/Goblin/i.test(await aimed.innerText()), `the goblin beside the hero is the one aimed at (${await aimed.innerText()})`);
     check(/Suggested: It is right beside you/.test(await why.innerText()), `the aim bar says why (${await why.innerText()})`);
     check(!posts.length, "raising a card sends nothing");
     await untilStill(page);
     await t.shot("suggest-hand-aimed");
-    await bothThemes(handScope, "the aim bar with its reason", "suggest-hand-aimed");
+    await bothThemes(t.touch ? ".hand-card-sheet" : handScope, "the aim bar with its reason", "suggest-hand-aimed");
     // Aimed at the other goblin, the reason no longer applies and goes.
-    const other = hand.locator('.hand-target[aria-pressed="false"]').first();
+    const other = raisedCard(page, hand).locator('.hand-target[aria-pressed="false"]').first();
     if (await other.count()) {
       await t.tap(other);
       await eventually(async () => !(await why.isVisible()), { timeoutMs: 5_000, label: "the reason gone once the card is aimed elsewhere" });

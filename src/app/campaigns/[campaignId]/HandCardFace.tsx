@@ -5,6 +5,7 @@ import { HandSuggestBadge, useSuggestionMark } from "@/app/campaigns/[campaignId
 import { memo, useId, useMemo } from "react";
 import type { CSSProperties } from "react";
 import { GameIcon } from "@/components/ui/GameIcon";
+import { useFinger } from "@/app/campaigns/[campaignId]/useFinger";
 import { cardArtwork } from "@/lib/battlemap/card-art";
 import type { HandCard, HandCardType, HandCost } from "@/lib/battlemap/hand";
 import { previewRows, type HandAim, type PreviewRow } from "@/lib/battlemap/hand-play";
@@ -190,6 +191,7 @@ function HandCardFaceInner({
   } as CSSProperties;
   const type = typeLabel(t, card.type);
   const cost = costShort(t, card.cost);
+  const finger = useFinger();
   // One of the moves Suggest picked for this turn (issue 1410): the card
   // wears a gold rim and its place among the picks, wherever it is drawn.
   const mark = useSuggestionMark(card.disabled ? null : card.id);
@@ -297,11 +299,13 @@ function HandCardFaceInner({
           playable. Wrapping only a disabled card would swap the button for a
           new node the moment it is spent, and a new node cannot ease into
           its dim. Leaving the card is what closes it: with no content mounted
-          there is nothing else to notice the pointer has gone. */}
+          there is nothing else to notice the pointer has gone. Under a finger
+          it stays away: the focus that comes back from the large card would
+          open it over the board, and that card says the reason itself. */}
       <RadixTooltip.Provider delayDuration={300}>
         <RadixTooltip.Root disableHoverableContent>
           <RadixTooltip.Trigger asChild>{button}</RadixTooltip.Trigger>
-          {card.disabled && !waiting ? (
+          {card.disabled && !waiting && !finger ? (
             <RadixTooltip.Portal>
               <RadixTooltip.Content
                 side="top"

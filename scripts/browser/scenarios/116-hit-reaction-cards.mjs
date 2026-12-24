@@ -5,7 +5,7 @@
 // that hit, open to her at 0 hit points, sized for a finger on a phone, clean
 // under axe in the night theme and the day one, and played from its card it
 // goes out as Mara's reaction to that hit and waits for the GM.
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedIs, raisedSend, untilStill } from "../lib.mjs";
 
 export default {
   name: "hit-reaction-cards",
@@ -57,8 +57,8 @@ export default {
     await themes("hit-reaction-strip", strip);
 
     await t.tap(husk);
-    const send = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /necrotic husk/i.test(await send.innerText()), { label: "the aim bar for Necrotic Husk" });
+    const send = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /necrotic husk/i), { label: "the aim bar for Necrotic Husk" });
     const posted = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${fall.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);
     const answer = await posted;
