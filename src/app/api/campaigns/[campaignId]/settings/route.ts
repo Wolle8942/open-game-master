@@ -1,4 +1,4 @@
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { campaignSeats, setDmMode, updateGameSettings } from "@/lib/db/campaigns";
 import { isPrimaryDm, narratorIsAi } from "@/lib/dm/viewer";
 import { NO_STORYTELLER_MESSAGE, storyConfigured, storytellerConfigured } from "@/lib/capabilities";
@@ -22,7 +22,7 @@ export async function PATCH(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

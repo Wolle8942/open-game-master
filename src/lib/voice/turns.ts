@@ -1,4 +1,4 @@
-import { capsFor, getCampaignById, type Floor } from "@/lib/db/campaigns";
+import { seatCapsFor, getCampaignById, type Floor } from "@/lib/db/campaigns";
 import { isMemberMuted } from "@/lib/db/moderation";
 import { publishRoster, syncProducer } from "@/lib/voice/peers";
 import { getRoom } from "@/lib/voice/room";
@@ -40,7 +40,7 @@ export async function applyVoiceFloor(campaignId: string): Promise<void> {
   // co-DM and the AI table's lead, so nothing here compares user ids itself.
   const seats: VoiceSeat[] = [...room.peers.values()].map((peer) => ({
     userId: peer.userId,
-    adjudicates: capsFor(campaign, peer.userId).adjudicates,
+    adjudicates: seatCapsFor(campaign, peer.userId).adjudicates,
   }));
 
   const silenced = new Set(forcedSilentUserIds(mode, named, seats, enforcement));

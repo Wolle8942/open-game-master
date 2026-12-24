@@ -1,13 +1,14 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Coffee, Lightbulb, LightbulbOff } from "lucide-react";
+import { Coffee, Eye, EyeOff, Lightbulb, LightbulbOff } from "lucide-react";
 import { useRef, useState } from "react";
 import { HeaderGlyph } from "@/app/campaigns/[campaignId]/SessionGlyph";
 import { headerButtonClass } from "@/app/campaigns/[campaignId]/headerButton";
 import { SoundDialog, soundSummary, type SoundSteering } from "@/app/campaigns/[campaignId]/SoundPanel";
 import type { AmbienceAudio } from "@/app/campaigns/[campaignId]/useAmbienceAudio";
 import type { NarrationAudio } from "@/app/campaigns/[campaignId]/useNarrationAudio";
+import type { SpoilerControl } from "@/app/campaigns/[campaignId]/SpoilerShield";
 import type { TableBreakControl } from "@/app/campaigns/[campaignId]/TableBreakBanner";
 import type { SessionControl } from "@/app/campaigns/[campaignId]/SessionHoldBanner";
 import type { PrepControl } from "@/app/campaigns/[campaignId]/SessionHeader";
@@ -33,6 +34,7 @@ export function HeaderPhoneMenu({
   prep,
   session,
   hints = false,
+  spoilers,
 }: {
   narrates: boolean;
   narration: NarrationAudio;
@@ -49,6 +51,8 @@ export function HeaderPhoneMenu({
   // Whether hints can matter to this member here (SessionHeader.tsx): their
   // switch is a row of this menu, as it is a button on the wide header.
   hints?: boolean;
+  // The spoiler shield, for a seat that holds the story's secrets.
+  spoilers?: SpoilerControl;
 }) {
   const t = useT();
   const tp = useTp();
@@ -75,6 +79,8 @@ export function HeaderPhoneMenu({
   const sessionPending = useRef(false);
   // And Add a session: its dialog takes the focus once the menu is gone.
   const addPending = useRef(false);
+  // And the spoiler shield, whose lifting asks first.
+  const spoilersPending = useRef(false);
   const notePress = () => {
     enablingRef.current = !narration.unlocked && !narration.muted;
   };
@@ -106,6 +112,12 @@ export function HeaderPhoneMenu({
             sideOffset={4}
             className="panel z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-lg p-1"
             onCloseAutoFocus={(event) => {
+              if (spoilersPending.current) {
+                spoilersPending.current = false;
+                if (spoilers?.on) event.preventDefault();
+                spoilers?.onToggle();
+                return;
+              }
               if (addPending.current) {
                 addPending.current = false;
                 event.preventDefault();
@@ -126,6 +138,30 @@ export function HeaderPhoneMenu({
               prep?.onToggle();
             }}
           >
+            {spoilers ? (
+              <>
+                <DropdownMenu.CheckboxItem
+                  checked={spoilers.on}
+                  onSelect={() => {
+                    spoilersPending.current = true;
+                  }}
+                  className={row}
+                  data-spoiler-shield-row=""
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center">
+                    {spoilers.on ? <EyeOff aria-hidden="true" className="size-5 text-amber-200" /> : <Eye aria-hidden="true" className="size-5 text-stone-400" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    {t("Spoiler protection")}
+                    {hint(t("Show only what the party knows, here and on the TV"))}
+                  </span>
+                  <span className="kit-switch shrink-0" data-menu-switch="" aria-hidden="true">
+                    <span className="kit-switch-knob" />
+                  </span>
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.Separator className="my-1 h-px bg-stone-700/60" />
+              </>
+            ) : null}
             {prep ? (
               <>
                 <DropdownMenu.Item

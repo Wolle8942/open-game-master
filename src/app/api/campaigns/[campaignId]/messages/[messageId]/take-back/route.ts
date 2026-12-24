@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { takeBackMove } from "@/lib/dm/take-back";
 
 export const runtime = "nodejs";
@@ -18,7 +18,7 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string; messageId: string }> },
 ) {
   const { campaignId, messageId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

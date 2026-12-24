@@ -54,7 +54,7 @@ export async function POST(
     return Response.json({ error: t("That dispute is already settled.") }, { status: 400 });
   }
   const { action, vote } = parsed.data;
-  const steers = capsFor(context).steersStory;
+  const steers = capsFor(context).runsTable;
   const seats = campaignSeats(context.campaign);
 
   if (action === "withdraw") {

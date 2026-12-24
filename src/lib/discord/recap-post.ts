@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getGlobalConfig } from "@/lib/app-config";
-import { campaignSeats, capsFor, getCampaignById, listMembers, type Campaign } from "@/lib/db/campaigns";
+import { campaignSeats, seatCapsFor, getCampaignById, listMembers, type Campaign } from "@/lib/db/campaigns";
 import { getDiscordLink, getRecapPost, listQueuedRecapPosts, markWebhookGone, recordDiscordPost, saveRecapPost, webhookId, type RecapPost } from "@/lib/db/discord";
 import { listMessagesInSeqRange } from "@/lib/db/messages";
 import { notifyUsers } from "@/lib/db/notifications";
@@ -135,7 +135,7 @@ function publicBase(): string {
 function storySteerers(campaign: Campaign): string[] {
   return listMembers(campaign.id)
     .map((member) => member.userId)
-    .filter((userId) => capsFor(campaign, userId).steersStory);
+    .filter((userId) => seatCapsFor(campaign, userId).steersStory);
 }
 
 // Discord said the webhook is gone: the settings say so (the link is

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, steersStory, requireMember } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember, runsTable } from "@/lib/campaign-api";
 import { deleteNote, getNoteById, updateNote, type Note } from "@/lib/db/notes";
 import { getSheetById } from "@/lib/db/sheets";
 import { publishPersisted } from "@/lib/events";
@@ -38,7 +38,7 @@ export async function PATCH(
   if (!note || note.campaignId !== campaignId) {
     return Response.json({ error: "Note not found." }, { status: 404 });
   }
-  const lead = steersStory(context);
+  const lead = runsTable(context);
   const author = note.authorUserId === context.user.id;
   // Non-authors can only reach notes they can see: public ones, or pending
   // suggestions when they lead.
@@ -97,7 +97,7 @@ export async function DELETE(
     return Response.json({ error: "Note not found." }, { status: 404 });
   }
 
-  const lead = steersStory(context);
+  const lead = runsTable(context);
   const author = note.authorUserId === context.user.id;
   const allowed =
     author ||

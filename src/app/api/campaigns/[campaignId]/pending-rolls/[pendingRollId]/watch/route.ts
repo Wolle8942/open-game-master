@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireMember, steersStory } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember, runsTable } from "@/lib/campaign-api";
 import { getPendingRoll } from "@/lib/db/dm-turns";
 import { isSaveHelp, WATCH_FEATURES, watchWords, type WatchPower } from "@/lib/dm/after-roll-table";
 import { getSheetById } from "@/lib/db/sheets";
@@ -117,7 +117,7 @@ export async function POST(
     if ("shift" in data && (!sheet || !canAnswerNow(campaignId, sheet, power))) {
       return Response.json({ error: t(watchWords(power).spentError) }, { status: 409 });
     }
-  } else if (!isWatcher && !due && !steersStory(context)) {
+  } else if (!isWatcher && !due && !runsTable(context)) {
     return Response.json({ error: t("This is not your choice yet.") }, { status: 403 });
   }
   const face = "value" in data ? data.value : null;

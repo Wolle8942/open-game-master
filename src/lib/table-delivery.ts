@@ -50,7 +50,7 @@ import { getRoll } from "@/lib/db/rolls";
 import { getAuditEntry } from "@/lib/db/sheet-audit";
 import { getSheetById, listSheetsForUser } from "@/lib/db/sheets";
 import { auditEntryForViewer, mayReadNotes, publicAuditEntry, publicSheet } from "@/lib/dm/sheet-view";
-import { redactRoll, rollAccessFor, type RollView } from "@/lib/dm/viewer";
+import { isShielded, redactRoll, rollAccessFor, type RollView } from "@/lib/dm/viewer";
 import { audienceOf, type SeatRight } from "@/lib/event-audience";
 import { offerVisibleTo, publicItemProposal, readProposal } from "@/lib/dm/proposal-view";
 import { knownCast } from "@/lib/dm/cast-logic";
@@ -64,7 +64,7 @@ import { hideNames, namesToHide } from "@/lib/hidden-names-logic";
 import { seatSentences } from "@/lib/roll-words";
 import { projectAreaFx, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
 import { getLocation, listLocations } from "@/lib/db/locations";
-import { placeHiddenFromPlayers, placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesReachedByParty, placeHiddenFromPlayers, placesShownToPlayers } from "@/lib/overworld/place-visibility";
 
 type Payload = Record<string, unknown>;
 type SheetLike = { id: string; userId: string; notes?: string; hopes?: string; openToAdvances?: boolean; openToPacts?: boolean };
@@ -354,6 +354,16 @@ function holds(viewer: Viewer | null, right: SeatRight): boolean {
   return Boolean(viewer && campaign && capsFor(campaign, viewer.userId)[right]);
 }
 
+// A place the party has not been to, for a seat behind its spoiler shield.
+function unreachedBehindShield(viewer: Viewer | null, payload: unknown): boolean {
+  const campaign = viewer?.campaign();
+  if (!viewer || !campaign || !isShielded(capsFor(campaign, viewer.userId))) return false;
+  const body = asPayload(payload);
+  const row = asPayload(body?.location);
+  const id = typeof row?.id === "string" ? row.id : body?.locationId;
+  return !placesReachedByParty(listLocations(campaign.id)).some((place) => place.id === id);
+}
+
 // The seats GET /dm/effects answers with every effect.
 function readsEveryEffect(viewer: Viewer | null): boolean {
   const campaign = viewer?.campaign();
@@ -372,6 +382,10 @@ export function payloadForViewer(
   viewer: Viewer | null,
   original?: unknown,
 ): unknown | null {
+  // A member's own switch, for their own screens (src/lib/dm/viewer.ts shieldCaps).
+  if (type === "spoiler_shield_changed") {
+    return viewer && asPayload(stored)?.userId === viewer.userId ? {} : null;
+  }
   if (type === "fx" && asPayload(original)?.kind === "template") {
     const campaign = viewer?.campaign();
     if (!viewer || !campaign) return null;
@@ -400,7 +414,8 @@ export function payloadForViewer(
   }
 
   if (type === "location_updated" || type === "location_map_ready") {
-    return keptPlaceOf(type, stored) && !holds(viewer, "secretStory") ? null : stored;
+    if (holds(viewer, "secretStory")) return stored;
+    return keptPlaceOf(type, stored) || unreachedBehindShield(viewer, stored) ? null : stored;
   }
 
   const offer = ownerOnlyOfferOf(type, stored);

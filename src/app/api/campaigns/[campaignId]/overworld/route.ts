@@ -1,3 +1,4 @@
+import { isShielded } from "@/lib/dm/viewer";
 import { z } from "zod";
 import {
   capsFor,
@@ -77,7 +78,7 @@ export async function GET(
       return Response.json({ error: "There is no such realm on this table's map." }, { status: 404 });
     }
   }
-  return Response.json(overworldView(campaignId, secrets, asked ?? undefined));
+  return Response.json(overworldView(campaignId, secrets, asked ?? undefined, isShielded(capsFor(context))));
 }
 
 const xySchema = z.object({ x: z.number(), y: z.number() });

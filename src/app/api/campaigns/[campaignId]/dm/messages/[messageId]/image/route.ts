@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { getCampaignMessage, setMessageGeneratedImage } from "@/lib/db/messages";
 import { uploadedImageRecord } from "@/lib/dm/images";
 import { publishScare, scaresStillOn } from "@/lib/dm/scare";
@@ -24,7 +24,7 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string; messageId: string }> },
 ) {
   const { campaignId, messageId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

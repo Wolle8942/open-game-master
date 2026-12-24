@@ -23,6 +23,7 @@ import { SoundControl, type SoundSteering } from "@/app/campaigns/[campaignId]/S
 import { LayoutMenu } from "@/app/campaigns/[campaignId]/TableLayoutParts";
 import { HeaderPhoneMenu } from "@/app/campaigns/[campaignId]/HeaderPhoneMenu";
 import type { LayoutSeat } from "@/app/campaigns/[campaignId]/table-layout-store";
+import { SpoilerShieldButton, type SpoilerControl } from "@/app/campaigns/[campaignId]/SpoilerShield";
 import type { TableBreakControl } from "@/app/campaigns/[campaignId]/TableBreakBanner";
 import type { SessionControl } from "@/app/campaigns/[campaignId]/SessionHoldBanner";
 
@@ -158,6 +159,7 @@ export const SessionHeader = memo(function SessionHeader({
   tableBreak,
   prep,
   session,
+  spoilers,
   exit,
 }: {
   title: string;
@@ -204,6 +206,8 @@ export const SessionHeader = memo(function SessionHeader({
   // End the session, or start the next (issue 586): whoever steers the
   // story or the party lead. Absent for everyone else.
   session?: SessionControl;
+  // The spoiler shield (SpoilerShield.tsx), for a seat that holds secrets.
+  spoilers?: SpoilerControl;
   // Where the way out leads. All campaigns, except at a test fight (issue
   // 553), which no campaign list shows: its way out is its workshop.
   exit?: HeaderExit;
@@ -383,8 +387,10 @@ export const SessionHeader = memo(function SessionHeader({
           prep={prep}
           session={session}
           hints={hintsOffered}
+          spoilers={spoilers}
         />
         </div>
+        {spoilers ? <SpoilerShieldButton control={spoilers} /> : null}
         {session?.onAdd ? <AddSessionButton onAdd={session.onAdd} /> : null}
         {session ? <SessionButton control={session} /> : null}
         {prep ? <PrepButton control={prep} /> : null}

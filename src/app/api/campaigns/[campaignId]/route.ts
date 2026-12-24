@@ -31,7 +31,7 @@ import { listOpenItemProposals } from "@/lib/db/item-proposals";
 import { offerVisibleTo } from "@/lib/dm/proposal-view";
 import { listOpenDisputes, publicDispute } from "@/lib/db/disputes";
 import { publicItemProposal } from "@/lib/dm/proposal-intercept";
-import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesReachedByParty, placesShownToPlayers } from "@/lib/overworld/place-visibility";
 import { listLocations } from "@/lib/db/locations";
 import { listRecentAuditChanges } from "@/lib/db/sheet-audit";
 import { listLiveClockTurns } from "@/lib/db/clock-moves";
@@ -49,7 +49,7 @@ import { getDatabase } from "@/lib/db/core";
 import { campaignThemeLook } from "@/lib/db/custom-themes";
 import { requestDmTurn } from "@/lib/dm/loop";
 import { openPreStoryTies } from "@/lib/dm/known-before";
-import { hasHumanDm, isPrimaryDm, lobbyBlocker, narratorIsAi } from "@/lib/dm/viewer";
+import { isShielded, hasHumanDm, isPrimaryDm, lobbyBlocker, narratorIsAi } from "@/lib/dm/viewer";
 import { auditEntryForViewer, sheetForViewer } from "@/lib/dm/sheet-view";
 import { enqueueDmJob, resumeDmQueue, runningDmJob } from "@/lib/dm/queue";
 import { runStorySetup } from "@/lib/dm/setup";
@@ -236,9 +236,9 @@ export async function GET(
     auditLog: record.auditLog,
     // A place hidden until the party gets there is the story's alone
     // (src/lib/overworld/place-visibility.ts).
-    locations: caps.steersStory ? listLocations(campaignId) : placesShownToPlayers(listLocations(campaignId)),
+    locations: caps.steersStory ? listLocations(campaignId) : isShielded(caps) ? placesReachedByParty(listLocations(campaignId)) : placesShownToPlayers(listLocations(campaignId)),
     chapters: listChaptersForSnapshot(campaignId),
-    notes: listNotesVisibleTo(campaignId, user.id, caps.steersStory),
+    notes: listNotesVisibleTo(campaignId, user.id, caps.runsTable),
     characterEvents: listRecentCampaignEvents(campaignId, 30),
     // The turns whose time the event log can still put back (issue #622);
     // an app reading an older host gets none and keeps its old rule.

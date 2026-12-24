@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { forSeat, isErrorResponse, requireMember, steersStory } from "@/lib/campaign-api";
+import { forSeat, isErrorResponse, requireMember, runsTable } from "@/lib/campaign-api";
 import { refuseDuringBreak } from "@/lib/dm/table-break";
 import {
   dicePreferencesOf,
@@ -85,7 +85,7 @@ export async function POST(
   // Whoever runs the story can force the digital fallback when a player is
   // away from their physical dice: the lead in an AI campaign, the DM in a
   // human-run one.
-  const canForceFallback = steersStory(context);
+  const canForceFallback = runsTable(context);
   if (isFallback ? !isRoller && !canForceFallback : !isRoller) {
     return Response.json({ error: t("This is not your roll.") }, { status: 403 });
   }

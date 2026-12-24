@@ -102,6 +102,9 @@ export const SERVER_FEATURES = {
   // story-settings' `mapPeople` and `npcPortraits`, which an older host
   // drops unread, so the switches would never stay on.
   peoplePictures: true,
+  // The spoiler shield (PUT /api/campaigns/[id]/spoiler-shield): an older
+  // host has no such route, so the header offers no switch there.
+  spoilerShield: true,
   // The level-up's "change a choice": PATCH sheet's `levelUpChanges`, which
   // an older host drops unread (Storm Aura's environment, an invocation).
   levelUpChanges: true,

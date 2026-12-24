@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireDm } from "@/lib/campaign-api";
+import { isDm, isErrorResponse, refusalT, requireMember } from "@/lib/campaign-api";
 import { allocateSeq, getFloor, setFloor } from "@/lib/db/campaigns";
 import { insertCampaignMessage } from "@/lib/db/messages";
 import { maybeCloseChapter } from "@/lib/dm/chapter-close";
@@ -47,9 +47,14 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireDm(campaignId);
+  // The seat alone, not requireDm: a person's own words show them nothing, so
+  // their spoiler shield does not take the pen away.
+  const context = await requireMember(campaignId);
   if (isErrorResponse(context)) {
     return context;
+  }
+  if (!isDm(context)) {
+    return Response.json({ error: refusalT(request)("Only the Game Master can do that.") }, { status: 403 });
   }
   // The composer shows the refusal raw (SessionView.tsx submit), so it
   // answers in the asker's language.

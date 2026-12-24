@@ -1,3 +1,4 @@
+import { isShielded } from "@/lib/dm/viewer";
 import { capsFor, isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { buildPlayerMapView } from "@/lib/battlemap/view";
 
@@ -26,6 +27,7 @@ export async function GET(
       fullVision: capsFor(context).fullMap,
       enemyNumbers: !table && capsFor(context).enemyNumbers,
       table,
+      partySight: isShielded(capsFor(context)),
     }),
   });
 }

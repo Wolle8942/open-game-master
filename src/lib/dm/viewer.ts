@@ -63,6 +63,13 @@ export type ViewerCaps = {
   // Story authority: floor control, lead directions, arc edits, force-ending
   // an encounter. Follows secretStory for the same reason.
   steersStory: boolean;
+  // The seat's authority over the table, which the spoiler shield leaves
+  // alone: settings, the floor, stopping or retrying a turn, notes waiting
+  // for approval. The same as steersStory while no shield is up.
+  runsTable: boolean;
+  // The spoiler shield (shieldCaps below) as this seat left it: "on", or
+  // "lifted" after a look behind it. Absent for a seat that never raised it.
+  spoilerShield?: "on" | "lifted";
   // The tier above secretStory: what the storyteller keeps even from the
   // lead who steers an AI table (an NPC's act and its motive, who is open to
   // advances). The AI and a person running the table hold it; no player
@@ -116,6 +123,7 @@ const PLAYER_CAPS = {
   enemyNumbers: false,
   fullMap: false,
   steersStory: false,
+  runsTable: false,
   storytellerSecrets: false,
   narrates: false,
   adjudicates: false,
@@ -131,6 +139,7 @@ export function capsForRole(role: ViewerRole, mode: DmMode): ViewerCaps {
       enemyNumbers: true,
       fullMap: true,
       steersStory: true,
+      runsTable: true,
       storytellerSecrets: true,
       narrates: true,
       adjudicates: true,
@@ -145,6 +154,7 @@ export function capsForRole(role: ViewerRole, mode: DmMode): ViewerCaps {
       enemyNumbers: true,
       fullMap: true,
       steersStory: true,
+      runsTable: true,
       storytellerSecrets: true,
       narrates: true,
       adjudicates: true,
@@ -159,7 +169,7 @@ export function capsForRole(role: ViewerRole, mode: DmMode): ViewerCaps {
     // aimed at the AI) has nothing to aim at. Either way the lead plays a
     // character, so the storyteller's own secrets are never theirs.
     const steers = mode === "ai";
-    return { ...PLAYER_CAPS, role, secretStory: steers, steersStory: steers };
+    return { ...PLAYER_CAPS, role, secretStory: steers, steersStory: steers, runsTable: steers };
   }
   return { ...PLAYER_CAPS, role };
 }
@@ -203,6 +213,42 @@ export function withoutStorytellerSecrets<T extends { secret?: StorytellerSecret
 
 export function viewerCaps(seats: CampaignSeats, userId: string): ViewerCaps {
   return capsForRole(viewerRoleFor(seats, userId), seats.dmMode);
+}
+
+// ---- the spoiler shield ----
+//
+// At a table the AI narrates, the person in the story's seat is often playing
+// too: they set the table up, and every panel they open tells them how the
+// adventure ends. With the shield up their seat reads what the party knows
+// and nothing more. It fails closed: every projection already asks these
+// caps, so a new secret is kept from a shielded seat without a rule of its
+// own, and only what names `runsTable` still answers to it.
+export type SpoilerShield = "off" | "on" | "lifted";
+
+export function shieldCaps(caps: ViewerCaps, shield: SpoilerShield): ViewerCaps {
+  // Only a seat that holds secrets has anything to be shielded from.
+  if (shield === "off" || !caps.runsTable) {
+    return caps;
+  }
+  if (shield === "lifted") {
+    return { ...caps, spoilerShield: shield };
+  }
+  // The role and the party slot stay the seat's own: a GM behind the shield
+  // still owes the table no character.
+  return {
+    ...caps,
+    secretStory: false,
+    enemyNumbers: false,
+    fullMap: false,
+    steersStory: false,
+    storytellerSecrets: false,
+    adjudicates: false,
+    spoilerShield: shield,
+  };
+}
+
+export function isShielded(caps: Pick<ViewerCaps, "spoilerShield">): boolean {
+  return caps.spoilerShield === "on";
 }
 
 // The role the server uses when it builds the AI DM's prompt.

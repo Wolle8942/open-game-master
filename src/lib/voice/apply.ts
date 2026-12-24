@@ -1,7 +1,7 @@
 import { getActiveBattleMap } from "@/lib/battlemap/view";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { listTokens } from "@/lib/db/battle-maps";
-import { capsFor, getCampaignById } from "@/lib/db/campaigns";
+import { seatCapsFor, getCampaignById } from "@/lib/db/campaigns";
 import { getSheetForUser, listSheets } from "@/lib/db/sheets";
 import { publishEphemeral } from "@/lib/events";
 import {
@@ -62,7 +62,7 @@ export function buildSeats(
     return {
       userId: peer.userId,
       channelId: peer.channelId,
-      adjudicates: capsFor(campaign, peer.userId).adjudicates,
+      adjudicates: seatCapsFor(campaign, peer.userId).adjudicates,
       position: token ? { x: token.x, y: token.y } : null,
       sayRange: peer.sayRange,
       downed: Boolean(sheet && sheet.currentHp <= 0),

@@ -9,6 +9,7 @@
 // in any answer fails. The marks all start with ZQ, so one scan covers
 // routes written by different hands.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { openWorld } from "./lib/enforce-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
 
@@ -361,6 +362,60 @@ await test("a player's recap holds their own part and nobody else's; the GM's pa
 await test("a player forgets their own voice print and is refused another's", async () => {
   assert.equal((await call(bram, "DELETE", "campaigns/[campaignId]/voice-print", { body: { userId: alice.id } })).status, 403);
   assert.equal((await call(bram, "DELETE", "campaigns/[campaignId]/voice-print", { body: {} })).status, 200);
+});
+
+// ---- the GM behind their own spoiler shield (viewer.ts shieldCaps) ----
+
+// Every plain GET under the campaign, read off the folder, so a route added
+// later is asked too. The event stream never ends and is replayed below.
+function campaignReads(folder = new URL("../src/app/api/campaigns/[campaignId]/", import.meta.url), name = "campaigns/[campaignId]") {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isDirectory()) {
+      return entry.name.startsWith("[") || entry.name === "events" ? [] : campaignReads(new URL(`${entry.name}/`, folder), `${name}/${entry.name}`);
+    }
+    const reads = entry.name === "route.ts" && /export (?:async function|const) GET\b/.test(fs.readFileSync(new URL(entry.name, folder), "utf8"));
+    return reads ? [name] : [];
+  });
+}
+const shield = (on) => asGm("PUT", "campaigns/[campaignId]/spoiler-shield", { body: { on } });
+
+await test("behind the spoiler shield the GM is sent no marked secret by any route or by the stream", async () => {
+  assert.equal((await shield(true)).status, 200);
+  const leaks = [];
+  const read = async (name, options = {}) => {
+    const answer = await asGm("GET", name, options);
+    assert.ok(answer.status < 500, `${name} answered ${answer.status}: ${answer.text.slice(0, 200)}`);
+    const found = marks(answer.text);
+    if (found.length) leaks.push(`${name}${options.query ?? ""} ${JSON.stringify(options.params ?? {})}: ${found.join(", ")}`);
+  };
+  const plain = campaignReads();
+  assert.ok(plain.length > 50, "the folder was read");
+  for (const name of plain) await read(name);
+  for (const [name, query] of MEMBER_READS) await read(name, { query: query.replace("as=player", "as=gm") });
+  await read("campaigns/[campaignId]/session-recaps/[number]", { params: { number: "1" } });
+  for (const [kind, entryId] of [["person", quell.id], ["person", tamsin.id], ["place", lair.id], ["place", cellar.id], ["place", watch.id]]) {
+    await read("campaigns/[campaignId]/codex/[kind]/[entryId]", { params: { kind, entryId } });
+  }
+  forEachEventSince(id, 0, (event) => {
+    const found = marks(JSON.stringify(event.payload));
+    if (found.length) leaks.push(`stream ${event.type}: ${found.join(", ")}`);
+  }, 500, gm.id);
+  assert.deepEqual(leaks, []);
+});
+
+await test("the story's own routes refuse a shielded GM, and say why", async () => {
+  for (const [method, name, options] of GM_ONLY) {
+    const answer = await asGm(method, name, options);
+    assert.equal(answer.status, 403, `${method} ${name} answered ${answer.status}: ${answer.text.slice(0, 160)}`);
+    assert.deepEqual(marks(answer.text), []);
+  }
+  assert.match((await asGm("GET", "campaigns/[campaignId]/dm/clocks")).text, /Spoiler protection is on/);
+});
+
+await test("a lifted shield gives the GM everything back", async () => {
+  assert.equal((await shield(false)).status, 200);
+  assert.ok((await asGm("GET", "campaigns/[campaignId]/dm/clocks")).text.includes("ZQclock"));
+  assert.ok((await asGm("GET", "campaigns/[campaignId]")).text.includes("ZQlair"));
 });
 
 await test("a hidden place the party reaches is the players' from then on, old events included", () => {

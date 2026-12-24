@@ -35,6 +35,7 @@ export function SessionChatColumn({
   campaignId,
   meUserId,
   steersStory,
+  keepsSecrets,
   narrationStatus,
   onReplayAudio,
   visible,
@@ -61,6 +62,9 @@ export function SessionChatColumn({
   campaignId: string;
   meUserId: string;
   steersStory: boolean;
+  // Whether this seat reads the story's secrets now: false behind its
+  // spoiler shield, while steersStory still lets it retry or retell a turn.
+  keepsSecrets: boolean;
   // Which passages were not read aloud and why, and the way to ask again
   // (NarrationFailureBanner.tsx).
   narrationStatus: Record<string, NarrationStatus> | undefined;
@@ -322,7 +326,7 @@ export function SessionChatColumn({
           });
         }}
         onPinCanon={
-          steersStory
+          keepsSecrets
             ? async (message) => {
                 // The lead's selected text inside the message wins;
                 // otherwise the passage's opening is pinned.
@@ -405,7 +409,7 @@ export function SessionChatColumn({
         // table an AI narrates every turn of (not an assisted one, which a
         // person runs), on a host that has it. The server decides again on
         // every ask.
-        canPlan={steersStory && tablePlans(state.campaign?.gameSettings?.dmMode ?? "ai") && hostOffers(capabilities, "askPlan")}
+        canPlan={keepsSecrets && tablePlans(state.campaign?.gameSettings?.dmMode ?? "ai") && hostOffers(capabilities, "askPlan")}
         sheets={sheets}
         cast={state.cast}
         places={locations}

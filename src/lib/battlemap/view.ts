@@ -325,7 +325,8 @@ export function buildPlayerMapView(
   // hidden aura to the room. From a guest's seat with no hero of its own the
   // TV shows what the party's heroes see and have explored, together: it was
   // a black board on the room's screen while every phone drew the map.
-  options: { fullVision?: boolean; enemyNumbers?: boolean; table?: boolean; readOnly?: boolean } = {},
+  // `partySight`: the same for a GM's own screen behind its spoiler shield.
+  options: { fullVision?: boolean; enemyNumbers?: boolean; table?: boolean; partySight?: boolean; readOnly?: boolean } = {},
 ): PlayerMapView | null {
   // The DM sees the whole board. Everything below that reads `visible` or
   // `explored` then falls through to the full tile set, so there is one
@@ -407,7 +408,7 @@ export function buildPlayerMapView(
       : mergeExplored(map.id, sheet.id, visible, tileCount);
   } else if (sheet) {
     explored = getExplored(map.id, sheet.id, tileCount);
-  } else if (options.table === true) {
+  } else if (options.table === true || options.partySight === true) {
     // Read only: a screen in the room explores nothing for anyone. A
     // character turned against the party lends it no eyes, and one the GM
     // hid gives no place away.

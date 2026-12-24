@@ -21,6 +21,7 @@ type Request =
       message: string;
       title?: string;
       actionLabel?: string;
+      stayLabel?: string;
       tone: "danger" | "plain";
       check?: ConfirmCheck;
       resolve: (ok: boolean, checked: boolean) => void;
@@ -52,6 +53,9 @@ function shift() {
 export type ConfirmOptions = {
   title?: string;
   actionLabel?: string;
+  // Names the way back in place of Cancel, and starts the focus there: for a
+  // step that a hasty Enter must not take.
+  stayLabel?: string;
   // Danger paints the action ember; plain keeps it gold.
   tone?: "danger" | "plain";
 };
@@ -84,6 +88,7 @@ export function appConfirmWithCheck(
       message,
       title: options.title,
       actionLabel: options.actionLabel,
+      stayLabel: options.stayLabel,
       tone: options.tone ?? "danger",
       check: options.check,
       resolve: (ok, checked) => resolve({ ok, checked }),
@@ -172,13 +177,19 @@ function ConfirmBody({ request, close }: { request: Request; close: (ok: boolean
       <div className="mt-5 flex justify-end gap-2">
         {request.kind === "confirm" ? (
           <>
-            <button type="button" onClick={() => close(false)} className={`${ui.btnSmall} min-h-10`}>
-              {t("Cancel")}
+            <button
+              type="button"
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog just opened, and its caller asked for the safe answer first
+              autoFocus={Boolean(request.stayLabel)}
+              onClick={() => close(false)}
+              className={`${ui.btnSmall} min-h-10`}
+            >
+              {request.stayLabel ?? t("Cancel")}
             </button>
             <button
               type="button"
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog just opened, so the focus starts on its answer, as the browser's own confirm does
-              autoFocus
+              autoFocus={!request.stayLabel}
               onClick={() => close(true, checked)}
               className={
                 request.tone === "danger"
