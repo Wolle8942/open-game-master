@@ -18,13 +18,13 @@ export default {
     await eventually(() => block.count(), { label: "the painter's own block" });
     check(/Claude Code tells the story but cannot paint/.test(await block.innerText()), "says the storyteller cannot paint");
 
-    const picker = block.locator('button[aria-haspopup="listbox"], [role="combobox"], select').first();
+    const picker = block.getByRole("button", { name: "Who paints the pictures" }).first();
     const box = await picker.boundingBox();
     check(box && box.height >= 36, `the painter picker is a real target (${box?.height}px tall)`);
     await t.tap(picker);
-    const codex = page.locator('[role="option"]').filter({ hasText: /^Codex/ }).first();
+    const codex = page.getByRole("menuitemradio").filter({ hasText: /^Codex/ }).first();
     await eventually(() => codex.count(), { label: "Codex among the painters" });
-    check((await page.locator('[role="option"]').filter({ hasText: /^(Pi|opencode)/ }).count()) === 0, "only programs that paint are offered");
+    check((await page.getByRole("menuitemradio").filter({ hasText: /^(Pi|opencode)/ }).count()) === 0, "only programs that paint are offered");
     await t.tap(codex);
     await eventually(async () => /Let it paint for the tables/.test(await block.innerText()), { label: "the painter's switch" });
     check((await claude.first().getAttribute("aria-checked")) === "true", "Claude Code still tells the story");
