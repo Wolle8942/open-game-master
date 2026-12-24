@@ -5,6 +5,9 @@
 // table's pictures share with shopkeepers and passers-by, so the trigger is
 // the fight: the few people the story sets against the party.
 //
+// (A table that wants everyone it meets painted has a switch for that:
+// src/lib/dm/known-portraits.ts.)
+//
 // It asks no new setting. The table's own two (pictures on, and pictures
 // drawn unasked) decide it, and a host with no image backend queues nothing
 // (src/lib/portrait.ts whenImagesAvailable). The face reaches the running
@@ -23,7 +26,7 @@ declare global {
   var __odmFightPortraits: Set<string> | undefined;
 }
 
-function asked(): Set<string> {
+export function facesAsked(): Set<string> {
   globalThis.__odmFightPortraits ??= new Set();
   return globalThis.__odmFightPortraits;
 }
@@ -47,10 +50,10 @@ export function paintFightingCast(
   queue: typeof queueNpcPortrait = queueNpcPortrait,
 ): void {
   for (const npc of castToPaint(campaign, enemies)) {
-    if (asked().has(npc.id)) {
+    if (facesAsked().has(npc.id)) {
       continue;
     }
-    asked().add(npc.id);
+    facesAsked().add(npc.id);
     queue(campaign, {
       id: npc.id,
       gender: npc.gender,

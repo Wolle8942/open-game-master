@@ -142,8 +142,13 @@ export const MAP_NEGATIVE =
 
 export const MAP_VIEW = "top-down battle map seen from directly above, flat 2D floor plan, orthographic overhead view";
 
-export function locationMapPrompt(style: string, place: { name: string; layout: string }): string {
-  return [MAP_VIEW, style, "clear pathways", "no text or lettering", place.name, place.layout]
+// Ahead of who is in sight: an image model left to itself draws people from
+// the side, standing on a floor seen from above.
+export const MAP_PEOPLE = "only these people, small, at true scale and seen from directly above like the furniture";
+
+export function locationMapPrompt(style: string, place: { name: string; layout: string; people?: string }): string {
+  const people = place.people?.trim();
+  return [MAP_VIEW, style, "clear pathways", "no text or lettering", place.name, place.layout, people ? `${MAP_PEOPLE}: ${people}` : ""]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");

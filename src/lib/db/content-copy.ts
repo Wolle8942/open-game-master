@@ -33,7 +33,7 @@ export const COPY_OVERRIDES: Record<string, readonly string[]> = {
   prepared_maps: ["id", "campaign_id", "name", "created_at", "updated_at"],
   encounter_templates: ["id", "campaign_id", "name", "map_json", "cued", "setup_json", "created_at", "updated_at"],
   locations: [
-    "id", "campaign_id", "name", "visited", "is_current", "prepared_map_id", "realm_id", "created_at", "updated_at",
+    "id", "campaign_id", "name", "visited", "is_current", "map_people", "prepared_map_id", "realm_id", "created_at", "updated_at",
   ],
   npcs: [
     "id", "campaign_id", "name", "last_shift_turn", "bonds_json", "arc_cast_id", "faction_id",
@@ -132,6 +132,8 @@ function copyLocationRow(context: CopyContext, row: Row, name: string): string {
     // locations is a state the engine has no meaning for.
     visited: 0,
     is_current: 0,
+    // Nor is anyone in sight there yet.
+    map_people: "",
     // The map this place stands on, so arriving offers a one-tap deploy.
     prepared_map_id: remap(context, "maps", row.prepared_map_id),
     // The land it lies in, as that land is here (issue 1352).

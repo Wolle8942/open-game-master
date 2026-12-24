@@ -158,6 +158,7 @@ export const BUNDLE_COLUMNS: Record<string, { carried: string[]; left: Record<st
       visited: "play",
       is_current: "play",
       map_image_json: "a legacy column nothing reads",
+      map_people: "who was in sight when the party arrived is the source table's play",
       state_json: "what has happened to a place is the source table's play: a new table starts with every place as written",
       state_history_json: "a place's past states are the source table's play",
       aliases_json: "the names a place had before a rename everywhere at the source table are that table's play",

@@ -419,6 +419,9 @@ export function addPlayColumns(db: SqliteDatabase) {
   // abandoned) and the states it had before, each marked heard when the
   // party knows it. '' is a place at peace. On the place's own row, so a
   // turn revert, a chapter rewind and a copy of the campaign carry it.
+  // Who is openly in sight there, for the place's map alone
+  // (src/lib/dm/map-people.ts).
+  addColumns("locations", [["map_people", `TEXT NOT NULL DEFAULT ''`]]);
   addColumns("locations", [
     ["state_json", `TEXT NOT NULL DEFAULT ''`],
     ["state_history_json", `TEXT NOT NULL DEFAULT '[]'`],

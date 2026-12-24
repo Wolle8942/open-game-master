@@ -612,6 +612,27 @@ export function StoryAiPanel({
             </span>
           </div>
         ) : null}
+        {settings.imageGenerationEnabled && hostOffers(capabilities, "peoplePictures")
+          ? ([
+              ["mapPeople", t("People on place maps"), t("A new place's map shows the people the Game Master describes there. Maps already painted stay as they are.")],
+              ["npcPortraits", t("Paint NPC portraits automatically"), t("Everyone the party has met or talked with gets a portrait, painted only from what the story has told. Each one is a picture your image service may charge for.")],
+            ] as const).map(([field, label, note]) => (
+              <div key={field} className="reveal flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={settings[field]}
+                  onClick={() => patch({ [field]: !settings[field] })}
+                  className={cn(
+                    "min-h-10 rounded-md border px-3 py-1 sm:min-h-0 sm:px-2",
+                    settings[field] ? "border-amber-700 bg-amber-950/50 text-amber-200" : "border-stone-700 text-stone-400",
+                  )}
+                >
+                  {label}
+                </button>
+                <span className="min-w-0 flex-1 basis-56 text-stone-500">{note}</span>
+              </div>
+            ))
+          : null}
         {settings.imageGenerationEnabled ? (
           <div className="reveal space-y-2">
             <div className="flex flex-wrap items-center gap-2">

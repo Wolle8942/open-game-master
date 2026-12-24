@@ -1,10 +1,11 @@
 import { generateStoryImage } from "@/lib/image-generate";
-import { getLocation, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
+import { getLocation, getLocationPeople, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
 import { presetFor } from "@/lib/worlds/preset";
 // The realm the party is in may carry its own world pack and look (issue 1352).
 import { settingHere } from "@/lib/realms/realm-here";
 import { publishPersisted } from "@/lib/events";
 import { pictureFailureReason, publishMediaStatus } from "@/lib/dm/images";
+import { mapPeopleOn } from "@/lib/dm/map-people";
 import { enqueueMediaJob } from "@/lib/media-queue";
 import { toEnglishForImage } from "@/lib/image-english";
 import { getCampaignById, type Campaign } from "@/lib/db/campaigns";
@@ -48,6 +49,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string) {
         name: location.name,
         layout: location.layoutDescription,
         style: typed,
+        people: mapPeopleOn(current) ? getLocationPeople(location.id) : "",
       });
       const prompt = locationMapPrompt(typed ? place.style : look.map, place);
       const image = await generateStoryImage(campaign.settings, {

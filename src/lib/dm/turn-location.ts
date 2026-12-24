@@ -19,6 +19,7 @@ import {
   getCurrentLocation,
   getLocationByName,
   setLocationLinks,
+  setLocationPeople,
   updateCurrentLocationDetails,
   upsertCurrentLocation,
   withNewNames,
@@ -61,6 +62,7 @@ export function handleLocationCall(
     distance?: unknown;
     characterIds?: unknown;
     aboard?: unknown;
+    visiblePeople?: unknown;
   };
   try {
     args = JSON.parse(rawArguments || "{}");
@@ -319,6 +321,12 @@ export function handleLocationCall(
   // and a table with scene following switched off are both left alone
   // inside the helper.
   followSceneAmbience(campaign, location.ambience?.bed || null, leftBed);
+
+  // Who is in sight, before the map is queued. An arrival that names nobody
+  // finds nobody: the guests of the last visit have gone.
+  if (typeof args.visiblePeople === "string" || toolName === "move_party") {
+    setLocationPeople(location.id, typeof args.visiblePeople === "string" ? args.visiblePeople : "");
+  }
 
   // Render when the area has no map yet, or when an update materially
   // changed the recorded layout.

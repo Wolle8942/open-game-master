@@ -41,6 +41,9 @@ export const DEFAULT_STORY_SETTINGS: StorySettings = {
   autoImages: true,
   // A sudden full-screen picture is something a table opts into.
   popScares: false,
+  // Both change what a table's pictures show or cost, so it asks for them.
+  mapPeople: false,
+  npcPortraits: false,
   // The genre's or world pack's own look, which is what every campaign made
   // before the choice existed already had.
   artStyle: "setting",

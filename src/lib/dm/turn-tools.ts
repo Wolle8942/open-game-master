@@ -1,5 +1,6 @@
 // The tools a DM turn offers the model, what they cost its window, and the
 // arguments of a call read against the tool it names.
+import { mapPeopleOn, withVisiblePeople } from "@/lib/dm/map-people";
 import { owedBondLines } from "@/lib/dm/pet-build";
 import type { Campaign } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
@@ -175,6 +176,7 @@ function turnToolDefinitions(
   // when called by name, a filled clock still reaches the arc as a planned
   // moment, and days still move the clocks that run with time.
   const storyTools = !inEncounter && !leanTools && storyPrepHeld(campaign.id);
+  const peopled = mapPeopleOn(campaign);
   const tools = [
     requestRollTool,
     requestPlayerInputTool,
@@ -189,8 +191,8 @@ function turnToolDefinitions(
     // a 48K window (scripts/test-prompt-window.mjs): a party that moves on in
     // the middle of a round files the place once the fight is over, and the
     // list changes with a fight's start and end anyway.
-    leanTools && inEncounter ? firstMovePartyTool : movePartyTool,
-    updateLocationTool,
+    leanTools && inEncounter ? firstMovePartyTool : peopled ? withVisiblePeople(movePartyTool) : movePartyTool,
+    peopled && !leanTools ? withVisiblePeople(updateLocationTool) : updateLocationTool,
     recordEventTool,
     ...(isStageEnabled(campaign.gameSettings.stages, "recall") ? [recallStoryTool] : []),
     searchLoreTool,

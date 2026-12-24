@@ -66,6 +66,8 @@ export function normalizeSettings(
     imageGenerationEnabled: choice("imageGenerationEnabled", isSwitch),
     autoImages: choice("autoImages", isSwitch),
     popScares: choice("popScares", isSwitch),
+    mapPeople: choice("mapPeople", isSwitch),
+    npcPortraits: choice("npcPortraits", isSwitch),
     artStyle: choice("artStyle", isArtStyle),
     artStyleMap: text("artStyleMap", ART_STYLE_TEXT_MAX),
     artStyleScene: text("artStyleScene", ART_STYLE_TEXT_MAX),

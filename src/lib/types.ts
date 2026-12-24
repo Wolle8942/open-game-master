@@ -117,6 +117,12 @@ type PictureSettings = {
   // Pop scares: the Game Master may land a frightening picture on every
   // screen at once. Off unless the table asks for it.
   popScares: boolean;
+  // A place's map shows who the narrator says is openly there
+  // (src/lib/dm/map-people.ts). Off: the map is the empty place.
+  mapPeople: boolean;
+  // A person the party has met or heard speak is painted a face unasked
+  // (src/lib/dm/known-portraits.ts).
+  npcPortraits: boolean;
   // How the maps and scene pictures look. "custom" reads the two texts; an
   // empty one keeps the setting's style for that kind of picture.
   artStyle: ArtStyle;

@@ -502,6 +502,19 @@ export function setLocationLinks(
   }
 }
 
+// Who the narrator last said is openly in sight there. Read by the map's
+// painter alone and left out of CampaignLocation, which every seat is sent.
+export const MAP_PEOPLE_MAX = 400;
+
+export function getLocationPeople(locationId: string): string {
+  const row = getDatabase().prepare(`SELECT map_people FROM locations WHERE id = ?`).get(locationId) as { map_people: string } | undefined;
+  return row?.map_people ?? "";
+}
+
+export function setLocationPeople(locationId: string, people: string) {
+  getDatabase().prepare(`UPDATE locations SET map_people = ? WHERE id = ?`).run(people.trim().slice(0, MAP_PEOPLE_MAX), locationId);
+}
+
 // A generated place's description, written only when the place had none
 // (docs/vtt-parity-implementation-plan.md 12.1).
 export function setLocationLayout(locationId: string, layoutDescription: string): CampaignLocation | null {

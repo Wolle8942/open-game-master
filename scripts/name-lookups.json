@@ -10,6 +10,7 @@
   },
   "sites": {
     "lib/dm/fight-return.ts#whole-single": [["identity", 3, "the spell a caster holds now against the one it held when the creature left, whole and folded by textKey, to drop a hold whose spell ended"], ["key", 1, "a kept column's value against the row's, both the database's own"]],
+    "lib/dm/known-portraits.ts#partial": [["parse", 1, "the story's passage cut at its blank lines, for the paragraphs about a person; names no record"]],
     "lib/dm/fight-return.ts#keyed": [["key", 1, "the spells held read by the caster's own id; decides no record"]],
     "app/campaigns/[campaignId]/useLeaving.ts#partial": [["key", 4, "a list's own row keys, to tell which rows just left it; decides no record"]],
     "app/campaigns/[campaignId]/useLeaving.ts#whole": [["key", 1, "a list's own row key against the one a leaving row stood after; decides no record"]],

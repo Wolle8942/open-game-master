@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
 import { updateStorySettings } from "@/lib/db/campaigns";
 import { maskStorySettings, scrubStorySettings, withoutAdminOnlyFields } from "@/lib/db/settings";
+import { paintKnownCast } from "@/lib/dm/known-portraits";
 import { publishPersisted } from "@/lib/events";
 import { MAX_MODEL_ID_LENGTH } from "@/lib/text-models";
 import { ART_STYLE_TEXT_MAX, ART_STYLES, IMAGE_BACKENDS, PROSE_SIZE_VALUES } from "@/lib/types";
@@ -57,6 +58,8 @@ const patchSchema = z.object({
   imageGenerationEnabled: z.boolean().optional(),
   autoImages: z.boolean().optional(),
   popScares: z.boolean().optional(),
+  mapPeople: z.boolean().optional(),
+  npcPortraits: z.boolean().optional(),
   artStyle: z.enum(ART_STYLES).optional(),
   artStyleMap: z.string().trim().max(ART_STYLE_TEXT_MAX).optional(),
   artStyleScene: z.string().trim().max(ART_STYLE_TEXT_MAX).optional(),
@@ -114,6 +117,10 @@ export async function PATCH(
   // the whole room sees the change without a refetch; scrubbed because the
   // stream reaches players who must never see a key.
   publishPersisted(campaignId, "campaign_updated", { settings: scrubStorySettings(settings) });
+  // Switched on, it catches up on the people the party already knows.
+  if (settings.npcPortraits && !context.campaign.settings.npcPortraits) {
+    paintKnownCast(campaignId, { again: true });
+  }
   return Response.json({
     settings: maskStorySettings(settings, context.user),
     harness: harnessOfferFor(context.campaign),

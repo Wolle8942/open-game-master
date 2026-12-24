@@ -208,6 +208,7 @@ onCastTouched((campaignId) => {
     } catch (error) {
       console.error(`[cast] ${campaignId}: the cast was not sent (${error instanceof Error ? error.message : "error"})`);
     }
+    paintKnownSoon(campaignId);
     // Someone new the table can now name: the lines they spoke before they
     // were registered find them (issue 1027).
     const added = addedNames(campaignId);
@@ -230,4 +231,14 @@ export function noteNamesHeard(campaignId: string, content: string, speech: read
   if (markNpcsHeard(campaignId, key).length) {
     publishCast(campaignId);
   }
+  paintKnownSoon(campaignId);
+}
+
+// Once the work in hand is done, so the message that named them is stored.
+function paintKnownSoon(campaignId: string) {
+  void import("@/lib/dm/known-portraits")
+    .then((known) => known.paintKnownCast(campaignId))
+    .catch((error: unknown) => {
+      console.error(`[cast] ${campaignId}: no faces were queued (${error instanceof Error ? error.message : "error"})`);
+    });
 }

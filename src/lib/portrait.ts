@@ -249,14 +249,18 @@ export function queueNpcPortrait(
     trait: string;
     // The engine's own English adjectives (describePersonality).
     personality: string;
+    // Their looks in English, found when the job runs, in place of the trait
+    // (src/lib/dm/known-portraits.ts).
+    looks?: () => Promise<string>;
   },
 ): void {
   const direction = faceDirection(campaign);
   void whenImagesAvailable(() =>
     enqueueMediaJob(`npc portrait ${npc.id}`, async () => {
       try {
+        const looks = await npc.looks?.();
         const { trait, role, look } = await toEnglishForImage(campaign, { trait: npc.trait, role: npcRoleLabel(npc.role), look: lookToRewrite(direction) });
-        const prompt = npcPortraitPrompt({ gender: npc.gender, race: raceWords(npc.race), role, trait, personality: npc.personality }, lookFrom(direction, look), direction);
+        const prompt = npcPortraitPrompt({ gender: npc.gender, race: raceWords(npc.race), role, trait: looks ?? trait, personality: npc.personality }, lookFrom(direction, look), direction);
         const settings = configuredDefaultStorySettings();
         const image = await generateStoryImage(settings, {
           prompt,

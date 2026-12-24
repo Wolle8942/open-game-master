@@ -98,6 +98,10 @@ export const SERVER_FEATURES = {
   // fields and the `scare` event (src/lib/dm/scare-logic.ts). An older host
   // drops the field unread, so its switch would never stay on.
   popScares: true,
+  // People on place maps and faces for the people the party knows:
+  // story-settings' `mapPeople` and `npcPortraits`, which an older host
+  // drops unread, so the switches would never stay on.
+  peoplePictures: true,
   // The level-up's "change a choice": PATCH sheet's `levelUpChanges`, which
   // an older host drops unread (Storm Aura's environment, an invocation).
   levelUpChanges: true,
