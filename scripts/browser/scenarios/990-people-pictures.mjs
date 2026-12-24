@@ -35,13 +35,16 @@ export default {
         await eventually(() => toggle.count(), { timeoutMs: 30_000, label: `the switch "${name}"` });
         await toggle.scrollIntoViewIfNeeded();
         check((await toggle.getAttribute("aria-pressed")) === "false", `${name}: off to begin with`);
+        // Before the press: a pressed button springs, and for a few frames it is
+        // drawn a fraction of a pixel smaller than it is.
+        if (phone) {
+          await untilStill(desk);
+          const target = await toggle.boundingBox();
+          check(target && target.height >= 40, `${name}: a finger-sized target on a phone: ${JSON.stringify(target)}`);
+        }
         await toggle.click();
         await eventually(async () => (await settings())[field] === true, { label: `${name}: kept` });
         await eventually(async () => (await toggle.getAttribute("aria-pressed")) === "true", { label: `${name}: reads as on` });
-        if (phone) {
-          const target = await toggle.boundingBox();
-          check(target && target.height >= 40, `${name}: a finger-sized target on a phone`);
-        }
       }
       await untilStill(desk);
       await desk.screenshot({ path: t.shotPath("switches-on") });
