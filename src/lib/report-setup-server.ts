@@ -4,7 +4,9 @@ import type { Campaign } from "@/lib/db/campaigns";
 import { getGlobalConfig } from "@/lib/db/app-settings";
 import { SMALL_MODEL_PARAMS } from "@/lib/dm/model-tuning-logic";
 import { hostAvailability } from "@/lib/harness/discover";
-import { harnessConfig, probeHarness } from "@/lib/harness/status";
+import { painterId } from "@/lib/harness/painter-logic";
+import { ADAPTERS, harnessConfig, probeHarness } from "@/lib/harness/status";
+import { isHarnessId, type HarnessStatus } from "@/lib/harness/types";
 import { hostPlatform } from "@/lib/host-platform";
 import { comfyModel } from "@/lib/image-models/catalog";
 import {
@@ -231,14 +233,28 @@ async function helperFacts(settings: StorySettings, checks: string[]): Promise<R
   return modelFacts({ name: "The helper model", backend: customBackend(endpoint.baseUrl, ""), model, choices, checks });
 }
 
+function agentTrouble(status: HarnessStatus, checks: string[]) {
+  if (status.availability !== "ok") checks.push(`${status.label} cannot run here: ${status.message || status.availability}.`);
+  else if (!status.installed) checks.push(`${status.label} is chosen but not installed on the server.`);
+  else if (status.auth.state === "signed-out") checks.push(`${status.label} is signed out.`);
+}
+
 async function agentFacts(settings: StorySettings, checks: string[]): Promise<ReportAgentProgram | null> {
   const harness = harnessConfig();
-  const used = settings.textProvider === "harness" || settings.utilityProvider === "harness" || settings.imageBackend === "harness";
+  const painter = painterId(harness);
+  const phone = hostPlatform() === "android";
+  // A painter of its own is a second program, with its own sign-in to lose.
+  const otherPainter = settings.imageBackend === "harness" && painter !== harness.id;
+  if (otherPainter && isHarnessId(painter)) {
+    const painting = await within(probeHarness(painter, { phone }), AGENT_MS, null);
+    if (painting) agentTrouble(painting, checks);
+  }
+  const used = settings.textProvider === "harness" || settings.utilityProvider === "harness" || (settings.imageBackend === "harness" && !otherPainter);
   if (!harness.id) {
     if (used) checks.push("An agent program is chosen as a backend, but none is set up under Admin > Agent program.");
     return null;
   }
-  const status = await within(probeHarness(harness.id, { phone: hostPlatform() === "android" }), AGENT_MS, null);
+  const status = await within(probeHarness(harness.id, { phone }), AGENT_MS, null);
   const state = !status
     ? "not checked (it took too long to answer)"
     : !status.installed
@@ -248,11 +264,7 @@ async function agentFacts(settings: StorySettings, checks: string[]): Promise<Re
         : status.auth.state === "ready"
           ? `signed in${status.auth.kind === "api-key" ? " with an API key" : status.auth.kind === "subscription" ? " with a subscription" : ""}`
           : "sign-in not known";
-  if (used && status) {
-    if (status.availability !== "ok") checks.push(`${status.label} cannot run here: ${status.message || status.availability}.`);
-    else if (!status.installed) checks.push(`${status.label} is chosen but not installed on the server.`);
-    else if (status.auth.state === "signed-out") checks.push(`${status.label} is signed out.`);
-  }
+  if (used && status) agentTrouble(status, checks);
   return {
     program: status?.label ?? harness.id,
     version: status?.version ?? "",
@@ -285,6 +297,9 @@ function picturesFacts(settings: StorySettings, caps: Capabilities | null, check
   } else if (backend === "openai") {
     const host = hostedProvider(images.openaiBaseUrl || "https://api.openai.com/v1");
     model = [images.openaiModel || "no model chosen", host ? `at ${host}` : ""].filter(Boolean).join(" ");
+  } else if (backend === "harness") {
+    const painter = painterId(harnessConfig());
+    model = isHarnessId(painter) ? ADAPTERS[painter].label : "no program chosen";
   }
   if (on && caps && caps.images.backend === backend) {
     if (caps.images.needsModel) checks.push("Pictures are on, but no picture model is chosen.");

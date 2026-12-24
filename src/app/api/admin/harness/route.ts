@@ -3,6 +3,7 @@ import { isErrorResponse, requireAdmin } from "@/lib/admin-api";
 import { saveGlobalConfig } from "@/lib/db/app-settings";
 import { recentAgentActivity } from "@/lib/agents/activity";
 import { activeBridgeSessions, harnessMcpUrl, harnessRateLimit } from "@/lib/harness/bridge";
+import { painterId } from "@/lib/harness/painter-logic";
 import { testHarnessPictures } from "@/lib/harness/picture-test";
 import { rescueStrandedCampaigns } from "@/lib/image-backend-rescue";
 import { forgetHarnessStatus, harnessConfig, probeAllHarnesses, probeHarness } from "@/lib/harness/status";
@@ -18,10 +19,10 @@ export const maxDuration = 600;
 
 // The agent programs on this machine (docs/archive/harness-mcp-plan.md 6). Probing
 // starts each program briefly, so answers are cached for five minutes and
-// ?refresh=1 asks again. The saved program is always asked again: a sign-in
-// that ran out since the last look must not read "Ready" (issue #713). No
-// vendor credential is ever read or returned: only whether the program says
-// it is signed in, and a masked account name.
+// ?refresh=1 asks again. The saved storyteller and painter are always asked
+// again: a sign-in that ran out since the last look must not read "Ready"
+// (issue #713). No vendor credential is ever read or returned: only whether
+// the program says it is signed in, and a masked account name.
 export async function GET(request: Request) {
   const admin = await requireAdmin();
   if (isErrorResponse(admin)) {
@@ -30,8 +31,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const refresh = url.searchParams.get("refresh") === "1";
   const phone = url.searchParams.get("platform") === "android";
-  const saved = harnessConfig().id;
-  const statuses = await probeAllHarnesses({ refresh, phone, fresh: isHarnessId(saved) ? saved : "" });
+  const saved = harnessConfig();
+  const statuses = await probeAllHarnesses({ refresh, phone, fresh: [saved.id, painterId(saved)] });
   return Response.json({
     statuses,
     config: harnessConfig(),

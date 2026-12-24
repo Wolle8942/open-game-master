@@ -14,7 +14,9 @@ import type { MessageKey } from "@/lib/messages-logic";
 import { blanks } from "@/app/admin/model-blanks";
 import { desktopAppNote, newerModelsNote } from "@/app/admin/agent-install-notes";
 import type { AdminConfigDraftPatch } from "@/app/admin/merge-config-draft";
+import { HarnessPictureTest } from "@/app/admin/HarnessPictureTest";
 import { HarnessTestPanel } from "@/app/admin/HarnessTestPanel";
+import { painterId } from "@/lib/harness/painter-logic";
 import { SpeedField } from "@/app/admin/SpeedField";
 import { agentSpeedEligibility } from "@/lib/speed-tier";
 import type { SpeedChannel, SpeedNote } from "@/lib/speed-status";
@@ -200,7 +202,21 @@ export function AdminHarnessSection({
   };
   const dirty = comparable(draft) !== comparable(data.config) || useAsDefault !== (textProvider === "harness");
   const savedChoice = Boolean(data.config.id) && data.config.id === draft.id && !dirty;
+  const painter = data.statuses.find((status) => status.id === painterId(draft)) ?? null;
+  // The saved painter alone has painted here: one only picked has not, even
+  // while its card still says so from an earlier look.
+  const painterVerified = painter?.nativeImages === "verified" && painterId(data.config) === painter.id;
+  const painters = data.statuses.filter((status) => status.nativeImages !== "no" && status.availability === "ok");
   const everywhereUnavailable = data.statuses.every((status) => status.availability !== "ok");
+
+  // Leave to paint is the painter's own (the server clears it with the test
+  // picture when the painter changes), so choosing another one takes it away
+  // and choosing the saved one again gives it back.
+  function choosePainter(picturesId: HarnessConfig["picturesId"]) {
+    if (!data || !draft) return;
+    const next = { ...draft, picturesId };
+    setDraft({ ...next, images: painterId(next) === painterId(data.config) ? data.config.images : "off" });
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -477,24 +493,6 @@ export function AdminHarnessSection({
                 <CopyLine text={chosen.installHint} label={t("install command")} />
               </Field>
             ) : null}
-            {chosen.nativeImages !== "no" ? (
-              <label className="flex items-center gap-3 text-sm text-stone-300">
-                <Switch
-                  label={t("Let it paint for the tables")}
-                  on={draft.images === "native"}
-                  disabled={chosen.nativeImages !== "verified"}
-                  onChange={(on) => setDraft({ ...draft, images: on ? "native" : "off" })}
-                />
-                <span>
-                  {t("Let it paint for the tables")}
-                  <span className="block text-xs text-stone-500">
-                    {chosen.nativeImages === "verified"
-                      ? t("Tables can choose it as their image backend.")
-                      : t("Available once a test picture below comes back.")}
-                  </span>
-                </span>
-              </label>
-            ) : null}
             <Field label={t("Path to the program (advanced)")} hint={t("Blank finds it on its own, even when the server was started without your shell's PATH.")}>
               <input
                 className={ui.input}
@@ -516,6 +514,61 @@ export function AdminHarnessSection({
         </div>
       ) : null}
 
+      {painters.length ? (
+        <div className="mt-4 space-y-3 border-t border-stone-800 pt-4" data-painter>
+          <SelectField<HarnessConfig["picturesId"]>
+            label={t("Who paints the pictures")}
+            hint={
+              chosen && !draft.picturesId && chosen.nativeImages === "no"
+                ? t("{name} tells the story but cannot paint. Choose another program here, or leave the pictures to an image backend.", { name: chosen.label })
+                : t("One program can tell the story while another paints, each on its own sign-in and plan.")
+            }
+            value={draft.picturesId}
+            onChange={choosePainter}
+            options={[
+              { value: "", label: chosen ? t("The storyteller's program ({name})", { name: chosen.label }) : t("The storyteller's program") },
+              ...painters.map((status) => ({
+                value: status.id,
+                label: status.installed ? status.label : t("{name} (not installed)", { name: status.label }),
+              })),
+            ]}
+          />
+          {painter && painter.id !== draft.id ? (
+            <>
+              {painter.message ? <p className="text-xs text-amber-300/90">{painter.message}</p> : null}
+              {!painter.installed ? (
+                <Field label={t("Install it on this machine, then check again")} hint={desktopAppNote(t, painter.label)}>
+                  <CopyLine text={painter.installHint ?? ""} label={t("install command")} />
+                </Field>
+              ) : null}
+              {!painter.installed || painter.auth.state === "signed-out" ? (
+                <Field label={painter.installed ? t("Sign it in on this machine, then check again") : t("Then sign it in on this machine")}>
+                  <CopyLine text={painter.signInHint ?? ""} label={t("sign-in command")} />
+                </Field>
+              ) : null}
+            </>
+          ) : null}
+          {painter && painter.nativeImages !== "no" ? (
+            <label className="flex items-center gap-3 text-sm text-stone-300">
+              <Switch
+                label={t("Let it paint for the tables")}
+                on={painterVerified && draft.images === "native"}
+                disabled={!painterVerified}
+                onChange={(on) => setDraft({ ...draft, images: on ? "native" : "off" })}
+              />
+              <span>
+                {t("Let it paint for the tables")}
+                <span className="block text-xs text-stone-500">
+                  {painterVerified
+                    ? t("Tables can choose it as their image backend.")
+                    : t("Available once a test picture below comes back.")}
+                </span>
+              </span>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" className={ui.btnPrimary} onClick={save} disabled={saving || !dirty} aria-busy={saving}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : null} {t("Save agent settings")}
@@ -533,14 +586,20 @@ export function AdminHarnessSection({
       </div>
 
       {chosen && data.config.id === chosen.id ? (
-        <HarnessTestPanel
-          saved={savedChoice}
-          paints={chosen.nativeImages !== "no"}
-          picturesVerified={Boolean(data.config.imagesVerifiedAt)}
-          picturesForTables={data.config.images === "native" && imagesBackend === "harness"}
-          onVerified={() => void load(true)}
-          onAdopted={() => void adopted()}
-        />
+        <HarnessTestPanel saved={savedChoice} />
+      ) : null}
+      {painter && painter.nativeImages !== "no" && painterId(data.config) === painter.id ? (
+        <div className="mt-4 border-t border-stone-800 pt-4">
+          <HarnessPictureTest
+            // A verdict belongs to the program that painted it.
+            key={painter.id}
+            saved={!dirty}
+            picturesVerified={Boolean(data.config.imagesVerifiedAt)}
+            picturesForTables={data.config.images === "native" && imagesBackend === "harness"}
+            onVerified={() => void load(true)}
+            onAdopted={() => void adopted()}
+          />
+        </div>
       ) : null}
 
       {usage ? (

@@ -32,11 +32,13 @@ function pathToFileUrl(file) {
 
 const { strandedMoves, rescueStrandedCampaigns, campaignPictures } = await import("../src/lib/image-backend-rescue.ts");
 const { pictureStages, testHarnessPictures, TEST_MAP_PROMPT } = await import("../src/lib/harness/picture-test.ts");
-const { noPictureMessage } = await import("../src/lib/harness/images.ts");
+const { harnessEditsReady, harnessImagesReady, noPictureMessage } = await import("../src/lib/harness/images.ts");
+const { painterId, painterMoved } = await import("../src/lib/harness/painter-logic.ts");
+const { harnessOfferFor } = await import("../src/lib/harness/policy.ts");
 const { pictureFailureReason } = await import("../src/lib/dm/images.ts");
 const { fakePng } = await import("../src/lib/harness/adapters/fake.ts");
 const { imageSize } = await import("../src/lib/image-format.ts");
-const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
+const { getAppSetting, getGlobalConfig, saveGlobalConfig, setAppSetting } = await import("../src/lib/db/app-settings.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign, getCampaignById, updateGameSettings, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
 const { upsertCurrentLocation, getLocation } = await import("../src/lib/db/locations.ts");
@@ -215,6 +217,76 @@ try {
         return true;
       },
     );
+  });
+
+  await test("whoever tells the story, the painter is its own choice", async () => {
+    const painted = async () => {
+      setScript([[{ paint: [36, 24] }, { text: "done" }]]);
+      globalThis.__odmFakeHarnessLog = [];
+      await generateStoryImage(getCampaignById(oldRoad.id).settings, { prompt: "a quiet cellar", mode: "fast", aspect: "landscape" });
+      return globalThis.__odmFakeHarnessLog.find((entry) => entry.kind === "start").detail;
+    };
+    // A storyteller with no image tool, and nobody else asked: no pictures.
+    saveGlobalConfig({ harness: { id: "claude", model: "story-model", picturesId: "" } });
+    assert.equal(harnessImagesReady(), false);
+    assert.equal(harnessOfferFor({ leadUserId: lead.id }).pictures, false);
+    // Codex paints beside it, on its own default model: the story's is a
+    // name only the storyteller knows.
+    saveGlobalConfig({ harness: { picturesId: "codex" } });
+    assert.equal(harnessImagesReady(), true);
+    assert.deepEqual(harnessOfferFor({ leadUserId: lead.id }), { offered: true, pictures: true, label: "Claude Code", model: "story-model" });
+    assert.equal((await painted()).model, "");
+    setScript([[{ text: "No." }]]);
+    await assert.rejects(
+      generateStoryImage(getCampaignById(oldRoad.id).settings, { prompt: "a cellar", mode: "fast", aspect: "landscape" }),
+      /^Error: Codex answered without a picture/,
+      "a refusal names the painter, not the storyteller",
+    );
+    // Not one fixed pair: another painter, and one beside a model server.
+    assert.equal(harnessEditsReady(), false, "Codex's tool draws, it does not edit");
+    saveGlobalConfig({ harness: { picturesId: "grok" } });
+    assert.equal(harnessEditsReady(), true, "the painter's own editing tool counts");
+    saveGlobalConfig({ harness: { id: "", picturesId: "codex" } });
+    const alone = harnessOfferFor({ leadUserId: lead.id });
+    assert.equal(alone.offered, false, "a painter does not make a storyteller");
+    assert.equal(alone.pictures, true);
+    // One program doing both keeps its model for both, as before.
+    saveGlobalConfig({ harness: { id: "codex", picturesId: "", model: "story-model" } });
+    assert.equal((await painted()).model, "story-model");
+  });
+
+  await test("a test picture counts for the program that painted it", () => {
+    const pair = { id: "claude", picturesId: "codex", binaryPath: "" };
+    assert.equal(painterMoved(pair, { id: "opencode" }), false, "a new storyteller leaves the painter alone");
+    assert.equal(painterMoved(pair, { binaryPath: "/opt/claude" }), false, "the path is the storyteller's");
+    assert.equal(painterMoved(pair, { picturesId: "grok" }), true);
+    assert.equal(painterMoved(pair, { picturesId: "" }), true);
+    assert.equal(painterMoved(pair, { model: "x", images: "native" }), false);
+    const both = { id: "codex", picturesId: "", binaryPath: "" };
+    assert.equal(painterMoved(both, { id: "claude" }), true);
+    assert.equal(painterMoved(both, { id: "claude", picturesId: "codex" }), false, "Codex paints before and after");
+    assert.equal(painterMoved(both, { binaryPath: "/opt/codex" }), true);
+  });
+
+  await test("settings saved before the painter could be chosen load as they were, and no campaign changes", () => {
+    // A server narrated by Claude Code and painted through an images API.
+    saveGlobalConfig({
+      harness: { id: "claude", model: "story-model", picturesId: "", images: "off", imagesVerifiedAt: "" },
+      images: { defaultBackend: "openai", openaiBaseUrl: "http://127.0.0.1:9/v1" },
+    });
+    const old = structuredClone(getAppSetting("global_config", null));
+    delete old.harness.picturesId;
+    setAppSetting("global_config", old);
+    const campaigns = () => JSON.stringify([oldRoad, working, off, prep].map((entry) => getCampaignById(entry.id)));
+    const before = campaigns();
+    assert.deepEqual(getGlobalConfig(), { ...old, harness: { ...old.harness, picturesId: "" } });
+    assert.equal(painterId(getGlobalConfig().harness), "claude", "the storyteller's program, as before");
+    // Choosing a painter alone moves nothing either: the tables keep their
+    // pictures until a test picture passes and the admin switches them over.
+    saveGlobalConfig({ harness: { picturesId: "codex" } });
+    assert.deepEqual(getGlobalConfig(), { ...old, harness: { ...old.harness, picturesId: "codex" } });
+    assert.equal(harnessImagesReady(), false);
+    assert.equal(campaigns(), before);
   });
 
   console.log(`\n${passed} agent picture checks passed`);

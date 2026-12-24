@@ -212,6 +212,9 @@ export const globalConfigSchema = z.object({
       // Processing speed for the story and bookkeeping models (issue 255).
       speed: z.enum(["", "fast"]).default(""),
       utilitySpeed: z.enum(["", "fast"]).default(""),
+      // The program that paints, where it is not the storyteller (Claude Code
+      // narrates, Codex paints). Blank = the storyteller's program.
+      picturesId: z.enum(["", "claude", "codex", "opencode", "grok", "pi", "antigravity"]).default(""),
       // "native" lets the program paint with its own image tool, and is only
       // honoured once a test picture has succeeded (imagesVerifiedAt).
       images: z.enum(["off", "native"]).default("off"),

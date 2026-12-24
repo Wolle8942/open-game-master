@@ -93,7 +93,10 @@ export async function PATCH(
     parsed.data.imageBackend === "harness"
   ) {
     const offer = harnessOfferFor(context.campaign);
-    if (!offer.offered) {
+    // Telling the story and painting are two programs' jobs, each allowed on
+    // its own: a server may have a painter and no storyteller program.
+    const narrates = parsed.data.textProvider === "harness" || parsed.data.utilityProvider === "harness";
+    if (!offer.offered && (narrates || !offer.pictures)) {
       return Response.json({ error: offer.reason ?? "The server's agent is not available." }, { status: 403 });
     }
     if (parsed.data.imageBackend === "harness" && !offer.pictures) {

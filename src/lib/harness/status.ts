@@ -16,6 +16,7 @@ import { antigravityAdapter } from "./adapters/antigravity.ts";
 import { fakeAdapter } from "./adapters/fake.ts";
 import type { HarnessAdapter, HarnessConfig, HarnessId, HarnessStatus } from "./types.ts";
 import { HARNESS_IDS, isHarnessId } from "./types.ts";
+import { painterId } from "./painter-logic.ts";
 import { onWindows } from "../host-platform.ts";
 
 const STATUS_TTL_MS = 5 * 60_000;
@@ -193,7 +194,7 @@ export async function probeHarness(id: HarnessId, options: { refresh?: boolean; 
       message: error instanceof Error ? error.message : "The program could not be checked.",
     };
   }
-  const verified = config.id === id && Boolean(config.imagesVerifiedAt);
+  const verified = painterId(config) === id && Boolean(config.imagesVerifiedAt);
   const status: HarnessStatus = {
     ...base,
     ...probed,
@@ -210,13 +211,14 @@ export async function probeHarness(id: HarnessId, options: { refresh?: boolean; 
   return status;
 }
 
-// `fresh` asks one program again whatever the cache holds: the admin page
-// passes the saved one, whose sign-in is the one the tables depend on.
+// `fresh` asks these programs again whatever the cache holds: the admin page
+// passes the saved storyteller and painter, whose sign-ins the tables depend
+// on.
 export async function probeAllHarnesses(
-  options: { refresh?: boolean; phone?: boolean; fresh?: HarnessId | "" } = {},
+  options: { refresh?: boolean; phone?: boolean; fresh?: readonly (HarnessId | "")[] } = {},
 ): Promise<HarnessStatus[]> {
-  const { fresh, ...rest } = options;
-  return Promise.all(HARNESS_IDS.map((id) => probeHarness(id, { ...rest, refresh: rest.refresh || id === fresh })));
+  const { fresh = [], ...rest } = options;
+  return Promise.all(HARNESS_IDS.map((id) => probeHarness(id, { ...rest, refresh: rest.refresh || fresh.includes(id) })));
 }
 
 // The context window a harness model is packed against. Capped at 128K for

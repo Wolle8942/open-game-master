@@ -19,6 +19,7 @@ import type { AspectPreset, GeneratedImage, ImageMode } from "@/lib/types";
 import { buildChildEnv } from "./child-env.ts";
 import { childPath } from "./discover.ts";
 import { adapterFor, ADAPTERS, harnessConfig, resolveHarnessBinary } from "./status.ts";
+import { painterId, painterModel } from "./painter-logic.ts";
 import { isHarnessId } from "./types.ts";
 import { makeRunDir, removeRunDir } from "./run-dir.ts";
 import { recordMediaFile } from "@/lib/media-access";
@@ -51,16 +52,17 @@ export function acceptImage(bytes: Buffer | null | undefined): { bytes: Buffer; 
 // Whether the admin's program can change a picture it painted: one that
 // paints for the tables and whose image tool edits.
 export function harnessEditsReady(): boolean {
-  const config = harnessConfig();
-  return harnessImagesReady() && isHarnessId(config.id) && Boolean(ADAPTERS[config.id].edits);
+  const painter = painterId(harnessConfig());
+  return harnessImagesReady() && isHarnessId(painter) && Boolean(ADAPTERS[painter].edits);
 }
 
 // Whether the admin's program may paint for the tables right now.
 export function harnessImagesReady(): boolean {
   const config = harnessConfig();
+  const painter = painterId(config);
   return (
-    isHarnessId(config.id) &&
-    ADAPTERS[config.id].paints &&
+    isHarnessId(painter) &&
+    ADAPTERS[painter].paints &&
     config.images === "native" &&
     Boolean(config.imagesVerifiedAt)
   );
@@ -125,18 +127,19 @@ export async function generateHarnessImage(options: {
   source?: Buffer;
 }): Promise<GeneratedImage> {
   const config = harnessConfig();
-  if (!isHarnessId(config.id) || !ADAPTERS[config.id].paints) {
+  const painter = painterId(config);
+  if (!isHarnessId(painter) || !ADAPTERS[painter].paints) {
     throw new Error("The server's agent program cannot make pictures.");
   }
   if (!options.force && !harnessImagesReady()) {
     throw new Error("Pictures from the server's agent program are not switched on.");
   }
-  const binary = await resolveHarnessBinary(config.id, config);
+  const binary = await resolveHarnessBinary(painter, config);
   if (!binary) {
     throw new Error("The server's agent program was not found.");
   }
   const source = options.source ? acceptImage(options.source) : null;
-  if (options.source && (!source || !ADAPTERS[config.id].edits)) {
+  if (options.source && (!source || !ADAPTERS[painter].edits)) {
     throw new Error("The server's agent program cannot change that picture.");
   }
   const started = Date.now();
@@ -145,8 +148,8 @@ export async function generateHarnessImage(options: {
   if (source) {
     writeFileSync(path.join(cwd, sourceFile), source.bytes);
   }
-  const env = buildChildEnv(process.env, config.id, await childPath(binary), { HOME: os.homedir() });
-  const adapter = adapterFor(config.id);
+  const env = buildChildEnv(process.env, painter, await childPath(binary), { HOME: os.homedir() });
+  const adapter = adapterFor(painter);
   let captured: Buffer | null = null;
   // What the program said instead of painting (a refusal, a limit), so the
   // table and the admin read its reason rather than "no picture".
@@ -175,7 +178,7 @@ export async function generateHarnessImage(options: {
           system: source
             ? `You change one picture for a tabletop role-playing game. Use your image editing tool exactly once on the file ${sourceFile} in the current folder, changing what is asked and keeping everything else in it as it is, then reply with the single word done. Do not use any other tool.`
             : "You make one picture for a tabletop role-playing game. Use your image generation tool exactly once to draw what is asked, then reply with the single word done. Do not use any other tool.",
-          model: config.model,
+          model: painterModel(config),
           effort: "",
           mcp: null,
           images: true,
@@ -227,7 +230,7 @@ export async function generateHarnessImage(options: {
   }
   const accepted = acceptImage(captured);
   if (!accepted) {
-    throw new Error(noPictureMessage(ADAPTERS[config.id].label, said));
+    throw new Error(noPictureMessage(ADAPTERS[painter].label, said));
   }
   const generatedDir = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "generated");
   mkdirSync(generatedDir, { recursive: true });

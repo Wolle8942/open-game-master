@@ -100,6 +100,16 @@ campaigns, and moves the stuck ones onto it, with their area maps back
 on. A campaign on a backend that works is never moved. The same rescue
 runs whenever the admin panel saves a change to pictures.
 
+The painter need not be the storyteller. **Who paints the pictures**, under
+**Agent program**, starts as the storyteller's own program; choose another
+installed one there and, say, Claude Code tells the story while Codex
+paints, each on its own sign-in and plan. The test picture belongs to the
+program that painted it: a new painter paints its own before the tables get
+it, and a new storyteller leaves a painter chosen apart as it is. A server
+whose story comes from a model server can have a painter too. A painter
+chosen apart is found on its own (**Path to the program** is the
+storyteller's) and paints with its own default model.
+
 Without the program's pictures, pictures come from your image backend
 (ComfyUI, an OpenAI key) as before, and with none the tables use their
 painted placeholders. A picture that fails says why under its
