@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { correctionsField } from "@/lib/correction-reasons";
 import { requestTurnRetry } from "@/lib/dm/retry-turn";
 
@@ -20,7 +20,7 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

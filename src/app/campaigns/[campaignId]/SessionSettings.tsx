@@ -37,6 +37,7 @@ export function SessionSettings({
   campaign,
   isLead,
   steersStory,
+  keepsSecrets,
   isDm,
   canEnd = false,
   lastingCompanions = false,
@@ -58,6 +59,9 @@ export function SessionSettings({
   };
   isLead: boolean;
   steersStory: boolean;
+  // False behind the seat's spoiler shield: Bring in prep lists the
+  // adventure's own people, places and fights.
+  keepsSecrets: boolean;
   isDm: boolean;
   // The stream's count of prep brought in: the house rules read again.
   prepVersion?: number;
@@ -79,7 +83,7 @@ export function SessionSettings({
   // form looking for another.
   const stops = [
     { id: "ss-campaign", label: t("Campaign"), glyph: "tab-campaigns", shown: true },
-    { id: "ss-prep", label: t("Prep"), glyph: "system-lore", shown: steersStory && !ended },
+    { id: "ss-prep", label: t("Prep"), glyph: "system-lore", shown: keepsSecrets && !ended },
     { id: "ss-table", label: t("Table settings"), glyph: "tab-settings", shown: Boolean(campaign.gameSettings) },
     { id: "ss-ai", label: t("Story AI", { context: "table.settings.stop.storyAi" }), glyph: "ui-ai", shown: Boolean(campaign.settings) },
     { id: "ss-rules", label: t("Rules"), glyph: "system-rules", shown: Boolean(campaign.gameSettings) },
@@ -137,7 +141,7 @@ export function SessionSettings({
       {/* Every seat at the table reloads its snapshot when this lands (the
           import route's prep_imported ping); the house rules below fetch
           their own and read again by prepVersion. */}
-      {steersStory && !ended ? (
+      {keepsSecrets && !ended ? (
         <div id="ss-prep" data-setup-prep className="reveal mb-3 scroll-mt-2 rounded-lg border border-stone-800 bg-stone-950/40 p-3">
           <p className="mb-1 text-xs font-medium text-stone-400">{t("Bring in prep", { context: "creator.prep.bringIn" })}</p>
           <p className="mb-2 text-xs text-stone-500">{t("Copy maps, NPCs, lore, encounters and more from a workshop or another campaign. The source keeps its own version; name clashes get numbered rather than overwritten.")}</p>

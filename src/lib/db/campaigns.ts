@@ -31,6 +31,8 @@ import { partyFromJson } from "@/lib/db/party";
 import { activeCoauthorIds } from "@/lib/db/workshop-coauthors";
 import type { CustomThemeLook } from "@/lib/custom-themes/look";
 import {
+  type SpoilerShield,
+  shieldCaps,
   partySlotCount,
   viewerCaps,
   type CampaignSeats,
@@ -984,8 +986,32 @@ export function campaignSeats(campaign: Campaign): CampaignSeats {
   };
 }
 
+// What a member may see and do now, their spoiler shield counted in.
 export function capsFor(campaign: Campaign, userId: string): ViewerCaps {
+  const caps = seatCapsFor(campaign, userId);
+  return caps.runsTable ? shieldCaps(caps, getMemberSpoilerShield(campaign.id, userId)) : caps;
+}
+
+// What the seat itself is owed, whatever its holder chose not to be shown:
+// for rules about the seat (who a voice room never silences), not for
+// anything that is sent to its screen.
+export function seatCapsFor(campaign: Campaign, userId: string): ViewerCaps {
   return viewerCaps(campaignSeats(campaign), userId);
+}
+
+const SHIELDS: readonly SpoilerShield[] = ["off", "on", "lifted"];
+
+export function getMemberSpoilerShield(campaignId: string, userId: string): SpoilerShield {
+  const row = getDatabase()
+    .prepare(`SELECT spoiler_shield FROM campaign_members WHERE campaign_id = ? AND user_id = ?`)
+    .get(campaignId, userId) as { spoiler_shield: number } | undefined;
+  return SHIELDS[row?.spoiler_shield ?? 0] ?? "off";
+}
+
+export function setMemberSpoilerShield(campaignId: string, userId: string, shield: SpoilerShield) {
+  getDatabase()
+    .prepare(`UPDATE campaign_members SET spoiler_shield = ? WHERE campaign_id = ? AND user_id = ?`)
+    .run(SHIELDS.indexOf(shield), campaignId, userId);
 }
 
 export function isCampaignMember(campaignId: string, userId: string): boolean {

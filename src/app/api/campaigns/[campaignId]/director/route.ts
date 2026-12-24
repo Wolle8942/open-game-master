@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority, requireMember } from "@/lib/campaign-api";
+import { isErrorResponse, requireStoryAuthority, requireMember, requireTableAuthority } from "@/lib/campaign-api";
 import {
   clearDirectorArm,
   getDirectorArm,
@@ -90,7 +90,7 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }
@@ -142,7 +142,7 @@ export async function DELETE(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

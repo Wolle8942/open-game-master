@@ -274,6 +274,7 @@ export function LeadPanel({
   canTransferLead,
   leadUserId,
   steersStory,
+  keepsSecrets,
   isLead,
   encounter,
   directorArm,
@@ -294,6 +295,8 @@ export function LeadPanel({
   canTransferLead: boolean;
   leadUserId: string;
   steersStory: boolean;
+  // False behind the seat's spoiler shield: no prepared fights then.
+  keepsSecrets: boolean;
   isLead: boolean;
   encounter?: PublicEncounter | null;
   // The stream's armed flag, so the banner here refetches the directive on
@@ -375,7 +378,7 @@ export function LeadPanel({
         </Card>
       ) : null}
 
-      {steersStory && mode === "ai" ? (
+      {keepsSecrets && mode === "ai" ? (
         <Card glyph="system-encounters" title={t("Prepared fights and maps")}>
           <p className="text-xs text-stone-500">{t("What came in from a workshop, yours to finish: rosters, maps, rewards. Cue a fight and the storyteller runs it, map and plan included, when the scene reaches it. The players never see this.")}</p>
           {/* In the body, not the header: the panel is narrow and the title

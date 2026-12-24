@@ -1,4 +1,4 @@
-import { capsFor, isErrorResponse, requireMember, requireStoryAuthority } from "@/lib/campaign-api";
+import { capsFor, isErrorResponse, requireMember, requireTableAuthority } from "@/lib/campaign-api";
 import { finishCastingsAtFightEnd } from "@/lib/dm/long-casting";
 import { endEncounter, getActiveEncounter, listEnemies, patchEnemyHp } from "@/lib/db/encounters";
 import { activePublicEncounter } from "@/lib/db/encounter-view";
@@ -45,7 +45,7 @@ export async function DELETE(
   { params }: { params: Promise<{ campaignId: string }> },
 ) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

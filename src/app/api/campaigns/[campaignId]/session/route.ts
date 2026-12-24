@@ -42,7 +42,7 @@ export async function POST(
     return Response.json({ error: "Say whether to end the session or start the next one." }, { status: 400 });
   }
   const { campaign, user } = context;
-  if (!maySteerSessions({ steersStory: capsFor(context).steersStory, isLead: isLead(context) })) {
+  if (!maySteerSessions({ steersStory: capsFor(context).runsTable, isLead: isLead(context) })) {
     return Response.json(
       { error: "Only whoever runs the story or the party lead can end or start a session." },
       { status: 403 },

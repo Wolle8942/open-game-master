@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { capsFor, isErrorResponse, steersStory, requireMember } from "@/lib/campaign-api";
+import { capsFor, isErrorResponse, requireMember, runsTable as mayRunTable } from "@/lib/campaign-api";
 import { refuseDuringBreak } from "@/lib/dm/table-break";
 import { allocateSeq, getCampaignById } from "@/lib/db/campaigns";
 import { getItemProposal, recordProposalOutcome as resolveOutcome, resolveItemProposal, type ItemProposal } from "@/lib/db/item-proposals";
@@ -134,7 +134,7 @@ export async function POST(
   // An NPC's romantic advance (issue 501) is the player's to answer and no
   // one else's: the lead may only withdraw it.
   if (proposal.toolName === ADVANCE_TOOL) {
-    if (!canResolveAdvance(action, actorIsOwner, steersStory(context))) {
+    if (!canResolveAdvance(action, actorIsOwner, mayRunTable(context))) {
       return Response.json(
         { error: action === "cancel" ? "Only the lead can withdraw an advance." : "Only that character's player can answer this." },
         { status: 403 },
@@ -177,10 +177,10 @@ export async function POST(
     if (actorIsOwner && !actorIsCounterparty) {
       who.withdrawnBy = getSheetById(proposal.characterId)?.name ?? "The offerer";
     }
-    if (!canResolveTrade(action, actorIsOwner, actorIsCounterparty, steersStory(context))) {
+    if (!canResolveTrade(action, actorIsOwner, actorIsCounterparty, mayRunTable(context))) {
       return Response.json({ error: "Only the other side, the offerer or the lead can do that." }, { status: 403 });
     }
-  } else if (!canResolveProposal(action, actorIsOwner, steersStory(context))) {
+  } else if (!canResolveProposal(action, actorIsOwner, mayRunTable(context))) {
     return Response.json({ error: "Only the offer's player or the lead can do that." }, {
       status: 403,
     });

@@ -56,6 +56,9 @@ export const EVENT_AUDIENCE: Readonly<Record<string, Audience>> = {
   // the seats holding the story's secrets the whole cast (issue 650). A
   // module's prepared cast used to reach every player's device by name.
   cast_updated: SEAT,
+  // A member raised or lifted their own spoiler shield: sent to that member's
+  // screens alone, so the TV and the PC read their snapshots again.
+  spoiler_shield_changed: SEAT,
 
   // ---- the DM seats alone ----
   // The record of the DM's hands on the board names hidden pieces.

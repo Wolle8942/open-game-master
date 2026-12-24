@@ -76,7 +76,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
     return Response.json({ error: "Invalid request." }, { status: 400 });
   }
   const { campaign, user } = context;
-  const steers = capsFor(context).steersStory;
+  const steers = capsFor(context).runsTable;
   const body = parsed.data;
   const answer = (result: { phase: unknown } | { error: string; status: number }) =>
     "error" in result ? Response.json({ error: result.error }, { status: result.status }) : Response.json({ phase: result.phase });

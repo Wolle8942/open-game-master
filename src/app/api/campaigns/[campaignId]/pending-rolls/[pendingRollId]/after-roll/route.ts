@@ -1,7 +1,7 @@
 import { mrSpendAfterRoll } from "@/lib/dm/mt-mr-offers";
 import { isMrAfterRoll } from "@/lib/dm/mt-mr-offers-logic";
 import { z } from "zod";
-import { forSeat, isErrorResponse, requireMember, steersStory } from "@/lib/campaign-api";
+import { forSeat, isErrorResponse, requireMember, runsTable } from "@/lib/campaign-api";
 import { getPendingRoll, publicPendingRoll, setPendingAttack, setPendingCombatNote, setPendingThrown } from "@/lib/db/dm-turns";
 import { getSheetById } from "@/lib/db/sheets";
 import { optionsForPending, spendAfterRoll } from "@/lib/dm/after-roll";
@@ -75,7 +75,7 @@ export async function POST(
   if (by && (!wizard || wizard.campaignId !== campaignId || wizard.userId !== context.user.id || wizard.id === pending.characterId)) {
     return Response.json({ error: t("That is not your character.") }, { status: 403 });
   }
-  if (!by && !isRoller && !("keep" in choice && steersStory(context))) {
+  if (!by && !isRoller && !("keep" in choice && runsTable(context))) {
     return Response.json({ error: t("This is not your roll.") }, { status: 403 });
   }
 

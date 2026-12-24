@@ -41,7 +41,24 @@ export function placesShownToPlayers<T extends VisiblePlace>(places: T[]): T[] {
     }
     return false;
   };
-  const hidden = new Set(places.filter((place) => markedAbove(place.id) && !reached(place.id)).map((place) => place.id));
+  return withoutPlaces(places, new Set(places.filter((place) => markedAbove(place.id) && !reached(place.id)).map((place) => place.id)));
+}
+
+// The places behind a spoiler shield (src/lib/dm/viewer.ts shieldCaps): only
+// where the party has been, and the bigger places that hold those. Stricter
+// than the players' map, because a module's places arrive unmarked and the
+// person who raised the shield asked for none of them.
+export function placesReachedByParty<T extends VisiblePlace>(places: T[]): T[] {
+  const tree = placeTree(places);
+  const byId = new Map(places.map((place) => [place.id, place]));
+  const been = (id: string) => {
+    const place = byId.get(id);
+    return Boolean(place && (place.visited || place.isCurrent));
+  };
+  return withoutPlaces(places, new Set(places.filter((place) => ![place.id, ...tree.descendantsOf(place.id)].some(been)).map((place) => place.id)));
+}
+
+function withoutPlaces<T extends VisiblePlace>(places: T[], hidden: ReadonlySet<string>): T[] {
   if (!hidden.size) return places;
   const hiddenNames = new Set(places.filter((place) => hidden.has(place.id)).map((place) => textKey(place.name)));
   return places

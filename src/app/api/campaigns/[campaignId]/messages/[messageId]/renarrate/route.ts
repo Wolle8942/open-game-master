@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { correctionsField } from "@/lib/correction-reasons";
 import { getLatestDmMessage } from "@/lib/db/messages";
 import { publishPersisted } from "@/lib/events";
@@ -36,7 +36,7 @@ export async function POST(
   { params }: { params: Promise<{ campaignId: string; messageId: string }> },
 ) {
   const { campaignId, messageId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) {
     return context;
   }

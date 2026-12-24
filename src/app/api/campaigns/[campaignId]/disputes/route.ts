@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
   const refusal = disputeRefusal({
     narratorIsAi: narratorIsAi(context.campaign.gameSettings.dmMode),
     message: message && message.campaignId === campaignId ? message : null,
-    raiserSteersStory: capsFor(context).steersStory,
+    raiserSteersStory: capsFor(context).runsTable,
     alreadyOpen: openDisputeForMessage(campaignId, parsed.data.messageId) !== null,
   });
   if (refusal) {

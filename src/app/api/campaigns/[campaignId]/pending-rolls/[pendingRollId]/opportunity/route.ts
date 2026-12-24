@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { forSeat, isErrorResponse, requireMember, steersStory } from "@/lib/campaign-api";
+import { forSeat, isErrorResponse, requireMember, runsTable } from "@/lib/campaign-api";
 import { getPendingRoll } from "@/lib/db/dm-turns";
 import { refuseDuringBreak } from "@/lib/dm/table-break";
 import { landedBody } from "@/lib/dm/pending-roll-land";
@@ -56,7 +56,7 @@ export async function POST(
   const isPlayer = pending.userId === context.user.id;
   const deadline = pending.carry.ask.deadline;
   const due = Boolean(deadline) && Date.now() >= new Date(deadline!).getTime();
-  if (!isPlayer && !((steersStory(context) || due) && parsed.data.strike)) {
+  if (!isPlayer && !((runsTable(context) || due) && parsed.data.strike)) {
     return Response.json({ error: "Only this character's player decides whether to take the opportunity attack." }, { status: 403 });
   }
   // Only the player spends their slot: a swing sent on by anyone else is a plain one.

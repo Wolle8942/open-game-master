@@ -60,6 +60,9 @@ export function addCampaignColumns(db: SqliteDatabase) {
     // JSON list of sheet ids, first card first. Empty means the campaign's
     // own order. Display only; initiative and formation never read it.
     ["party_order_json", `TEXT NOT NULL DEFAULT ''`],
+    // The spoiler shield of a member who holds the story's secrets
+    // (src/lib/dm/viewer.ts shieldCaps): 0 never raised, 1 up, 2 lifted.
+    ["spoiler_shield", `INTEGER NOT NULL DEFAULT 0`],
   ]);
 
   addColumns("campaigns", [

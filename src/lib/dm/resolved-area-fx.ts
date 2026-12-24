@@ -1,5 +1,6 @@
 // Capture the exact cast placement and stable token IDs before saves/damage
 // can remove or move them. Emit only after the engine has resolved the cast.
+import { isShielded } from "@/lib/dm/viewer";
 import { getBattleMapForEncounter, getTokenByRef, listTokens } from "@/lib/db/battle-maps";
 import { blastTemplate } from "@/lib/battlemap/area-shape";
 import { spellAreaShape } from "@/lib/dm/aoe-shape";
@@ -31,7 +32,7 @@ function sightBySeat(campaign: Campaign): Record<string, AreaSight> {
   const seen: Record<string, AreaSight> = {};
   for (const { userId } of listMembers(campaign.id)) {
     const caps = capsFor(campaign, userId);
-    const view = buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, readOnly: true });
+    const view = buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, partySight: isShielded(caps), readOnly: true });
     if (view) {
       seen[userId] = {
         mapId: view.mapId,

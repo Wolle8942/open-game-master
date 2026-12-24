@@ -1,6 +1,6 @@
 import { currentUser, unauthorized } from "@/lib/auth";
 import { capsFor as capsForCampaign, getCampaignForUser, type Campaign } from "@/lib/db/campaigns";
-import { storytellerSees, type ViewerCaps } from "@/lib/dm/viewer";
+import { isShielded, storytellerSees, type ViewerCaps } from "@/lib/dm/viewer";
 import { hiddenFromSeat } from "@/lib/table-delivery";
 import type { User } from "@/lib/db/users";
 import { getDeparture } from "@/lib/db/departures";
@@ -14,7 +14,7 @@ export type MemberContext = { user: User; campaign: Campaign };
 // A guard's refusal words: the request's language when the route hands the
 // request over (panels and alerts show the server's words raw), English
 // otherwise, so a route not yet converted keeps its bytes.
-function refusalT(request: Request | undefined): (key: string, vars?: Record<string, string | number>) => string {
+export function refusalT(request: Request | undefined): (key: string, vars?: Record<string, string | number>) => string {
   if (!request) {
     return (key, vars) => translate("en", key, vars);
   }
@@ -93,6 +93,22 @@ export function steersStory(context: MemberContext): boolean {
   return capsFor(context).steersStory;
 }
 
+// The inline counterpart to requireTableAuthority: what whoever runs the
+// story may still do behind their spoiler shield, because doing it shows
+// them nothing.
+export function runsTable(context: MemberContext): boolean {
+  return capsFor(context).runsTable;
+}
+
+// Refused because of the caller's own shield, not their seat: say which, so
+// the way on is plain.
+function shieldRefusal(request: Request | undefined): Response {
+  return Response.json(
+    { error: refusalT(request)("Spoiler protection is on. Switch it off at the top of the table to do this."), shielded: true },
+    { status: 403 },
+  );
+}
+
 // The tier above steersStory (src/lib/dm/viewer.ts, storyteller secrets):
 // what is kept even from the lead who steers an AI table.
 export function seesStorytellerSecrets(context: MemberContext): boolean {
@@ -140,6 +156,9 @@ export async function requireDm(campaignId: string, request?: Request): Promise<
   if (!isDm(context)) {
     return Response.json({ error: refusalT(request)("Only the Game Master can do that.") }, { status: 403 });
   }
+  if (isShielded(capsFor(context))) {
+    return shieldRefusal(request);
+  }
   return context;
 }
 
@@ -156,6 +175,9 @@ export async function requirePrepAuthority(campaignId: string, request?: Request
     return context;
   }
   if (!hasPrepAuthority(context)) {
+    if (isShielded(capsFor(context))) {
+      return shieldRefusal(request);
+    }
     const t = refusalT(request);
     return Response.json(
       {
@@ -173,14 +195,30 @@ export async function requirePrepAuthority(campaignId: string, request?: Request
 // the prep tools only to whoever holds them (the Market panel, #171).
 export function hasPrepAuthority(context: MemberContext): boolean {
   const caps = capsFor(context);
-  return caps.role === "dm" || caps.steersStory;
+  return (caps.role === "dm" && !isShielded(caps)) || caps.steersStory;
 }
 
 // Story authority: floor control, lead directions, the secret arc, the
 // context trace, force-ending an encounter. In an AI campaign this is the
 // party lead, exactly as before. Once a person runs the game it is the DM,
 // and the lead loses it, because those secrets are now the DM's to keep.
+//
+// A seat behind its spoiler shield is refused here. A route that shows no
+// secret and that the table needs either way (settings, the floor, a stuck
+// turn) asks requireTableAuthority instead.
 export async function requireStoryAuthority(
+  campaignId: string,
+  request?: Request,
+): Promise<MemberContext | Response> {
+  const context = await requireTableAuthority(campaignId, request);
+  if (!isErrorResponse(context) && !capsFor(context).steersStory) {
+    return shieldRefusal(request);
+  }
+  return context;
+}
+
+// Story authority whether or not the holder's spoiler shield is up.
+export async function requireTableAuthority(
   campaignId: string,
   request?: Request,
 ): Promise<MemberContext | Response> {
@@ -188,7 +226,7 @@ export async function requireStoryAuthority(
   if (isErrorResponse(context)) {
     return context;
   }
-  if (!capsFor(context).steersStory) {
+  if (!capsFor(context).runsTable) {
     const t = refusalT(request);
     return Response.json(
       {

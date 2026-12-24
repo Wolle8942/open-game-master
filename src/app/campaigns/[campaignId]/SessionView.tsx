@@ -83,6 +83,7 @@ import {
   useSessionTabs,
   type PanelTab,
 } from "@/app/campaigns/[campaignId]/SessionTabs";
+import { SpoilersShownNotice, useSpoilerShield } from "@/app/campaigns/[campaignId]/SpoilerShield";
 import { browseWares, type MarketRequest } from "@/lib/dm/table-tabs";
 import { SessionChatColumn } from "@/app/campaigns/[campaignId]/SessionChatColumn";
 import { AddonViewSwitch, boardViewKey, useBoardView, useBoardViewOptions } from "@/app/campaigns/[campaignId]/AddonViewSwitch";
@@ -93,7 +94,7 @@ import { SessionBanner, StreamInterruptedNotice, bannerButtonClass } from "@/app
 import { TestFightBanner } from "@/app/campaigns/[campaignId]/TestFightBanner";
 import { workshopHref } from "@/lib/workshop/links";
 import { aiRunsFoes as aiRunsFoesAt } from "@/lib/workshop/test-seats-logic";
-import { isPrimaryDm, narratorIsAi } from "@/lib/dm/viewer";
+import { isShielded, isPrimaryDm, narratorIsAi } from "@/lib/dm/viewer";
 import Link from "next/link";
 import { SidePanel } from "@/app/campaigns/[campaignId]/SidePanel";
 import { useChatChime } from "@/app/campaigns/[campaignId]/useChatChime";
@@ -685,6 +686,11 @@ export function SessionView({
   const floor = useMemo(() => campaign?.floor ?? { mode: "open" as const }, [campaign?.floor]);
   const isDm = caps.role === "dm";
   const steersStory = caps.steersStory;
+  // What the seat may still do behind its spoiler shield (shieldCaps in
+  // src/lib/dm/viewer.ts): the controls that show no secret. An older host
+  // sends no such cap and has no shield.
+  const runsTable = caps.runsTable ?? caps.steersStory;
+  const shielded = isShielded(caps);
   // The fight tracker's view of the table (GmDesk.tsx), for the seat that
   // runs the fight only.
   const boardTokens = state.battleMap?.tokens;
@@ -705,16 +711,16 @@ export function SessionView({
         : null,
     [caps.adjudicates, sheets, campaign, state.tableTimer, state.curtain, boardTokens],
   );
-  useTableThemeControl(campaign?.id ?? "", steersStory);
+  useTableThemeControl(campaign?.id ?? "", runsTable);
   // Who may change what the table hears, for the header's sound panel.
   const sound = useMemo<SoundSteering>(
     () => ({
       campaignId: campaign?.id ?? "",
-      canSteer: steersStory,
+      canSteer: runsTable,
       auto: Boolean(campaign?.gameSettings?.ambienceAuto),
       isAdmin,
     }),
-    [campaign?.id, campaign?.gameSettings?.ambienceAuto, steersStory, isAdmin],
+    [campaign?.id, campaign?.gameSettings?.ambienceAuto, runsTable, isAdmin],
   );
   // A table break (TableBreakBanner.tsx): any seat may call one on a table
   // that is playing; the one who called it, the lead or the DM ends it.
@@ -814,7 +820,7 @@ export function SessionView({
   const needsCharacter = caps.needsCharacter && !mySheet && campaign?.status === "active";
   // Lead prompt: a newcomer's join note the DM has not narrated past yet.
   const joinNotice = latestUnintroducedJoin(messages);
-  const showJoinBanner = steersStory && joinNotice !== null && dismissedJoinNotice !== joinNotice.id;
+  const showJoinBanner = runsTable && joinNotice !== null && dismissedJoinNotice !== joinNotice.id;
   const panelTabs = useMemo(
     () =>
       buildPanelTabs(t, {
@@ -930,7 +936,19 @@ export function SessionView({
     }
   }, [discordOffered, sendSession, sessionCampaignId, t]);
   const startSession = useCallback(() => sendSession("start"), [sendSession]);
-  const maySteerSession = maySteerSessions({ steersStory, isLead });
+  // Offered where the AI narrates, so whoever set the table up can play it
+  // too; a person who runs the story themselves needs to read it. A shield
+  // that is already up can always come down.
+  const spoilers = useSpoilerShield({
+    campaignId: campaign?.id ?? "",
+    offered:
+      capabilities !== null &&
+      hostOffers(capabilities, "spoilerShield") &&
+      (shielded || (runsTable && narratorIsAi(campaign?.gameSettings?.dmMode ?? "ai"))),
+    on: shielded,
+    onError: setError,
+  });
+  const maySteerSession = maySteerSessions({ steersStory: runsTable, isLead });
   const offersSessions =
     campaign?.status === "active" &&
     !state.testFight &&
@@ -944,6 +962,8 @@ export function SessionView({
     campaign?.status === "active" &&
     !state.testFight &&
     (caps.role === "dm" || caps.steersStory) &&
+    // A session brought in is read back in full, secrets and all.
+    !shielded &&
     capabilities !== null &&
     hostOffers(capabilities, "sessionUpload");
   const sessionControl = useMemo<SessionControl | undefined>(
@@ -1369,7 +1389,7 @@ export function SessionView({
         sheets={sheets}
         members={stateMembers}
         isDm={isDm}
-        steersStory={steersStory}
+        steersStory={runsTable}
         kind={kind}
         onKindChange={setKind}
         input={input}
@@ -1387,7 +1407,7 @@ export function SessionView({
       />
     );
     return [chronicleFor(false), chronicleFor(true)] as const;
-  }, [needsCharacter, shownMessages, stateRolls, sheets, stateMembers, isDm, steersStory, kind, input, sending, chronicleBlocked, chroniclePlaceholder, submit, chronicleLimit, toggleStage, meId]);
+  }, [needsCharacter, shownMessages, stateRolls, sheets, stateMembers, isDm, runsTable, kind, input, sending, chronicleBlocked, chroniclePlaceholder, submit, chronicleLimit, toggleStage, meId]);
 
   // Every share card at this table names the campaign it came from. Kept
   // while the campaign is the same one: every passage in the chronicle reads
@@ -1428,6 +1448,7 @@ export function SessionView({
     members: state.members,
     meUserId: me.id,
     steersStory,
+    runsTable,
     adjudicates: caps.adjudicates,
     dmCover: campaign.dmCover,
     messages: state.messages,
@@ -1556,11 +1577,13 @@ export function SessionView({
         layoutSeat={sessionLayout ? undefined : layoutSeat}
         tableBreak={breakControl}
         prep={headerPrep}
+        spoilers={spoilers}
         session={sessionControl}
         exit={headerExit}
         ribbon={headerRibbon}
       />
       <StreamInterruptedNotice interrupted={state.streamInterrupted} className="px-3 py-1" />
+      {spoilers && caps.spoilerShield === "lifted" ? <SpoilersShownNotice onProtect={spoilers.onToggle} /> : null}
 
       {/* The table itself. While prep is open it stays laid out under it,
           inert, so nothing in it is torn down or loses its place. */}
@@ -1572,6 +1595,8 @@ export function SessionView({
       ) : null}
 
       <TableRow
+        // Panels keep what they fetched: behind the shield each starts over.
+        key={shielded ? "shielded" : "open"}
         seat={layoutSeat}
         active={arranged && !sessionLayout}
         presentation={sessionLayout ? "stage" : undefined}
@@ -1654,7 +1679,8 @@ export function SessionView({
                 state={state}
                 campaignId={campaign.id}
                 meUserId={me.id}
-                steersStory={steersStory}
+                steersStory={runsTable}
+                keepsSecrets={steersStory}
                 narrationStatus={narrationStatus}
                 onReplayAudio={replayNarration}
                 visible={mobileView === "chat"}
@@ -1709,7 +1735,7 @@ export function SessionView({
                   {/* The plan the party is coordinating (issue 254), above the
                       box its players would otherwise type their moves into. */}
                   {state.coordination ? (
-                    <CoordinationPanel campaignId={campaign.id} phase={state.coordination} meUserId={me.id} steersStory={steersStory} />
+                    <CoordinationPanel campaignId={campaign.id} phase={state.coordination} meUserId={me.id} steersStory={runsTable} />
                   ) : null}
                   <Composer
                     handSlot={handOnBoard || handInPanel ? handSlot : null}
@@ -1730,7 +1756,7 @@ export function SessionView({
                     sheets={sheets}
                     meUserId={me.id}
                     activeSheetId={state.activeSheetId}
-                    steersStory={steersStory}
+                    steersStory={runsTable}
                     isDm={isDm}
                     aiRunsFoes={aiRunsFoes}
                     aiTurns={narratorIsAi(campaign.gameSettings?.dmMode ?? "ai")}
@@ -1826,7 +1852,7 @@ export function SessionView({
         chatUnread={chatUnreadTotal}
         pendingCount={pendingNoteCount}
         storyDue={storyDue}
-        steersStory={steersStory}
+        steersStory={runsTable}
       />
       </div>
 
@@ -1863,7 +1889,7 @@ export function SessionView({
           }}
         />
       ) : null}
-      <SafetyPause campaignId={campaign.id} paused={state.safetyPause !== null} steersStory={steersStory} />
+      <SafetyPause campaignId={campaign.id} paused={state.safetyPause !== null} steersStory={runsTable} />
       <HandoutStage
         campaignId={campaign.id}
         handout={state.handout}

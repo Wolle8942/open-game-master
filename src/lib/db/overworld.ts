@@ -38,7 +38,7 @@ import { isUploadedImagePath } from "@/lib/uploads";
 import { translate } from "@/lib/messages-logic";
 import { textKey } from "@/lib/language/text-logic";
 import { drawnAnchors, placeTree } from "@/lib/overworld/places";
-import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesReachedByParty, placesShownToPlayers } from "@/lib/overworld/place-visibility";
 import { HOME_REALM } from "@/lib/realms/realm-logic";
 import { crossingsFrom, getRealm, listRealms, partyRealm } from "@/lib/db/realms";
 
@@ -567,7 +567,7 @@ export function setOverworldBackdrop(campaignId: string, path: string, realmId: 
 // location state (visited/current names), lead pins, the party marker, the
 // lines and words over the map, and the DM's own notes only for whoever
 // holds the story's secrets (src/lib/dm/viewer.ts).
-export function overworldView(campaignId: string, secrets: boolean, realmId?: string) {
+export function overworldView(campaignId: string, secrets: boolean, realmId?: string, shielded = false) {
   // The realm asked for, else the one the party stands in: an older screen
   // that names no realm keeps showing where the table is.
   const here = partyRealm(campaignId);
@@ -580,7 +580,7 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
   // A place the GM keeps from the players until the party gets there is
   // left out of their map, with its routes (src/lib/overworld/place-visibility.ts).
   const everyPlace = listLocations(campaignId);
-  const shownPlaces = secrets ? everyPlace : placesShownToPlayers(everyPlace);
+  const shownPlaces = secrets ? everyPlace : shielded ? placesReachedByParty(everyPlace) : placesShownToPlayers(everyPlace);
   const shownPlaceIds = new Set(shownPlaces.map((place) => place.id));
   const unseen = new Set(everyPlace.filter((place) => !shownPlaceIds.has(place.id)).map((place) => textKey(place.name)));
   // The ways off this map, each drawn at its place's edge rather than as a

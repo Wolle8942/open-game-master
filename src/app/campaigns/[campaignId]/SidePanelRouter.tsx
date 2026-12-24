@@ -83,6 +83,9 @@ export type SidePanelRouterProps = {
   // Runs the story: the party lead in an AI campaign, the DM in a human-run
   // one. Gates every panel that curates the world or fixes its numbers.
   steersStory: boolean;
+  // Story authority whether or not the seat's spoiler shield is up: the
+  // panels that show no secret (lead, notes, settings) ask this one.
+  runsTable: boolean;
   // Owns the table: invites and campaign info. Stays with the lead even when
   // a DM has taken the story, which is why these are two props and not one.
   isLead: boolean;
@@ -242,6 +245,7 @@ export function SidePanelRouter({
   cast,
   meUserId,
   steersStory,
+  runsTable,
   isLead,
   leadUserId,
   ownerUserId = "",
@@ -496,7 +500,8 @@ export function SidePanelRouter({
         midGameJoinOpen={midGameJoinOpen ?? false}
         canTransferLead={canTransferLead}
         leadUserId={leadUserId}
-        steersStory={steersStory}
+        steersStory={runsTable}
+        keepsSecrets={steersStory}
         isLead={isLead}
         encounter={encounter}
         directorArm={directorArm}
@@ -821,7 +826,7 @@ export function SidePanelRouter({
         notes={notes}
         members={members}
         meUserId={meUserId}
-        steersStory={steersStory}
+        steersStory={runsTable}
         refreshNotes={refreshNotes}
       />
       </Suspense>
@@ -897,7 +902,8 @@ export function SidePanelRouter({
         <SessionSettings
           campaign={campaign}
           isLead={isLead}
-          steersStory={steersStory}
+          steersStory={runsTable}
+          keepsSecrets={steersStory}
           isDm={adjudicates}
           prepVersion={prepVersion}
           canEnd={canEndCampaign}

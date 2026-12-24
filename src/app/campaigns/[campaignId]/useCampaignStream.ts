@@ -1482,6 +1482,8 @@ const PERSISTED_EVENTS = [
   "turn_changed",
 ];
 const EPHEMERAL_EVENTS = [
+  // This member's own spoiler shield went up or came down, on any screen of theirs.
+  "spoiler_shield_changed",
   "message_translating",
   "story_languages",
   // A visual effect planned from a resolved outcome. Worthless after the
@@ -1643,7 +1645,7 @@ export function refreshesEncounter(eventType: string, enemyNumbers: boolean): bo
 // the snapshot route works them out per seat, so the seat that gains the
 // DM's tools and the seat that loses them both read it again (audit WA-11).
 export function reloadsSnapshot(eventType: string, payload: unknown): boolean {
-  if (eventType === "campaign_rewound" || eventType === "prep_imported" || eventType === "dm_seat_changed" || eventType === "names_rewritten") {
+  if (eventType === "campaign_rewound" || eventType === "prep_imported" || eventType === "dm_seat_changed" || eventType === "spoiler_shield_changed" || eventType === "names_rewritten") {
     return true;
   }
   return eventType === "campaign_updated" && typeof (payload as { leadUserId?: unknown } | null)?.leadUserId === "string";

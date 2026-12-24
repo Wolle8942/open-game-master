@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { updateGameSettings } from "@/lib/db/campaigns";
 import { campaignThemeLook, getCustomTheme, takeThemeIntoCampaign } from "@/lib/db/custom-themes";
 import { getWorkshopForUser } from "@/lib/db/workshops";
@@ -18,7 +18,7 @@ const bodySchema = z.object({ themeId: z.string().min(1).max(64) });
 // themes are a plain setting (../settings/route.ts).
 export async function POST(request: Request, { params }: { params: Promise<{ campaignId: string }> }) {
   const { campaignId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId);
   if (isErrorResponse(context)) return context;
   const t = requestT(request);
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

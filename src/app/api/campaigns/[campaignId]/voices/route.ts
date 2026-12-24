@@ -1,5 +1,6 @@
+import { isShielded } from "@/lib/dm/viewer";
 import { z } from "zod";
-import { isDm, isErrorResponse, requireMember, steersStory, type MemberContext } from "@/lib/campaign-api";
+import { capsFor, isDm, isErrorResponse, requireMember, steersStory, type MemberContext } from "@/lib/campaign-api";
 import { publishCast } from "@/lib/dm/cast";
 import { normalizeNpcVoice } from "@/lib/npcs/forge";
 import { castUnvoiced, setRosterVoice, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 // player sets their own character's, and is shown no one else's.
 
 function runsTheTable(context: MemberContext): boolean {
-  return steersStory(context) || isDm(context);
+  return steersStory(context) || (isDm(context) && !isShielded(capsFor(context)));
 }
 
 function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "aliases" | "ownerUserId"> & { mine: boolean }> {
