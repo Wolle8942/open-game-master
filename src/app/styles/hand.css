@@ -609,6 +609,66 @@ html[data-theme="light"] .hand-wield[data-wield="in-hand"] { background: rgba(20
   .hand-fan > .hand-slot:has(> .hand-card[aria-disabled="true"]:is(:hover, :focus-visible)) > .hand-preview { transform: translateY(-16px); }
 }
 
+/* ---- a finger ----
+   No hover to spread the fan or open a card's details, and a fingertip is
+   wider than what an overlapped card shows, so the neighbour was hit. The
+   cards lie side by side on the phone's rail whatever the screen's size, and
+   a press holds the card up large (HandCardSheet.tsx). */
+.hand[data-finger] .hand-fan, .hand[data-finger] .hand-fan[data-more="true"], .hand[data-finger] .hand-fan[data-group-open="true"] {
+  justify-content: flex-start;
+  gap: 9px;
+  height: auto;
+  padding: 10px 0 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  perspective: none;
+}
+.hand[data-finger] .hand-fan::-webkit-scrollbar { display: none; }
+.hand[data-finger] .hand-slot, .hand[data-finger] .hand-slot:has(> .hand-card) {
+  flex: 0 0 var(--card-w);
+  height: var(--card-h);
+  transform: none;
+  scroll-snap-align: center;
+  animation-name: hand-rail-in;
+}
+.hand[data-finger] .hand-card { left: 0; margin-left: 0; }
+.hand[data-finger] .hand-card.motion-card:is(:hover, :focus-visible, :active, [data-picked="true"]) { --lift: 0px; --grow: 1; }
+.hand[data-finger] .hand-card.motion-card:active { --grow: 0.97; }
+.hand[data-finger] .hand-slot > .hand-preview { display: none; }
+.hand[data-finger] .hand-more, .hand[data-finger] .hand-back {
+  position: static;
+  flex: 0 0 44px;
+  width: 44px;
+  height: var(--card-h);
+  scroll-snap-align: center;
+}
+
+/* The large card: a sheet outside .hand, at a size that reads at arm's
+   length. Its buttons stay at its foot while a long card scrolls. */
+.hand-card-sheet {
+  --hand-panel: linear-gradient(180deg, rgba(41, 34, 71, 0.97), rgba(13, 11, 28, 0.98));
+  --hand-panel-ink: #f9ecc8;
+  --hand-panel-mute: #aeaac6;
+  --hand-panel-rule: rgba(107, 99, 148, 0.4);
+  --hand-ink-mute: #aeaac6;
+}
+.hand-big-top { display: flex; align-items: center; gap: 8px; }
+.hand-card-sheet :is(.hand-type-chip, .hand-cost, .hand-range) { font-size: 13px; }
+.hand-big-art { display: flex; justify-content: center; margin: 10px 0; padding: 8px; border-radius: 10px; border: 1px solid rgba(212, 171, 58, 0.25); background: radial-gradient(circle at 50% 40%, rgba(212, 171, 58, 0.2), transparent 70%); }
+.hand-card-sheet .hand-aim-rules { font-size: 1rem; }
+.hand-card-sheet .hand-row { padding: 4px 0; }
+.hand-card-sheet .hand-row-key { font-size: 12px; }
+.hand-card-sheet .hand-row-value { font-size: 14px; }
+.hand-card-sheet .hand-target { min-height: 48px; flex: 1 1 9rem; }
+.hand-card-sheet .hand-aim-foot { grid-template-columns: minmax(0, 1fr); }
+.hand-card-sheet .hand-aim-say { display: contents; }
+.hand-card-sheet .hand-aim-send { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; background: var(--color-stone-950); }
+.hand-card-sheet .hand-aim-send > button { min-height: 48px; }
+.hand-card-sheet .hand-aim-send > :last-child { flex: 1 1 auto; min-width: 0; font-size: 1rem; }
+
 /* However short the window gets (a tablet on its side, a phone with its
    keyboard up), the hand is what gives way and never the message box: the desk
    may shrink inside its column, everything in it keeps its height, and the
@@ -864,7 +924,8 @@ html[data-theme="light"] .hand-more { background: linear-gradient(180deg, #fbf5e
   --hand-panel-mute: #8f8aab;
   --hand-panel-rule: rgba(48, 40, 83, 0.45);
 }
-html[data-theme="light"] .hand-more-row {
+html[data-theme="light"] :is(.hand-more-row, .hand-card-sheet) {
+  --hand-ink-mute: #6d6350;
   --hand-panel: linear-gradient(180deg, #fdf9ee, #f1e7cf);
   --hand-panel-ink: #2a2014;
   --hand-panel-mute: #6d6350;

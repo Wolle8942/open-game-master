@@ -6,7 +6,7 @@
 // it puts her up, where the Hand deals Dismount in its place. Shot by night
 // and by day. The seed's Mount Card Tables, one per viewport, since the play
 // changes the table.
-import { check, eventually, untilStill, upTo } from "../lib.mjs";
+import { check, eventually, raisedSend, untilStill, upTo } from "../lib.mjs";
 
 const visible = (locator) => locator.locator("visible=true");
 
@@ -75,7 +75,7 @@ export default {
       // Played: the aim bar opens under the picked card, and its button sends it.
       const { card } = await find("Mount");
       await press(card);
-      const send = visible(page.locator(`${root}.hand-aim`).getByRole("button", { name: /Mount/ })).first();
+      const send = raisedSend(page, page.locator(`${root}section[aria-label="Your hand"]`));
       await eventually(() => send.count(), { label: "the aim bar's button for Mount" });
       await untilStill(page);
       await t.shot("aim");

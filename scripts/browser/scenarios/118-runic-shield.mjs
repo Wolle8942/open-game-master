@@ -4,7 +4,7 @@
 // the Rune Knight's reaction to that hit (the seed's bench2.runic). A player's
 // card waits for the GM; from the GM's own seat the engine resolves it at once
 // (bench2.runicGm), so the reroll itself runs here with no model.
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedIs, raisedSend, untilStill } from "../lib.mjs";
 
 export default {
   name: "runic-shield",
@@ -46,8 +46,8 @@ export default {
     }
     // Played: the aim bar names it, and it goes out as Runa's reaction.
     await t.tap(nearCard);
-    const send = hand.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
-    await eventually(async () => /runic shield/i.test(await send.innerText()), { label: "the aim bar for Runic Shield" });
+    const send = raisedSend(page, hand);
+    await eventually(async () => raisedIs(page, hand, /runic shield/i), { label: "the aim bar for Runic Shield" });
     const played = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${bench.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);
     const answer = await played;
@@ -76,7 +76,7 @@ export default {
     const gmCard = strips.filter({ hasText: gm.near.name }).getByRole("button", { name: /^Runic Shield/ }).first();
     await eventually(() => gmCard.isVisible(), { timeoutMs: 20_000, label: "Runic Shield at the GM's table" });
     await t.tap(gmCard);
-    await eventually(async () => /runic shield/i.test(await send.innerText()), { label: "the aim bar at the GM's table" });
+    await eventually(async () => raisedIs(page, hand, /runic shield/i), { label: "the aim bar at the GM's table" });
     const resolving = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${gm.id}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
     await t.tap(send);
     const resolved = await resolving;

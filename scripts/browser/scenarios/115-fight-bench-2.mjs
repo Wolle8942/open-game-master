@@ -24,7 +24,7 @@
 // 10. the Test fight sheet's refusal where only administrators start tables.
 import http from "node:http";
 import { request } from "playwright-core";
-import { axeViolations, check, enterApp, eventually, freePort, hydrated, newContext, openPanelTab, settle, signIn, untilStill, seeAllTours } from "../lib.mjs";
+import { axeViolations, check, enterApp, eventually, freePort, hydrated, newContext, openPanelTab, raisedCard, raisedIs, raisedSend, seeAllTours, settle, signIn, untilStill } from "../lib.mjs";
 
 // A stand-in narrator for the steered table, as in fight-bench.
 function narrator(port) {
@@ -206,8 +206,6 @@ export default {
       if (t.touch && t.app) await page.touchscreen.tap(at.x, at.y);
       else await page.mouse.click(at.x, at.y);
     };
-    // The aim bar's send: the last button in the row that holds Back.
-    const aimSend = (scope) => scope.locator("div", { has: page.getByRole("button", { name: "Back", exact: true }) }).last().getByRole("button").last();
 
     const port = await freePort();
     const model = await narrator(port);
@@ -270,8 +268,8 @@ export default {
       await pipStrip.scrollIntoViewIfNeeded();
       await themes("s3-companion-reaction", hand);
       await t.tap(pipDodge);
-      const pipSend = aimSend(hand);
-      await eventually(async () => /uncanny dodge/i.test(await pipSend.innerText()), { label: "the aim bar for Pip's Uncanny Dodge" });
+      const pipSend = raisedSend(page, hand);
+      await eventually(async () => raisedIs(page, hand, /uncanny dodge/i), { label: "the aim bar for Pip's Uncanny Dodge" });
       const pipPlayed = posted(react.id, "actions");
       await t.tap(pipSend);
       const pipAnswer = await pipPlayed;
@@ -303,8 +301,8 @@ export default {
       await adaStrip.scrollIntoViewIfNeeded();
       await themes("s2-hits", hand);
       await t.tap(adaStrip.getByRole("button", { name: /^Shield/ }).first());
-      const shieldSend = aimSend(hand);
-      await eventually(async () => /shield/i.test(await shieldSend.innerText()), { label: "the aim bar for Shield" });
+      const shieldSend = raisedSend(page, hand);
+      await eventually(async () => raisedIs(page, hand, /shield/i), { label: "the aim bar for Shield" });
       const shielded = posted(hits.id, "actions");
       await t.tap(shieldSend);
       const shieldAnswer = await shielded;
@@ -324,9 +322,9 @@ export default {
       const conjureCard = hand.getByRole("button", { name: /^Conjure Animals, / }).first();
       await eventually(() => conjureCard.isVisible(), { timeoutMs: 20_000, label: "the Conjure Animals card" });
       await tapCard(conjureCard);
-      const creature = hand.getByRole("button", { name: "Creature for Conjure Animals" });
+      const creature = raisedCard(page, hand).getByRole("button", { name: "Creature for Conjure Animals" });
       await eventually(() => creature.isVisible(), { timeoutMs: 20_000, label: "the creature to pick" });
-      const conjureSend = aimSend(hand);
+      const conjureSend = raisedSend(page, hand);
       check(await conjureSend.isDisabled(), "Conjure Animals waits for its creature");
       await fingerSized(creature, "the creature picker");
       await t.tap(creature);
@@ -334,13 +332,13 @@ export default {
       await eventually(() => wolf.isVisible(), { timeoutMs: 20_000, label: "the wolf among the beasts" });
       await themes("s4-hand-creature-menu");
       await t.tap(wolf);
-      const number = hand.getByRole("radiogroup", { name: "Number" });
+      const number = raisedCard(page, hand).getByRole("radiogroup", { name: "Number" });
       await eventually(() => number.isVisible(), { label: "the number of wolves" });
       check((await number.getByRole("radio", { name: "8", exact: true }).getAttribute("aria-checked")) === "true", "the number starts at the most, eight");
       await t.tap(number.getByRole("radio", { name: "4", exact: true }));
       check((await number.getByRole("radio", { name: "4", exact: true }).getAttribute("aria-checked")) === "true", "four wolves picked");
       for (const pill of await number.getByRole("radio").all()) await fingerSized(pill, "a number pill");
-      await themes("s4-hand-summon", hand);
+      await themes("s4-hand-summon", raisedCard(page, hand));
       const conjured = posted(conjure.id, "actions");
       await t.tap(conjureSend);
       const conjureAnswer = await conjured;
@@ -572,16 +570,16 @@ export default {
       const sword = hand.getByRole("button", { name: /^Longsword, / }).first();
       await eventually(() => sword.isVisible(), { timeoutMs: 20_000, label: "Bran's Longsword card" });
       await tapCard(sword);
-      const targets = hand.getByRole("group", { name: "Targets" });
+      const targets = raisedCard(page, hand).getByRole("group", { name: "Targets" });
       await eventually(() => targets.isVisible(), { label: "the sword's targets" });
       const targetWords = (await targets.innerText()).replace(/\s+/g, " ");
       check(targetWords.includes(dominated.sela.name) && !targetWords.includes(dominated.mage.name), `Bran's sword is aimed at the party, not the mage (${targetWords})`);
-      await themes("s7-dominated-hand", hand);
-      await t.tap(hand.getByRole("button", { name: "Back", exact: true }));
+      await themes("s7-dominated-hand", raisedCard(page, hand));
+      await t.tap(raisedCard(page, hand).getByRole("button", { name: "Back", exact: true }));
       const endCard = hand.getByRole("button", { name: /^End turn, / }).first();
       await tapCard(endCard);
       const ended = posted(dominated.id, "encounter/end-turn");
-      await t.tap(hand.getByRole("button", { name: "End turn", exact: true }));
+      await t.tap(raisedSend(page, hand));
       const endAnswer = await ended;
       check(endAnswer.ok(), `End turn answered ${endAnswer.status()}: ${(await endAnswer.text()).slice(0, 200)}`);
       await eventually(async () => {

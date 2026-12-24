@@ -510,6 +510,25 @@ async function appNavigate(page, route, ids, touch) {
   await settle(page);
 }
 
+// The card raised in the Hand: the aim bar in the cards' place, or on a
+// touchscreen the card held up large in a sheet outside the Hand.
+export const raisedCard = (page, hand) =>
+  hand.locator(".hand-aim:not(.hand-read)").or(page.locator(".hand-card-sheet .hand-aim")).locator("visible=true").first();
+
+// The button that plays it: the last one in its row.
+export const raisedSend = (page, hand) => raisedCard(page, hand).locator(".hand-aim-send button").last();
+
+// Whether the raised card is this one: the bar's button carries the card's
+// name, the large card has it as its title and a button that says Play card.
+export async function raisedIs(page, hand, name) {
+  const send = raisedSend(page, hand);
+  if (!(await send.count())) return false;
+  const words = await send.innerText();
+  const sheet = page.locator(".hand-card-sheet");
+  if (!(await sheet.count())) return name.test(words);
+  return /play card/i.test(words) && name.test(await sheet.innerText());
+}
+
 // A plain assertion that names what it looked at, for a readable report.
 export function check(condition, message) {
   if (!condition) {

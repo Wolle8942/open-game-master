@@ -14,7 +14,7 @@
 //     with its DEX save DC and its dice, raised, aimed at the goblin and sent,
 //     and the feat's use is spent.
 import { request } from "playwright-core";
-import { axeViolations, check, eventually, untilStill, upTo } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedCard, untilStill, upTo } from "../lib.mjs";
 
 async function themed(t, scope, name) {
   const { page } = t;
@@ -181,12 +181,12 @@ const scenario = {
         await card.focus();
         await page.keyboard.press("Enter");
       }
-      const aimBar = page.locator(`${root}.hand-aim`).locator("visible=true").first();
+      const aimBar = raisedCard(page, page.locator(`${root}section[aria-label="Your hand"]`));
       await eventually(() => aimBar.count(), { label: "Searing Lash raised, its aim bar open" });
       await t.tap(aimBar.getByRole("group", { name: "Targets" }).getByRole("button", { name: /Goblin/ }).first());
       await untilStill(page);
-      await themed(t, `${root}.hand-aim`, "action-aimed");
-      const send = aimBar.getByRole("button", { name: "Searing Lash", exact: true }).first();
+      await themed(t, ".hand-aim", "action-aimed");
+      const send = aimBar.locator(".hand-aim-send button").last();
       await eventually(() => send.isEnabled(), { label: "the send button" });
       await t.tap(send);
       const gm = await request.newContext();

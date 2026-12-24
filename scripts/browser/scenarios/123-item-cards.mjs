@@ -7,7 +7,7 @@
 // page can see: the cards and the section tabs on a real table, read by axe in the
 // day and night themes, at phone width. The lead runs these tables and plays at them,
 // so a card resolves as it is played.
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, raisedCard, untilStill } from "../lib.mjs";
 
 const WAND = "Wand of Magic Missiles";
 const MISSILE = `${WAND}: Magic Missile`;
@@ -62,10 +62,10 @@ const scenario = {
     const playAtGoblin = async (tableId, name) => {
       await card(name).focus();
       await page.keyboard.press("Enter");
-      const aimBar = page.locator(`${root}.hand-aim`).locator("visible=true").first();
+      const aimBar = raisedCard(page, page.locator(`${root}section[aria-label="Your hand"]`));
       await eventually(() => aimBar.count(), { label: "the aim bar" });
       await t.tap(aimBar.getByRole("group", { name: "Targets" }).getByRole("button", { name: /Goblin/ }).first());
-      const commit = aimBar.getByRole("button", { name, exact: true }).first();
+      const commit = aimBar.locator(".hand-aim-send button").last();
       await eventually(() => commit.isEnabled(), { label: `${name}'s button` });
       const played = page.waitForResponse((response) => response.url().endsWith(`/api/campaigns/${tableId}/actions`) && response.request().method() === "POST", { timeout: 30_000 });
       played.catch(() => {});

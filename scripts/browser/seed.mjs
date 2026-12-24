@@ -3261,14 +3261,15 @@ for (const viewport of ["desktop", "phone"]) {
 // Issue 668: a Hand notice ("already used their bonus action this turn")
 // stayed into the next round while the chip was lit again. A fight a
 // person runs (the player's seat), with the lead's fighter up, one per
-// viewport, so the scenario can raise a notice and move the turn on.
+// viewport, so the scenario can raise a notice and move the turn on. The
+// one named finger is hand-by-finger's, which plays cards of its own.
 const NOTICE_TITLE = "Notice Table";
 const noticeTables = {};
 {
   const { invokeEngine } = await import("../../src/lib/dm/invoke.ts");
   const maps = await import("../../src/lib/db/battle-maps.ts");
   const encounterRows = await import("../../src/lib/db/encounters.ts");
-  for (const viewport of ["desktop", "phone"]) {
+  for (const viewport of ["desktop", "phone", "finger"]) {
     const table = campaigns.createCampaign(player.id, {
       title: `${NOTICE_TITLE} (${viewport})`,
       description: "One goblin in a lane.",
