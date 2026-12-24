@@ -178,6 +178,11 @@ local server such as Speaches or openedai-speech. In **Admin > Speech**:
 Press **Test narration** before you save. Campaigns pick from the voices the server
 lists, or type a custom one.
 
+**OpenRouter** works directly, with no bridge in between: base URL
+`https://openrouter.ai/api/v1` and your OpenRouter key. Its speech models are
+listed to pick from, and the campaigns are offered the voices of the picked
+model (ElevenLabs' on an ElevenLabs model).
+
 ### Whispers, shouts and other deliveries
 
 A line is said the way the story says it is. "Behind you," she whispers, is

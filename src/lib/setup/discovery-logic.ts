@@ -73,9 +73,11 @@ export function normalizeBaseUrl(input: string): string {
   return /\/v\d+$/.test(text) ? text : `${text}/v1`;
 }
 
-export function modelsUrl(baseUrl: string): string {
+// `output` narrows OpenRouter's list to what answers in that form: without
+// it the list holds text models alone, and no speech model shows.
+export function modelsUrl(baseUrl: string, output?: "speech"): string {
   const base = normalizeBaseUrl(baseUrl);
-  return base ? `${base}/models` : "";
+  return base ? `${base}/models${output ? `?output_modalities=${output}` : ""}` : "";
 }
 
 export type ListedModel = {

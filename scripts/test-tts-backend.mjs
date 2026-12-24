@@ -27,6 +27,7 @@ const {
   resolveTtsBackend,
   v1Root,
   parseVoiceList,
+  parseModelVoices,
   labelVoices,
   fallbackVoices,
   effectiveVoice,
@@ -56,7 +57,8 @@ const { subscribe } = await import("../src/lib/events.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign } = await import("../src/lib/db/campaigns.ts");
 const { speechProbeUrl, backendPlace } = await import("../src/lib/capabilities.ts");
-const { forgetSoleModelsForTests } = await import("../src/lib/model-registry/discovery.ts");
+const { isSpeechModelId } = await import("../src/lib/model-registry/catalog-logic.ts");
+const { forgetSoleModelsForTests, listSpeechModels } = await import("../src/lib/model-registry/discovery.ts");
 const { plainSpeechMarks, barestSpeechText } = await import("../src/lib/dm/quote-logic.ts");
 
 let passed = 0;
@@ -324,6 +326,51 @@ await test("the server's own voice list is what pickers are offered", async () =
   const { ids, listed } = await serverVoices(ttsBackend(), true);
   assert.deepEqual(ids, ["af_heart", "narrator_one"]);
   assert.equal(listed, true);
+});
+
+// OpenRouter answers no /audio/voices: its speech models, listed only when
+// asked for by output, each carry their own voices. Reading them needed a
+// bridge of the host's own before.
+await test("OpenRouter's speech models and the picked model's voices are read from its model list", async () => {
+  const list = { data: [
+    { id: "elevenlabs/eleven-v3", supported_voices: ["george", "jessica"] },
+    { id: "openai/gpt-tts", supported_voices: ["alloy"] },
+    { id: "maker/no-list" },
+  ] };
+  assert.deepEqual(parseModelVoices(list, "elevenlabs/eleven-v3"), ["george", "jessica"]);
+  assert.deepEqual(parseModelVoices(list, "maker/no-list"), []);
+  assert.deepEqual(parseModelVoices(list, ""), []);
+  assert.deepEqual(parseModelVoices(null, "x"), []);
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url, init) => {
+    asked.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null, auth: init?.headers?.Authorization });
+    return String(url).endsWith("/audio/speech") ? new Response("mp3 bytes") : Response.json(list);
+  };
+  try {
+    const at = (model) => resolveTtsBackend({ ...blank, provider: "openai", openaiUrl: "https://openrouter.ai/api/v1", model, apiKey: "sk-or" });
+    const eleven = at("elevenlabs/eleven-v3");
+    assert.deepEqual(await serverVoices(eleven), { ids: ["george", "jessica"], listed: true });
+    assert.deepEqual((await serverVoices(at("openai/gpt-tts"))).ids, ["alloy"], "another model is another list, not the kept one");
+    assert.equal(asked[0].url, "https://openrouter.ai/api/v1/models?output_modalities=speech");
+    // A campaign's saved voice is sent as it is; a Kokoro one it lacks is not.
+    await synthesizeSpeech("Hi.", "jessica", 1, eleven);
+    assert.equal(asked.at(-1).url, "https://openrouter.ai/api/v1/audio/speech");
+    assert.equal(asked.at(-1).auth, "Bearer sk-or");
+    assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v3", voice: "jessica", input: "Hi.", response_format: "mp3" });
+    await synthesizeSpeech("Hi.", "af_heart", 1, eleven);
+    assert.equal(asked.at(-1).body.voice, "george");
+    // The admin's pickers: speech models for narration, the plain list for dictation.
+    assert.equal((await listSpeechModels("https://openrouter.ai/api/v1", "sk-or", true)).models.length, 3);
+    assert.match(asked.at(-1).url, /output_modalities=speech$/);
+    assert.ok(isSpeechModelId("elevenlabs/eleven-v3", "narration"), "shown first, not behind the full list");
+    await listSpeechModels("https://openrouter.ai/api/v1", "sk-or");
+    assert.match(asked.at(-1).url, /\/models$/);
+    await listSpeechModels(base, "k", true);
+    assert.match(asked.at(-1).url, /\/models$/, "other servers are asked as before");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 await test("a Kokoro voice the server lacks is swapped for the default before it is sent", async () => {

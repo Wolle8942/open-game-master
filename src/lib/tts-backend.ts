@@ -1,5 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { configValue, getGlobalConfig } from "@/lib/app-config";
+import { endpointKind } from "@/lib/dm/sampling-logic";
 import { DELIVERY_DIRECTIONS, type Delivery } from "@/lib/dm/delivery-logic";
 import { barestSpeechText, plainSpeechMarks } from "@/lib/dm/quote-logic";
 import { isKokoroModelId, isRealtimeNarrationModel } from "@/lib/model-registry/catalog-logic";
@@ -10,6 +11,7 @@ import { builtinVoice, HUSHED_VOICE, hushedVoice } from "@/lib/kokoro-logic";
 import { kokoroInstalled } from "@/lib/kokoro-install";
 import { KOKORO_RATE, speakKokoro } from "@/lib/kokoro";
 import { encodeSpeech, shapedPace, speechEncoder } from "@/lib/speech-shape";
+import { modelsUrl } from "@/lib/setup/discovery-logic";
 import { TTS_VOICES } from "@/lib/tts-voices";
 import { REALTIME_ENDPOINT, REALTIME_VOICES, RealtimeSpeechError, realtimeSpeech, realtimeVoice } from "@/lib/tts-realtime";
 
@@ -178,6 +180,15 @@ export function parseVoiceList(payload: unknown): string[] {
     }
   }
   return ids.slice(0, 400);
+}
+
+// OpenRouter keeps no voice list of its own: each speech model carries its
+// voices (supported_voices) in the model list. Only the picked model's are
+// offered, since one maker's voice means nothing to another's model.
+export function parseModelVoices(payload: unknown, model: string): string[] {
+  const data = (payload as { data?: unknown } | null)?.data;
+  const entry = Array.isArray(data) ? data.find((item) => (item as { id?: unknown } | null)?.id === model) : null;
+  return parseVoiceList((entry as { supported_voices?: unknown } | null | undefined)?.supported_voices);
 }
 
 // The picker's list: the curated voices this server really has first, under
@@ -589,7 +600,9 @@ export async function serverVoices(backend: TtsBackend = ttsBackend(), fresh = f
   }
   if (usesRealtime(backend)) return { ids: [...REALTIME_VOICES], listed: false };
   const cache = (globalThis.__odmTtsVoices ??= new Map());
-  const key = `${backend.provider}|${backend.v1}`;
+  const openRouter = endpointKind(backend.v1) === "openrouter";
+  // Its voices belong to the model, so another model is another list.
+  const key = `${backend.provider}|${backend.v1}${openRouter ? `|${backend.model}` : ""}`;
   const hit = cache.get(key);
   if (!fresh && hit && Date.now() - hit.at < VOICE_CACHE_MS) {
     return { ids: hit.ids, listed: hit.listed };
@@ -599,13 +612,14 @@ export async function serverVoices(backend: TtsBackend = ttsBackend(), fresh = f
   // OpenAI itself has no such endpoint; asking only spends a round trip.
   if (!isOpenAiHost(backend.v1)) {
     try {
-      const response = await fetch(`${backend.v1}/audio/voices`, {
+      const response = await fetch(openRouter ? modelsUrl(backend.v1, "speech") : `${backend.v1}/audio/voices`, {
         cache: "no-store",
         headers: backend.apiKey ? { Authorization: `Bearer ${backend.apiKey}` } : {},
         signal: AbortSignal.timeout(4_000),
       });
       if (response.ok) {
-        ids = parseVoiceList(await response.json().catch(() => null));
+        const answer: unknown = await response.json().catch(() => null);
+        ids = openRouter ? parseModelVoices(answer, backend.model) : parseVoiceList(answer);
         listed = ids.length > 0;
       }
     } catch {
