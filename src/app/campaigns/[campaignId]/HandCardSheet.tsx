@@ -99,7 +99,7 @@ export function HandCardWords({
       ) : null}
       {card.disabled ? <p className="mt-2 text-sm text-amber-300">{castRefusalLine(card.disabled, t, locale)}</p> : null}
       <div className="hand-aim-send">
-        <button type="button" onClick={onClose} className={cn(ui.btnSmall, "min-h-12")}>
+        <button type="button" onClick={onClose} className={cn(ui.btnSmall, "min-h-12 justify-center")}>
           {t("Close", { context: "action.close" })}
         </button>
         {onToggle ? (
