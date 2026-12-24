@@ -406,7 +406,7 @@ await test("a healing spell (heal with casterId and spell): \"Cure Wounds on Tam
     sheet: mira,
     french: "Soins sur Tam (1d8+3)",
     spanish: "Cure Wounds sobre Tam (1d8+3)",
-    german: "Cure Wounds auf Tam (1d8+3)",
+    german: "Wunden heilen auf Tam (1d8+3)",
   });
   const own = await rolled([5], () => world.invoke("heal", { characterId: mira.id, casterId: mira.id, spell: "Cure Wounds", reason: "a hand on her own wound" }));
   assert.equal(own.made.length, 1);
@@ -429,7 +429,7 @@ await test("Empowered Healing (heal, then use_resource Empowered Healing): the d
     sheet: ivo,
     french: "Soins sur Tam (1d8) (Empowered Healing)",
     spanish: "Cure Wounds sobre Tam (1d8) (Empowered Healing)",
-    german: "Cure Wounds auf Tam (1d8) (Empowered Healing)",
+    german: "Wunden heilen auf Tam (1d8) (Empowered Healing)",
   });
   assert.equal(world.sheet(tam.id).currentHp, 16, "the 1 rolled again as an 8");
 });
@@ -558,7 +558,7 @@ await test("a spell's temporary hit points (cast_buff False Life): \"False Life:
     sheet: wim,
     french: "Simulacre de vie : points de vie temporaires",
     spanish: "False Life: puntos de golpe temporales",
-    german: "False Life: temporäre Trefferpunkte",
+    german: "Falsches Leben: temporäre Trefferpunkte",
   });
   assert.equal(world.sheet(wim.id).tempHp, 7);
 });
@@ -573,7 +573,7 @@ await test("a feast's hit point maximum (cast_buff Heroes' Feast over one diner)
     sheet: fenn,
     french: "Festin des héros : maximum de points de vie de Brakk",
     spanish: "Heroes' Feast: máximo de puntos de golpe de Brakk",
-    german: "Heroes' Feast: Trefferpunktemaximum von Brakk",
+    german: "Heldenmahl: Trefferpunktemaximum von Brakk",
   });
 });
 

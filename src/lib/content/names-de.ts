@@ -1,3 +1,5 @@
+import srdNames from "./names-de-srd.json";
+
 // German names for the core options a first character meets (the twelve
 // classes, the common peoples, a first wizard's spells and common gear), by the key
 // contentName tries for each table (names.ts). A German speaker's own
@@ -5,7 +7,8 @@
 // English row, and pack and homebrew rows are never looked up here. It is
 // installed with the German catalog (src/lib/i18n/de-catalog.ts and
 // catalog-loader.ts), so no other language's pages carry it.
-export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
+type Names = Record<string, Record<string, string>>;
+const CORE_NAMES: Names = {
   classes: {
     "barbarian": "Barbar",
     "bard": "Barde",
@@ -41,7 +44,7 @@ export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
     "rock-gnome": "Felsengnom",
   },
   backgrounds: {
-    "acolyte": "Akolyth",
+    "acolyte": "Tempeldiener",
     "guild-artisan": "Gildenhandwerker",
   },
   spells: {
@@ -92,8 +95,8 @@ export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
     "rations": "Rationen",
     "rations 1 day": "Rationen (1 Tag)",
     "rope hempen": "Hanfseil",
-    "rope hempen 50 feet": "Hanfseil (50 Fuß)",
-    "rope silk 50 feet": "Seidenseil (50 Fuß)",
+    "rope hempen 50 feet": "Hanfseil (15 Meter)",
+    "rope silk 50 feet": "Seidenseil (15 Meter)",
     "sack": "Sack",
     "soap": "Seife",
     "spellbook": "Zauberbuch",
@@ -110,6 +113,7 @@ export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
     "crossbow-hand": "Handarmbrust",
     "crossbow-heavy": "Schwere Armbrust",
     "crossbow-light": "Leichte Armbrust",
+    "unarmed-strike": "Waffenloser Schlag",
     "dagger": "Dolch",
     "dart": "Wurfpfeil",
     "flail": "Flegel",
@@ -119,7 +123,7 @@ export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
     "greatsword": "Zweihandschwert",
     "halberd": "Hellebarde",
     "hand-crossbow": "Handarmbrust",
-    "handaxe": "Handaxt",
+    "handaxe": "Beil",
     "heavy-crossbow": "Schwere Armbrust",
     "javelin": "Wurfspeer",
     "lance": "Lanze",
@@ -186,3 +190,13 @@ export const DE_NAMES_BY_TABLE: Record<string, Record<string, string>> = {
     "survival": "Überlebenskunst",
   },
 };
+
+// The rest come from the German SRD 5.1 and this repository's own
+// translations (scripts/build-reading-de.mjs writes names-de-srd.json). A
+// name written above wins over the book's.
+export const DE_NAMES_BY_TABLE: Names = Object.fromEntries(
+  [...new Set([...Object.keys(srdNames), ...Object.keys(CORE_NAMES)])].map((table) => [
+    table,
+    { ...(srdNames as Names)[table], ...CORE_NAMES[table] },
+  ]),
+);

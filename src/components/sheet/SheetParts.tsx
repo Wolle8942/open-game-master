@@ -287,27 +287,28 @@ export function TrainingLines({
     // A word's first letter, or the letter after a quote that opens one: never
     // the "s" after a possessive's apostrophe ("Alchemist'S Supplies").
     value.replace(/[-_]/g, " ").replace(/(^|\s)(['‘]?)([a-z])/g, (_, before: string, quote: string, letter: string) => `${before}${quote}${letter.toUpperCase()}`);
-  const localizeValue = (value: string) => {
+  const localizeValue = (value: string, context?: string) => {
     const title = nice(value);
-    const hit = t(title);
+    const hit = t(title, context ? { context } : undefined);
     if (hit !== title) return hit;
     const capFirst = value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : value;
     const capHit = t(capFirst);
     if (capHit !== capFirst) return capHit;
     return title;
   };
-  const rows: Array<[string, string[]]> = [
+  const rows: Array<[string, string[], string?]> = [
     [t("Languages"), proficiencies.languages],
     [t("Tools"), proficiencies.tools],
-    [t("Armor"), proficiencies.armor],
+    // "Light" alone is also a lamp's word: armor asks under its own context.
+    [t("Armor"), proficiencies.armor, "sheet.training.armor"],
     [t("Weapons", { context: "sheet.training.weapons" }), proficiencies.weapons],
   ];
   return (
     <dl className="stagger-up grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-      {rows.map(([label, values]) => (
+      {rows.map(([label, values, context]) => (
         <div key={label} className="contents">
           <dt className="text-stone-500">{label}</dt>
-          <dd className="text-stone-200">{values.length ? [...new Set(values.map(localizeValue))].join(", ") : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}</dd>
+          <dd className="text-stone-200">{values.length ? [...new Set(values.map((value) => localizeValue(value, context)))].join(", ") : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}</dd>
         </div>
       ))}
       {conditional.length ? (
@@ -393,7 +394,7 @@ export function EquipmentChips({
           grab: grab?.(index) ?? false,
           name: `${carriedItemLabel(item, locale)}${item.qty > 1 ? ` x${item.qty}` : ""}`,
           icon: cardArtwork({ kind: "item" as const, key: item.name, family: "item-gear" }),
-          lead: { icon: inventoryItemIcon(item), label: ITEM_CATEGORY_LABEL[category], tone: category, style: itemToneStyle(category, "chip") },
+          lead: { icon: inventoryItemIcon(item), label: t(ITEM_CATEGORY_LABEL[category]), tone: category, style: itemToneStyle(category, "chip") },
           note:
             [
               wornNote(item),

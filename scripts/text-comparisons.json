@@ -170,6 +170,8 @@
     "lib/codex/rename-logic.ts#toLowerCase": [["display",4,"rename everywhere keeps the case a passage wrote a name in (caseLike): whether the old name stood in lower case, and the new name written in lower case there; the match itself is namesPattern's, never this"]],
     "lib/schemas/request-problem-logic.ts#toLowerCase": [["display",1,"a schema field's own key (featChoices) put in words for a refusal, shown, never compared"]],
     "app/characters/builder/heroNames.ts#str-key": [["key",1,"Lineage id in the selected name seed table."]],
+    "lib/content/names-de.ts#str-key": [["key",1,"the content tables' own ids (classes, species, spells, gear), joining the SRD names to the core names of the same table"]],
+    "lib/content/publication-locales.ts#str-list": [["key",1,"fixed locale codes, the languages that ship readings"]],
     "lib/content/published-reading-logic.ts#str-list": [["english-source",2,"Exact source keys, complete English field/path witnesses and unique unchanged printed abilities for read metadata; no engine rule, saved record or arbitrary text matched."],["key",1,"The two field names on an ability in the published reference block, name and desc."]],
     "lib/content/published-text.ts#str-eq": [["key",2,"a content kind (the route's key) and a row's source (homebrew) as stored"],["english-source",2,"Content kinds and source keys for lazy reader tables; complete parent/feature/level/path witnesses; canonical data and feature text remain unchanged."]],
     "app/sanctuary/postcard.ts#str-eq": [["key", 1, "the share sheet's AbortError, a DOM error name, when the reader closed it"]],

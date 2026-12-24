@@ -644,7 +644,7 @@ await test("Mirror Image (cast_buff, then enemy_attack): the d20 is \"Mirror Ima
     turn: out.turnId,
     french: "Image miroir (6 ou plus détourne l’attaque)",
     spanish: "Mirror Image (6 o más desvía el ataque)",
-    german: "Mirror Image (6 oder mehr lenkt den Angriff ab)",
+    german: "Spiegelbilder (6 oder mehr lenkt den Angriff ab)",
   });
 });
 
@@ -659,7 +659,7 @@ await test("Blink (cast_buff, then end_turn): the d20 as the caster's turn ends 
     turn: out.turnId,
     french: "Clignotement (11 ou plus : vers le plan éthéré)",
     spanish: "Blink (11 o más: al Plano Etéreo)",
-    german: "Blink (11 oder mehr: auf die Ätherebene)",
+    german: "Flimmern (11 oder mehr: auf die Ätherebene)",
   });
 });
 
@@ -697,7 +697,7 @@ await test("Prismatic Spray (aoe_damage on a creature and a character): the d8 t
     turn: out.turnId,
     french: "Embruns prismatiques : rayon qui frappe Goblin",
     spanish: "Prismatic Spray: rayo que alcanza a Goblin",
-    german: "Prismatic Spray: Strahl, der Goblin trifft",
+    german: "Regenbogenspiel: Strahl, der Goblin trifft",
   });
   holds(oneOf(made, "Prismatic Spray: the ray that strikes Aria"), {
     before: "Prismatic Spray: the ray that strikes Aria",
@@ -706,7 +706,7 @@ await test("Prismatic Spray (aoe_damage on a creature and a character): the d8 t
     turn: out.turnId,
     french: "Embruns prismatiques : rayon qui frappe Aria",
     spanish: "Prismatic Spray: rayo que alcanza a Aria",
-    german: "Prismatic Spray: Strahl, der Aria trifft",
+    german: "Regenbogenspiel: Strahl, der Aria trifft",
   });
 });
 
@@ -726,7 +726,7 @@ await test("Slow on a caster (use_spell_slot by a slowed wizard): the d20 is \"S
     turn: turns[0],
     french: "Lenteur : Merle lance Armure du mage (11 ou plus : le sort attend son prochain tour)",
     spanish: "Slow: Merle lanza Mage Armor (11 o más: el conjuro espera a su próximo turno)",
-    german: "Slow: Merle wirkt Magierrüstung (11 oder mehr: der Zauber wartet bis zum nächsten Zug)",
+    german: "Verlangsamen: Merle wirkt Magierrüstung (11 oder mehr: der Zauber wartet bis zum nächsten Zug)",
   });
 });
 
@@ -746,6 +746,7 @@ await test("Confusion on a creature (aoe_damage, then the turns up to its own): 
   const confusion = spell("Confusion");
   holds(oneOf(made, "Goblin: Confusion"), {
     ...named("Goblin", "Confusion"),
+    german: "Goblin: Verwirrung",
     parts: plain(confusion, asEnemy(goblin)),
     seen: "dm",
     turn: out.turnId,
@@ -757,7 +758,7 @@ await test("Confusion on a creature (aoe_damage, then the turns up to its own): 
     turn: out.turnId,
     french: "Goblin : Confusion choisit sa cible",
     spanish: "Goblin: Confusion elige a su objetivo",
-    german: "Goblin: Confusion wählt das Ziel",
+    german: "Goblin: Verwirrung wählt das Ziel",
   });
 });
 
@@ -766,7 +767,7 @@ await test("Confusion on a character (end_turn into a confused character's turn)
   world.patch(cade.id, { conditions: ["confused"], conditionMeta: { confused: { rounds: 10 } } });
   // A 2: no action this turn.
   const { out, made } = await ends(world, borin, [2]);
-  holds(oneOf(made, "Cade: Confusion"), { ...named("Cade", "Confusion"), parts: plain(spell("Confusion"), asSheet(cade)), sheet: cade, turn: out.turnId });
+  holds(oneOf(made, "Cade: Confusion"), { ...named("Cade", "Confusion"), german: "Cade: Verwirrung", parts: plain(spell("Confusion"), asSheet(cade)), sheet: cade, turn: out.turnId });
 });
 
 // ---- a creature's own die ----
@@ -785,7 +786,7 @@ await test("a creature's attack that drains a score (enemy_attack by a creature 
     turn: out.turnId,
     french: "Ponction de force de Shadow : FOR drainée à Borin",
     spanish: "Strength Drain de Shadow: FUE drenada a Borin",
-    german: "Strength Drain von Shadow: ST von Borin entzogen",
+    german: "Stärkeentzug von Shadow: ST von Borin entzogen",
   });
 });
 
@@ -832,7 +833,7 @@ await test("the save of a knight's echo (use_resource Manifest Echo, then aoe_da
     turn: out.turnId,
     french: "Écho de Aria : sauvegarde de DEX contre Boule de feu",
     spanish: "Eco de Aria: salvación de DES contra Fireball",
-    german: "Echo von Aria: GE-Rettungswurf (Fireball)",
+    german: "Echo von Aria: GE-Rettungswurf (Feuerball)",
   });
   assert.equal(save.expression, "1d20+0");
 });

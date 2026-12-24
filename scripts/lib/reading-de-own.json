@@ -1,0 +1,2582 @@
+{
+ "spells": {
+  "blade-ward": {
+   "name": "Klingenbann",
+   "desc": "Du zeichnest ein Schutzzeichen in die Luft. Bis zum Ende deines nächsten Zugs erleidest du durch Waffenangriffe nur den halben Hieb-, Stich- und Wuchtschaden."
+  },
+  "booming-blade": {
+   "name": "Dröhnende Klinge",
+   "desc": "Führe mit der Waffe, durch die du den Zauber wirkst, einen Nahkampfangriff gegen eine Kreatur im Abstand von bis zu 1,5 Metern aus. Bei einem Treffer verursacht die Waffe ihren normalen Schaden und hüllt das Ziel bis zum Beginn deines nächsten Zugs in dröhnende Energie. Bewegt sich das Ziel vorher aus eigenem Antrieb mindestens 1,5 Meter weit, entlädt sich die Energie, das Ziel erleidet 1W8 Schallschaden und der Zauber endet.",
+   "higher_level": "Ab der 5. Stufe verursacht bereits der Treffer 1W8 Schallschaden. Dieser Schaden steigt auf der 11. Stufe (2W8) und der 17. Stufe (3W8). Der Schaden durch die Bewegung steigt auf der 5. Stufe (2W8), der 11. Stufe (3W8) und der 17. Stufe (4W8)."
+  },
+  "control-flames": {
+   "name": "Flammen kontrollieren",
+   "desc": "Du übernimmst die Kontrolle über eine nichtmagische Flamme in Reichweite, die einen Würfel mit 1,5 Metern Kantenlänge ausfüllt. Du kannst sie ausbreiten, löschen, ihr Licht verdoppeln oder halbieren oder sie eine Stunde lang einfache Formen und Bewegungen annehmen lassen."
+  },
+  "create-bonfire": {
+   "name": "Lagerfeuer erschaffen",
+   "desc": "Aus einem Würfel mit 1,5 Metern Kantenlänge am Boden, den du sehen kannst, schlagen Flammen empor. Jede Kreatur, die beim Entzünden dort steht oder ihren Zug darin beendet, muss einen Geschicklichkeitsrettungswurf bestehen, oder sie erleidet 1W8 Feuerschaden. Brennbare Gegenstände in dem Würfel, die niemand hält oder trägt, fangen Feuer.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W8), die 11. Stufe (3W8) und die 17. Stufe (4W8) erreichst."
+  },
+  "green-flame-blade": {
+   "name": "Grünflammenklinge",
+   "desc": "Greife mit der Waffe, durch die du den Zauber wirkst, eine Kreatur im Abstand von bis zu 1,5 Metern an. Bei einem Treffer verursacht die Waffe ihren üblichen Schaden und smaragdgrünes Feuer springt vom Ziel auf eine andere Kreatur deiner Wahl im Abstand von bis zu 1,5 Metern vom Ziel über. Diese erleidet Feuerschaden in Höhe deines Modifikators für das Attribut zum Zauberwirken.",
+   "higher_level": "Der Nahkampfangriff verursacht zusätzlichen Feuerschaden, wenn du die 5. Stufe (1W8), die 11. Stufe (2W8) und die 17. Stufe (3W8) erreichst. Das Feuer, das auf die zweite Kreatur überspringt, wird um denselben Wert stärker."
+  },
+  "gust": {
+   "name": "Bö",
+   "desc": "Du packst die Luft und stößt sie von dir. Wähle eine Wirkung: Eine Kreatur muss einen Stärkerettungswurf bestehen, oder sie wird 1,5 Meter weit weggestoßen; ein Gegenstand mit bis zu 2,5 Kilogramm Gewicht, den niemand hält oder trägt, fliegt 3 Meter weit; oder du erzeugst einen harmlosen sensorischen Windeffekt."
+  },
+  "infestation": {
+   "name": "Ungezieferbefall",
+   "desc": "Beißendes Ungeziefer fällt einen Augenblick lang über eine Kreatur her, die du in Reichweite sehen kannst. Scheitert ihr Konstitutionsrettungswurf, erleidet sie 1W6 Giftschaden und taumelt 1,5 Meter weit in eine zufällig bestimmte Richtung, was Gelegenheitsangriffe provozieren kann.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "lightning-lure": {
+   "name": "Blitzköder",
+   "desc": "Eine Peitsche aus Blitzen schnellt auf eine Kreatur im Abstand von bis zu 4,5 Metern zu. Scheitert ihr Stärkerettungswurf, wird sie bis zu 3 Meter weit in gerader Linie auf dich zugezogen und erleidet 1W8 Blitzschaden, wenn sie danach höchstens 1,5 Meter von dir entfernt ist.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W8), die 11. Stufe (3W8) und die 17. Stufe (4W8) erreichst."
+  },
+  "magic-stone": {
+   "name": "Magischer Stein",
+   "desc": "Du lädst mit einer Berührung einen, zwei oder drei Kieselsteine auf. Wirfst oder schleuderst du sie, oder tut es jemand, dem du sie gibst, ist jeder Stein ein Fernkampfzauberangriff, der bei einem Treffer 1W6 Wuchtschaden plus den Modifikator für dein Attribut zum Zauberwirken verursacht."
+  },
+  "mind-sliver": {
+   "name": "Gedankensplitter",
+   "desc": "Ein Splitter psychischer Energie bohrt sich in die Gedanken einer Kreatur, die du in Reichweite sehen kannst. Scheitert ihr Intelligenzrettungswurf, erleidet sie 1W6 psychischen Schaden und muss vom nächsten Rettungswurf, den sie vor dem Ende deines nächsten Zugs ausführt, 1W4 abziehen.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "mold-earth": {
+   "name": "Erde formen",
+   "desc": "Du wählst in Reichweite einen Würfel aus loser Erde mit 1,5 Metern Kantenlänge. Du kannst ihn ausheben und bewegen, ihn eine Stunde lang in schwieriges Gelände verwandeln oder glätten oder seine Farben und Umrisse zu Formen und Wörtern verändern."
+  },
+  "primal-savagery": {
+   "name": "Urtümliche Wildheit",
+   "desc": "Deine Zähne oder deine Nägel werden länger und triefen vor Säure. Führe einen Nahkampfzauberangriff gegen eine Kreatur im Abstand von bis zu 1,5 Metern aus. Ein Treffer verursacht 1W10 Säureschaden. Nach dem Angriff bildet sich die Verwandlung zurück.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W10), die 11. Stufe (3W10) und die 17. Stufe (4W10) erreichst."
+  },
+  "sapping-sting": {
+   "name": "Entkräftender Stich",
+   "desc": "Eine Kreatur, die du in Reichweite sehen kannst, führt einen Konstitutionsrettungswurf aus. Scheitert der Wurf, weicht die Kraft aus ihren Beinen: Sie erleidet 1W4 nekrotischen Schaden und wird umgestoßen.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W4), die 11. Stufe (3W4) und die 17. Stufe (4W4) erreichst."
+  },
+  "shape-water": {
+   "name": "Wasser formen",
+   "desc": "Du wählst in Reichweite einen Würfel aus Wasser mit 1,5 Metern Kantenlänge. Du kannst ihn 1,5 Meter weit bewegen, seine Farbe oder Durchsichtigkeit ändern, ihn einfache Formen annehmen lassen oder ihn gefrieren lassen, sofern sich keine Kreatur darin befindet."
+  },
+  "spray-of-cards": {
+   "name": "Kartensprühregen",
+   "desc": "Du schleuderst einen Schwall beschworener Karten mit messerscharfen Kanten. Jede Kreatur in einem Kegel von 4,5 Metern muss einen Geschicklichkeitsrettungswurf bestehen, oder sie erleidet 1W6 Hiebschaden.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "sword-burst": {
+   "name": "Schwertausbruch",
+   "desc": "Einen Augenblick lang fegen geisterhafte Klingen um dich herum. Jede andere Kreatur im Abstand von bis zu 1,5 Metern erleidet 1W6 Energieschaden, sofern ihr kein Geschicklichkeitsrettungswurf gelingt.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "thorn-whip": {
+   "name": "Dornenpeitsche",
+   "desc": "Eine dornige Ranke schnellt aus deiner Hand. Führe einen Nahkampfzauberangriff gegen eine Kreatur in Reichweite aus. Bei einem Treffer erleidet sie 1W6 Stichschaden, und wenn sie höchstens groß ist, wird sie bis zu 3 Meter weit auf dich zugezogen.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "toll-the-dead": {
+   "name": "Totenglocke",
+   "desc": "Du zeigst auf eine Kreatur, die du in Reichweite sehen kannst, und um sie herum ertönt eine Totenglocke. Scheitert ihr Weisheitsrettungswurf, erleidet sie 1W8 nekrotischen Schaden oder stattdessen 1W12, wenn sie bereits Trefferpunkte verloren hat.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W8), die 11. Stufe (3W8) und die 17. Stufe (4W8) erreichst. Fehlen dem Ziel Trefferpunkte, wird auf jeder dieser Stufen ein W12 statt eines W8 verwendet."
+  },
+  "word-of-radiance": {
+   "name": "Strahlendes Wort",
+   "desc": "Auf ein göttliches Wort hin bricht brennendes Licht aus dir hervor. Jede Kreatur deiner Wahl im Abstand von bis zu 1,5 Metern erleidet 1W6 gleißenden Schaden, sofern ihr kein Konstitutionsrettungswurf gelingt.",
+   "higher_level": "Der Schaden steigt, wenn du die 5. Stufe (2W6), die 11. Stufe (3W6) und die 17. Stufe (4W6) erreichst."
+  },
+  "absorb-elements": {
+   "name": "Elemente absorbieren",
+   "desc": "Ein Teil der eintreffenden Energie wird von dir aufgenommen, statt dich zu durchdringen. Schaden der auslösenden Art ist bis zum Beginn deines nächsten Zugs für dich halbiert, und dein erster Nahkampftreffer in deinem nächsten Zug verursacht zusätzlich 1W6 Schaden derselben Art.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der zusätzliche Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "armor-of-agathys": {
+   "name": "Rüstung des Agathys",
+   "desc": "Geisterhafter Frost umhüllt dich und deine Ausrüstung und verleiht dir 5 temporäre Trefferpunkte. Trifft dich eine Kreatur mit einem Nahkampfangriff, solange noch mindestens einer dieser Punkte übrig ist, erleidet sie 5 Kälteschaden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigen sowohl die temporären Trefferpunkte als auch der Kälteschaden für jeden Grad über dem 1. um 5."
+  },
+  "arms-of-hadar": {
+   "name": "Arme des Hadar",
+   "desc": "Dunkle Tentakel brechen aus dir hervor und peitschen um sich. Jede Kreatur im Abstand von bis zu 3 Metern muss einen Stärkerettungswurf ausführen. Scheitert der Wurf, erleidet sie 2W6 nekrotischen Schaden, anderenfalls die Hälfte. Eine Kreatur, deren Wurf gescheitert ist, kann bis zum Ende ihres nächsten Zugs keine Reaktionen ausführen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "beast-bond": {
+   "name": "Tierbund",
+   "desc": "Du berührst ein Tier mit einem Intelligenzwert von höchstens 3 und gehst eine telepathische Verbindung mit ihm ein. Solange die Verbindung besteht, kannst du durch seine Sinne wahrnehmen, es versteht deine einfachen Befehle und du bist bei Angriffswürfen gegen jede Kreatur im Abstand von bis zu 1,5 Metern von dem Tier im Vorteil."
+  },
+  "cause-fear": {
+   "name": "Furcht einflößen",
+   "desc": "Eine Kreatur, die du in Reichweite sehen kannst, spürt ihren eigenen Tod nahen. Scheitert ihr Weisheitsrettungswurf, ist sie bis zum Ende des Zaubers vor dir verängstigt. Am Ende jedes ihrer Züge kann sie den Rettungswurf wiederholen. Konstrukte und Untote spüren nichts.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, kannst du für jeden Grad über dem 1. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "caustic-brew": {
+   "name": "Ätzendes Gebräu",
+   "desc": "Ein Säurestrahl schießt in einer 9 Meter langen und 1,5 Meter breiten Linie hervor. Jede Kreatur in der Linie muss einen Geschicklichkeitsrettungswurf bestehen, oder sie wird mit Säure bedeckt und erleidet zu Beginn jedes ihrer Züge 2W4 Säureschaden. Eine Kreatur kann mit ihrer Aktion die Säure von sich selbst oder einer anderen Kreatur abkratzen und so den Effekt für diese Kreatur beenden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 2W4."
+  },
+  "chaos-bolt": {
+   "name": "Chaosblitz",
+   "desc": "Führe einen Fernkampfzauberangriff gegen eine Kreatur in Reichweite aus. Würfle bei einem Treffer 2W8 und 1W6. Das Ziel erleidet Schaden in Höhe der Summe. Die Schadensart richtet sich nach dem niedrigeren der beiden W8: 1 Säure, 2 Kälte, 3 Feuer, 4 Energie, 5 Blitz, 6 Gift, 7 Psychisch, 8 Schall. Zeigen beide W8 dieselbe Zahl, springt die Energie auf eine andere Kreatur im Abstand von bis zu 9 Metern vom Ziel über, und du führst einen neuen Angriffswurf gegen diese aus. Das geht so weiter, solange die Würfel übereinstimmen und es neue Ziele gibt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "chromatic-orb": {
+   "name": "Chromatische Kugel",
+   "desc": "Du schleuderst eine 10 Zentimeter große Kugel aus reiner Energie auf eine Kreatur, die du in Reichweite sehen kannst. Wähle Blitz, Feuer, Gift, Kälte, Säure oder Schall, während sich die Kugel bildet, und führe dann einen Fernkampfzauberangriff gegen das Ziel aus. Bei einem Treffer erleidet das Ziel 3W8 Schaden der gewählten Art.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W8."
+  },
+  "compelled-duel": {
+   "name": "Erzwungenes Duell",
+   "desc": "Du forderst eine Kreatur, die du in Reichweite sehen kannst, zum Kampf heraus. Sie muss einen Weisheitsrettungswurf bestehen, oder sie fühlt sich zu dir hingezogen: Solange der Zauber wirkt, ist sie bei Angriffswürfen gegen alle außer dir im Nachteil, und sie muss einen Weisheitsrettungswurf bestehen, um sich weiter als 9 Meter von dir zu entfernen. Der Zauber endet, wenn du jemand anderen angreifst, einen schädlichen Zauber auf jemand anderen wirkst oder deinen Zug mehr als 9 Meter vom Ziel entfernt beendest."
+  },
+  "dissonant-whispers": {
+   "name": "Dissonantes Flüstern",
+   "desc": "Du murmelst eine misstönende Melodie, die nur eine Kreatur deiner Wahl in Reichweite hören kann. Sie muss einen Weisheitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W6 psychischen Schaden, anderenfalls die Hälfte. Bei einem Misserfolg muss sie außerdem ihre Reaktion verwenden, sofern sie eine hat, um sich so weit von dir wegzubewegen, wie ihre Bewegungsrate es erlaubt. Dabei meidet sie offensichtliche Gefahren wie Feuer oder eine Grube. Einer tauben Kreatur gelingt der Rettungswurf automatisch.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "earth-tremor": {
+   "name": "Erdstoß",
+   "desc": "Der Boden bebt in einem Radius von 3 Metern um dich herum. Jede andere Kreatur dort führt einen Geschicklichkeitsrettungswurf aus. Scheitert der Wurf, wird sie umgestoßen und erleidet 1W6 Wuchtschaden. Lose Erde in dem Bereich wird zu schwierigem Gelände.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "ensnaring-strike": {
+   "name": "Umschlingender Schlag",
+   "desc": "Wenn du das nächste Mal vor Ende des Zaubers eine Kreatur mit einem Waffenangriff triffst, brechen dornige Ranken aus der Wunde und greifen nach ihr. Das Ziel muss einen Stärkerettungswurf bestehen, oder es wird von den Ranken festgesetzt, bis der Zauber endet. Eine mindestens große Kreatur ist bei dem Rettungswurf im Vorteil. Bei einem Erfolg verdorren die Ranken. Solange das Ziel auf diese Weise festgesetzt ist, erleidet es zu Beginn jedes seiner Züge 1W6 Stichschaden. Das Ziel oder eine Kreatur, die es erreichen kann, kann als Aktion einen Stärkewurf gegen deinen Zauberrettungswurf-SG ausführen und die Ranken bei einem Erfolg abreißen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W6."
+  },
+  "gift-of-alacrity": {
+   "name": "Geschenk der Behändigkeit",
+   "desc": "Eine bereitwillige Kreatur, die du berührst, reagiert schneller, als sie sollte. Solange der Zauber wirkt, würfelt sie bei jedem Initiativewurf zusätzlich 1W8 und addiert das Ergebnis."
+  },
+  "hail-of-thorns": {
+   "name": "Dornenhagel",
+   "desc": "Wenn du das nächste Mal eine Kreatur mit einem Fernkampfwaffenangriff triffst, während dieser Zauber aktiv ist, brechen Dornen aus dem Ziel hervor. Das Ziel und jede Kreatur im Abstand von bis zu 1,5 Metern von ihm müssen einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleiden sie 1W10 Stichschaden, anderenfalls die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W10, bis zu einem Maximum von 6W10."
+  },
+  "hex": {
+   "name": "Verhexen",
+   "desc": "Du belegst eine Kreatur, die du in Reichweite sehen kannst, mit einem Fluch. Bis der Zauber endet, verursachen deine Angriffe, die die verfluchte Kreatur treffen, zusätzlich 1W6 nekrotischen Schaden. Nenne beim Wirken des Zaubers ein Attribut: Die verfluchte Kreatur ist bei Attributswürfen mit diesem Attribut im Nachteil. Sinken die Trefferpunkte der Kreatur auf 0, bevor der Zauber endet, kannst du in einem deiner späteren Züge den Fluch mit einer Bonusaktion auf eine andere Kreatur übertragen. Wird *Fluch brechen* auf die Kreatur gewirkt, endet der Zauber vorzeitig.",
+   "higher_level": "Wirkst du diesen Zauber mit einem Zauberplatz des 3. oder 4. Grades, kannst du die Konzentration bis zu 8 Stunden lang halten. Mit einem Zauberplatz des 5. Grades oder höher kannst du sie bis zu 24 Stunden lang halten."
+  },
+  "ice-knife": {
+   "name": "Eismesser",
+   "desc": "Du schleuderst einen Eissplitter auf eine Kreatur in Reichweite. Führe einen Fernkampfzauberangriff gegen sie aus. Bei einem Treffer erleidet sie 1W10 Stichschaden. Ob Treffer oder nicht, danach zerspringt der Splitter: Das Ziel und jede Kreatur im Abstand von bis zu 1,5 Metern von ihm müssen einen Geschicklichkeitsrettungswurf bestehen, oder sie erleiden 2W6 Kälteschaden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Kälteschaden für jeden Grad über dem 1. um 1W6."
+  },
+  "magnify-gravity": {
+   "name": "Schwerkraft verstärken",
+   "desc": "In einer Sphäre mit einem Radius von 3 Metern in Reichweite verdoppelt sich die Schwerkraft. Jede Kreatur dort führt einen Konstitutionsrettungswurf aus. Scheitert der Wurf, erleidet sie 2W8 Energieschaden und ihre Bewegungsrate ist bis zum Ende deines nächsten Zugs halbiert. Bei einem Erfolg erleidet sie nur den halben Schaden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 1. um 1W8."
+  },
+  "puppet": {
+   "name": "Marionette",
+   "desc": "Du zwingst eine Kreatur in Reichweite, sich auf dein Wort hin zu bewegen. Scheitert ihr Weisheitsrettungswurf, bewegt sie sich bis zur Hälfte ihrer Bewegungsrate in eine Richtung deiner Wahl, und du kannst sie dazu bringen, fallen zu lassen, was sie hält.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, kannst du für jeden Grad über dem 1. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "searing-smite": {
+   "name": "Brennendes Niederstrecken",
+   "desc": "Wenn du das nächste Mal eine Kreatur mit einem Nahkampfwaffenangriff triffst, während dieser Zauber aktiv ist, glüht deine Waffe weiß auf: Der Angriff verursacht zusätzlich 1W6 Feuerschaden und setzt das Ziel in Brand. Bis der Zauber endet, führt das brennende Ziel zu Beginn jedes seiner Züge einen Konstitutionsrettungswurf aus. Scheitert der Wurf, erleidet es 1W6 Feuerschaden, bei einem Erfolg endet der Zauber. Der Zauber endet auch, wenn das Ziel oder eine Kreatur im Abstand von bis zu 1,5 Metern von ihm eine Aktion verwendet, um die Flammen zu löschen, oder wenn sie auf andere Weise gelöscht werden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der zusätzliche Schaden des Treffers für jeden Grad über dem 1. um 1W6."
+  },
+  "silvery-barbs": {
+   "name": "Silberne Widerhaken",
+   "desc": "Ein plötzlicher Stich des Zweifels verunsichert die Kreatur, der gerade etwas gelungen ist. Sie würfelt den W20 neu und muss das niedrigere der beiden Ergebnisse verwenden. Die gestohlene Zuversicht gibst du an eine beliebige Kreatur weiter, die du in Reichweite sehen kannst. Diese ist bei einem Angriffs-, Attributs- oder Rettungswurf im Vorteil, den sie innerhalb der nächsten Minute ausführt."
+  },
+  "snare": {
+   "name": "Schlingenfalle",
+   "desc": "Du webst eine verborgene Falle in ein Bodenquadrat von 1,5 Metern Seitenlänge. Die erste höchstens große Kreatur, die es betritt, muss einen Geschicklichkeitsrettungswurf bestehen, oder sie wird magisch in die Luft gerissen, ist festgesetzt und hängt kopfüber, bis sie oder eine andere Kreatur sie mit einem erfolgreichen Wurf auf Arkane Kunde befreit oder das Seil durchtrennt wird."
+  },
+  "sudden-awakening": {
+   "name": "Plötzliches Erwachen",
+   "desc": "Eine Welle der Wachsamkeit geht von dir aus. Jede Kreatur deiner Wahl im Abstand von bis zu 9 Metern erwacht sofort, steht auf, falls sie liegt, ohne dafür Bewegungsrate zu verbrauchen, und wird von magischem Schlaf befreit."
+  },
+  "thunderous-smite": {
+   "name": "Donnerndes Niederstrecken",
+   "desc": "Wenn du das nächste Mal mit einem Nahkampfwaffenangriff triffst, während dieser Zauber aktiv ist, verursacht der Angriff zusätzlich 2W6 Schallschaden, und das Ziel muss einen Stärkerettungswurf bestehen, oder es wird 3 Meter weit weggestoßen und umgestoßen."
+  },
+  "wild-cunning": {
+   "name": "Schläue der Wildnis",
+   "desc": "Du berührst den Boden und rufst die Weisheit der Wildnis an. Du erfährst eine nützliche Tatsache deiner Wahl über die Umgebung im Umkreis von 750 Metern: wo es Nahrung und Wasser gibt, welcher Weg der sicherste ist, wo Spuren einer Kreaturenart zu finden sind oder wo der nächste Unterschlupf liegt."
+  },
+  "witch-bolt": {
+   "name": "Hexenpfeil",
+   "desc": "Ein Strahl knisternder Energie schießt auf eine Kreatur in Reichweite zu. Führe einen Fernkampfzauberangriff aus. Bei einem Treffer erleidet das Ziel 1W12 Blitzschaden und der Strahl bleibt mit ihm verbunden. In jedem deiner späteren Züge kannst du mit deiner Aktion automatisch 1W12 Blitzschaden verursachen. Der Zauber endet, wenn du deine Aktion für etwas anderes verwendest, wenn sich das Ziel weiter als 9 Meter entfernt oder wenn es vollständige Deckung erhält.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 2. Grades oder höher nutzt, steigt der anfängliche Schaden für jeden Grad über dem 1. um 1W12."
+  },
+  "wrathful-smite": {
+   "name": "Zorniges Niederstrecken",
+   "desc": "Wenn du das nächste Mal mit einem Nahkampfwaffenangriff triffst, während dieser Zauber aktiv ist, verursacht der Angriff zusätzlich 1W6 psychischen Schaden. Das Ziel muss dann einen Weisheitsrettungswurf bestehen, oder es ist bis zum Ende des Zaubers vor dir verängstigt. Ein verängstigtes Ziel kann als Aktion einen Weisheitswurf gegen deinen Zauberrettungswurf-SG ausführen, um den Effekt für sich zu beenden."
+  },
+  "zephyr-strike": {
+   "name": "Zephirschlag",
+   "desc": "Die Luft trägt dich. Bis der Zauber endet, provoziert deine Bewegung keine Gelegenheitsangriffe. Einmal während dieser Zeit kannst du dir bei einem einzelnen Waffenangriffswurf einen Vorteil verschaffen. Bei einem Treffer verursacht er zusätzlich 1W8 Energieschaden, und deine Bewegungsrate ist für den Rest dieses Zugs um 9 Meter erhöht."
+  },
+  "beast-sense": {
+   "name": "Tiersinne",
+   "desc": "Du berührst ein bereitwilliges Tier und nimmst für die Wirkungsdauer neben deinen eigenen auch durch seine Sinne wahr. Du kannst mit deiner Aktion durch das Tier statt durch dich selbst sehen und hören und profitierst dabei von seinen besonderen Sinnen. Währenddessen bist du in Bezug auf deine eigene Umgebung blind und taub."
+  },
+  "borrowed-knowledge": {
+   "name": "Geborgtes Wissen",
+   "desc": "Wähle eine Fertigkeit. Du bist für die Wirkungsdauer in ihr geübt, als würdest du dich an ein Leben erinnern, das nicht deines war."
+  },
+  "cloud-of-daggers": {
+   "name": "Dolchwolke",
+   "desc": "Wirbelnde Dolche füllen einen Würfel mit 1,5 Metern Kantenlänge, dessen Mittelpunkt in Reichweite liegt. Eine Kreatur erleidet 4W4 Hiebschaden, wenn sie den Würfel zum ersten Mal in einem Zug betritt oder ihren Zug darin beginnt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 2W4."
+  },
+  "cordon-of-arrows": {
+   "name": "Pfeilbarriere",
+   "desc": "Du steckst vier nichtmagische Geschosse in den Boden und schützt den Bereich um sie herum. Bis der Zauber endet, schnellt jedes Mal ein Geschoss empor, wenn eine andere Kreatur als du zum ersten Mal in einem Zug näher als 9 Meter an die Geschosse herankommt oder ihren Zug dort beendet. Die Kreatur muss einen Geschicklichkeitsrettungswurf bestehen, oder sie erleidet 1W6 Stichschaden. Das Geschoss ist danach verbraucht.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, kannst du für jeden Grad über dem 2. zwei zusätzliche Geschosse verwenden."
+  },
+  "crown-of-madness": {
+   "name": "Krone des Wahnsinns",
+   "desc": "Ein Humanoider, den du in Reichweite sehen kannst, muss einen Weisheitsrettungswurf bestehen, oder er ist bezaubert. Solange er bezaubert ist, muss er in jedem seiner Züge vor seiner Bewegung mit seiner Aktion einen Nahkampfangriff gegen eine Kreatur deiner Wahl außer sich selbst ausführen. Am Ende jedes seiner Züge kann er den Weisheitsrettungswurf wiederholen, um den Effekt zu beenden."
+  },
+  "draconic-mischief": {
+   "name": "Drachenschabernack",
+   "desc": "Drachenschabernack erfüllt einen Würfel mit 6 Metern Kantenlänge in Reichweite. Würfle jede Runde auf einer Effekttabelle: Regenbogenblasen, die für Nachteile sorgen, ein Geruch, der Konstitutionsrettungswürfe gegen Vergiftung erfordert, Kicheranfälle, die Weisheitsrettungswürfe gegen Kampfunfähigkeit erfordern, oder greifende Tentakel aus Licht, die Geschicklichkeitsrettungswürfe gegen das Umstoßen erfordern."
+  },
+  "dragon-s-breath": {
+   "name": "Drachenodem",
+   "desc": "Eine bereitwillige Kreatur, die du berührst, erhält den Odem eines Drachen. Wähle Blitz, Feuer, Gift, Kälte oder Säure. Bis der Zauber endet, kann die Kreatur mit ihrer Aktion diese Energie in einem Kegel von 4,5 Metern ausatmen. Jede Kreatur in dem Kegel muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W6 Schaden der gewählten Art, anderenfalls die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W6."
+  },
+  "dust-devil": {
+   "name": "Staubteufel",
+   "desc": "Ein Wirbelwind aus Staub füllt einen Würfel mit 1,5 Metern Kantenlänge in Reichweite. Eine Kreatur, die ihren Zug im Abstand von bis zu 1,5 Metern von ihm beendet, muss einen Stärkerettungswurf ausführen. Scheitert der Wurf, erleidet sie 1W8 Wuchtschaden und wird 3 Meter weit weggestoßen. Du kannst den Staubteufel als Bonusaktion 9 Meter weit bewegen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W8."
+  },
+  "earthbind": {
+   "name": "Erdbindung",
+   "desc": "Bänder aus gelber Energie schlingen sich um eine Kreatur, die du in Reichweite sehen kannst. Scheitert ihr Stärkerettungswurf, sinkt ihre Flugbewegungsrate auf 0, und sie sinkt jede Runde 18 Meter tiefer, bis sie den Boden erreicht oder der Zauber endet."
+  },
+  "earthen-grasp": {
+   "name": "Griff der Erde",
+   "desc": "Eine mittelgroße Hand aus Erde erhebt sich aus dem Boden und greift nach einer Kreatur in Reichweite. Scheitert der Stärkerettungswurf des Ziels, erleidet es 2W6 Wuchtschaden und ist festgesetzt. Als Bonusaktion kannst du die Hand bewegen, um ein festgesetztes Ziel zu zerquetschen und weitere 2W6 Schaden zu verursachen."
+  },
+  "fortune-s-favor": {
+   "name": "Gunst des Glücks",
+   "desc": "Du segnest eine bereitwillige Kreatur mit Glück. Einmal, bevor der Zauber endet, kann sie bei einem Angriffs-, Attributs- oder Rettungswurf einen zusätzlichen W20 würfeln und eines der Ergebnisse verwenden oder einen Angreifer zwingen, seinen Wurf gegen sie zu wiederholen."
+  },
+  "gift-of-gab": {
+   "name": "Gabe der Redseligkeit",
+   "desc": "Du schreibst die letzten 6 Sekunden eines Gesprächs um. Jede Kreatur, die dich gehört hat, erinnert sich daran, dass du etwas anderes deiner Wahl gesagt hast, sofern es nicht offensichtlich falsch ist, und du bist bei einem Charismawurf im selben Gespräch im Vorteil."
+  },
+  "healing-spirit": {
+   "name": "Heilender Geist",
+   "desc": "Ein Naturgeist erscheint in einem Würfel mit 1,5 Metern Kantenlänge in Reichweite. Wenn eine Kreatur diesen Bereich in ihrem Zug betritt oder ihren Zug dort beginnt, kannst du mit deiner Reaktion bewirken, dass der Geist bei ihr 1W6 Trefferpunkte wiederherstellt. Der Geist kann so oft heilen, wie 1 + dein Modifikator für das Attribut zum Zauberwirken angibt, bevor er verschwindet. Du kannst ihn als Bonusaktion 9 Meter weit bewegen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt die Heilung für jeden Grad über dem 2. um 1W6."
+  },
+  "immovable-object": {
+   "name": "Unbewegliches Objekt",
+   "desc": "Du berührst einen Gegenstand, der höchstens 5 Kilogramm wiegt, und fixierst ihn an seinem Ort. Nichts kann ihn bewegen, sofern einer Kreatur nicht ein Stärkewurf gegen deinen Zauberrettungswurf-SG gelingt. Wirkst du den Zauber mit einem Zauberplatz höheren Grades, trägt der Gegenstand weit mehr Gewicht und der Effekt hält viel länger an."
+  },
+  "kinetic-jaunt": {
+   "name": "Kinetischer Ausflug",
+   "desc": "Du erhältst übernatürliche Anmut. Deine Bewegungsrate erhöht sich um 3 Meter, du kannst dich durch die Bereiche anderer Kreaturen bewegen und deine Bewegung provoziert keine Gelegenheitsangriffe."
+  },
+  "mind-spike": {
+   "name": "Gedankenstachel",
+   "desc": "Du treibst einen Splitter aus Gedanken in den Geist einer Kreatur, die du in Reichweite sehen kannst. Sie muss einen Weisheitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W8 psychischen Schaden, anderenfalls die Hälfte. Bei einem Misserfolg weißt du außerdem, wo sie sich befindet, solange der Zauber wirkt und ihr euch auf derselben Existenzebene aufhaltet: Sie kann sich nicht vor dir verstecken, und unsichtbar zu sein nützt ihr dir gegenüber nichts.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W8."
+  },
+  "mind-whip": {
+   "name": "Gedankenpeitsche",
+   "desc": "Du peitschst psychisch auf eine Kreatur ein, die du in Reichweite sehen kannst. Sie muss einen Intelligenzrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W6 psychischen Schaden, anderenfalls die Hälfte. Bei einem Misserfolg kann sie außerdem bis zum Ende ihres nächsten Zugs keine Reaktion ausführen und muss in diesem Zug wählen, ob sie sich bewegt, eine Aktion oder eine Bonusaktion ausführt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, kannst du für jeden Grad über dem 2. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "phantasmal-force": {
+   "name": "Trugbildhafte Macht",
+   "desc": "Du pflanzt eine Illusion in den Geist einer Kreatur, die du in Reichweite sehen kannst. Sie muss einen Intelligenzrettungswurf ausführen. Scheitert der Wurf, erschaffst du ein Trugbild deiner Wahl, einen Gegenstand, eine Kreatur oder etwas anderes Sichtbares, das in einen Würfel mit 3 Metern Kantenlänge passt und das nur das Ziel wahrnimmt. Das Ziel glaubt daran und erklärt sich alles, was nicht dazu passt. Es kann mit seiner Aktion einen Intelligenzwurf (Nachforschungen) gegen deinen Zauberrettungswurf-SG ausführen, um die Illusion zu durchschauen. Solange es daran glaubt, verursacht ein Trugbild, das es glaubhaft verletzen könnte, etwa ein Tier oder ein Feuer, in jedem deiner Züge 1W6 psychischen Schaden, wenn sich das Ziel im Bereich des Trugbilds oder im Abstand von bis zu 1,5 Metern davon befindet. Das Ziel nimmt diesen Schaden als die Art wahr, die zur Illusion passt."
+  },
+  "pyrotechnics": {
+   "name": "Pyrotechnik",
+   "desc": "Du verbrauchst eine nichtmagische Flamme in Reichweite und wählst einen Effekt. Entweder explodiert ein Feuerwerk in einem Radius von 3 Metern, und Kreaturen, deren Konstitutionsrettungswurf scheitert, sind bis zum Ende deines nächsten Zugs blind, oder dichter Rauch erfüllt einen Radius von 6 Metern und verschleiert ihn eine Minute lang komplett."
+  },
+  "scorcher": {
+   "name": "Versenger",
+   "desc": "Tosende Flammen schießen in einer 9 Meter langen und 1,5 Meter breiten Linie aus dir hervor. Jede Kreatur darin führt einen Geschicklichkeitsrettungswurf aus. Scheitert der Wurf, erleidet sie 3W8 Feuerschaden, anderenfalls die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W8."
+  },
+  "shadow-blade": {
+   "name": "Schattenklinge",
+   "desc": "Du webst Schatten zu einer Klinge in deiner Hand. Sie gilt als einfache Nahkampfwaffe mit den Eigenschaften Finesse, Leicht und Wurfwaffe (Reichweite 6/18 m), verursacht bei einem Treffer 2W8 psychischen Schaden und verschafft dir bei Angriffen gegen ein Ziel in dämmrigem Licht oder Dunkelheit einen Vorteil. Lässt du sie fallen oder wirfst sie, löst sie sich am Ende des Zugs auf, und du kannst sie als Bonusaktion neu formen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für je zwei Grade über dem 2. um 1W8."
+  },
+  "skywrite": {
+   "name": "Himmelsschrift",
+   "desc": "Wolken formen sich an einem Himmelsabschnitt, den du sehen kannst, zu einer Schrift aus bis zu zehn Wörtern. Jeder darunter kann die Botschaft lesen. Sie bleibt bestehen, bis der Zauber endet."
+  },
+  "snowball-swarm": {
+   "name": "Schneeballschwarm",
+   "desc": "Magische Schneebälle bersten in einer Sphäre mit einem Radius von 1,5 Metern um einen Punkt deiner Wahl in Reichweite. Jede Kreatur darin führt einen Geschicklichkeitsrettungswurf aus. Scheitert der Wurf, erleidet sie 3W6 Kälteschaden, anderenfalls die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W6."
+  },
+  "summon-beast": {
+   "name": "Tiergeist herbeirufen",
+   "desc": "Du rufst einen tierischen Geist an eine freie Stelle in Reichweite, die du sehen kannst. Er nimmt nach deiner Wahl eine Gestalt der Luft, des Landes oder des Wassers an, handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 2. zusätzliche Trefferpunkte und einen zusätzlichen Angriffswürfel."
+  },
+  "vortex-warp": {
+   "name": "Wirbelsprung",
+   "desc": "Wähle eine Kreatur, die du sehen kannst, und eine freie Stelle in Reichweite, die du sehen kannst. Die Kreatur wird dorthin versetzt. Will sie das nicht, kann sie es mit einem erfolgreichen Konstitutionsrettungswurf verhindern.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, erhöht sich die Reichweite für jeden Grad über dem 2. um 9 Meter."
+  },
+  "warding-wind": {
+   "name": "Schützender Wind",
+   "desc": "Ein starker Wind heult in einem Radius von 3 Metern um dich herum und bewegt sich mit dir. Kreaturen darin sind taub, Gas und Nebel werden verweht, ungeschützte Flammen erlöschen, der Bereich ist für andere schwieriges Gelände, und Fernkampfwaffenangriffe in den Bereich hinein oder aus ihm heraus sind im Nachteil."
+  },
+  "wither-and-bloom": {
+   "name": "Welken und Blühen",
+   "desc": "Du rufst an einem Punkt in Reichweite Tod und Leben zugleich an. Jede Kreatur deiner Wahl in einem Radius von 3 Metern muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 2W6 nekrotischen Schaden, anderenfalls die Hälfte. Eine Kreatur deiner Wahl in dem Bereich kann danach einen Trefferwürfel verwenden und erhält so viele Trefferpunkte plus deinen Modifikator für das Attribut zum Zauberwirken zurück.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 3. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 2. um 1W6, und eine zusätzliche Kreatur kann einen Trefferwürfel verwenden."
+  },
+  "wristpocket": {
+   "name": "Handgelenktasche",
+   "desc": "Eine Drehung deines Handgelenks befördert einen Gegenstand, den du hältst, in eine Taschendimension. Mit einer Bonusaktion rufst du ihn von überall auf der Existenzebene in deine Hand zurück. Endet der Zauber, fällt er dir vor die Füße."
+  },
+  "aura-of-vitality": {
+   "name": "Aura der Vitalität",
+   "desc": "Heilende Energie umgibt dich in einem Radius von 9 Metern und bewegt sich mit dir, bis der Zauber endet. In jedem Zug kannst du mit einer Bonusaktion bei einer Kreatur in der Aura, auch bei dir selbst, 2W6 Trefferpunkte wiederherstellen."
+  },
+  "binding-ice": {
+   "name": "Fesselndes Eis",
+   "desc": "Ein Kältestoß erfüllt einen Kegel von 9 Metern. Jede Kreatur dort muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W8 Kälteschaden und ist von Eis festgesetzt, bis sie selbst oder eine andere Kreatur sie mit einer Aktion befreit.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W8."
+  },
+  "blazing-stride": {
+   "name": "Lodernder Schritt",
+   "desc": "Dein Körper brennt vor feuriger Energie. Deine Bewegungsrate erhöht sich um 6 Meter, deine Bewegung provoziert keine Gelegenheitsangriffe, und jede Kreatur, an der du dich im Abstand von bis zu 1,5 Metern vorbeibewegst, erleidet 1W6 Feuerschaden, höchstens einmal pro Zug.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigen für jeden Grad über dem 3. der Bewegungsbonus um 1,5 Meter und der Schaden um 1W6."
+  },
+  "blinding-smite": {
+   "name": "Blendendes Niederstrecken",
+   "desc": "Wenn du das nächste Mal mit einem Nahkampfwaffenangriff triffst, während dieser Zauber aktiv ist, verursacht der Angriff zusätzlich 3W8 gleißenden Schaden, und das Ziel muss einen Konstitutionsrettungswurf bestehen, oder es ist blind, bis der Zauber endet. Eine blinde Kreatur kann den Rettungswurf am Ende jedes ihrer Züge wiederholen."
+  },
+  "catnap": {
+   "name": "Nickerchen",
+   "desc": "Du berührst den Geist von bis zu drei bereitwilligen Kreaturen in Reichweite, und sie sind für die Wirkungsdauer bewusstlos. Wenn der Zauber endet, erwachen sie und erhalten die Vorteile einer kurzen Rast. Erleiden sie Schaden, erwachen sie ebenfalls. Eine Kreatur kann erst nach einer langen Rast erneut davon profitieren."
+  },
+  "conjure-barrage": {
+   "name": "Sperrfeuer beschwören",
+   "desc": "Du wirfst eine Waffe oder schießt ein Geschoss in die Luft, und es wird zu einem Kegel gleicher Waffen, die beim Aufprall verschwinden. Jede Kreatur in einem Kegel von 18 Metern muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 3W8 Schaden der Schadensart der Waffe, anderenfalls die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W8."
+  },
+  "crusader-s-mantle": {
+   "name": "Mantel des Kreuzritters",
+   "desc": "Eine Aura heiliger Macht mit einem Radius von 9 Metern geht von dir aus und bewegt sich mit dir. Bis der Zauber endet, verursachen Waffentreffer von dir und jeder freundlich gesinnten Kreatur in der Aura zusätzlich 1W4 gleißenden Schaden."
+  },
+  "elemental-weapon": {
+   "name": "Elementare Waffe",
+   "desc": "Wähle Blitz, Feuer, Kälte, Säure oder Schall. Eine nichtmagische Waffe, die du berührst, gilt für die Wirkungsdauer als magisch, erhält +1 auf Angriffswürfe und verursacht zusätzlich 1W4 Schaden der gewählten Art.",
+   "higher_level": "Wirkst du diesen Zauber mit einem Zauberplatz des 5. oder 6. Grades, beträgt der Bonus +2 und der zusätzliche Schaden 2W4. Mit einem Zauberplatz des 7. Grades oder höher sind es +3 und 3W4."
+  },
+  "enemies-abound": {
+   "name": "Feinde überall",
+   "desc": "Du greifst nach dem Geist einer Kreatur und schürst ihren Verfolgungswahn. Scheitert ihr Intelligenzrettungswurf, kann sie Freund nicht mehr von Feind unterscheiden und behandelt jede Kreatur, die sie sehen kann, als Feind, bis der Zauber endet. Sie wiederholt den Rettungswurf jedes Mal, wenn sie Schaden erleidet."
+  },
+  "erupting-earth": {
+   "name": "Berstende Erde",
+   "desc": "Aufgewühlte Erde und Steine schießen in einem Würfel mit 6 Metern Kantenlänge in Reichweite empor. Jede Kreatur dort führt einen Geschicklichkeitsrettungswurf aus. Scheitert der Wurf, erleidet sie 3W12 Wuchtschaden, anderenfalls die Hälfte. Der aufgewühlte Boden bleibt als schwieriges Gelände zurück.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W12."
+  },
+  "feign-death": {
+   "name": "Tod vortäuschen",
+   "desc": "Eine bereitwillige Kreatur, die du berührst, fällt in eine Starre, die vom Tod nicht zu unterscheiden ist. Sie ist blind und kampfunfähig, ihre Bewegungsrate sinkt auf 0 und sie ist gegen alle Schadensarten außer psychischen Schaden resistent. Sie nimmt ihre Umgebung nicht wahr und kann nicht weiter vergiftet werden oder erkranken, solange der Zauber wirkt."
+  },
+  "flame-arrows": {
+   "name": "Flammenpfeile",
+   "desc": "Du lädst einen Köcher, den du berührst, mit Feuer auf. Jedes der nächsten zwölf Geschosse, die daraus gezogen werden, verursacht bei einem Treffer zusätzlich 1W6 Feuerschaden. Der Zauber endet, sobald das zwölfte Geschoss den Köcher verlässt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, lädst du für jeden Grad über dem 3. zwei zusätzliche Geschosse auf."
+  },
+  "hunger-of-hadar": {
+   "name": "Hunger des Hadar",
+   "desc": "Du öffnest in Reichweite eine Sphäre aus kalter Leere mit einem Radius von 6 Metern. Sie ist von magischer Dunkelheit erfüllt, die kein Licht vertreiben kann. Eine Kreatur, die ihren Zug in der Sphäre beginnt, erleidet 2W6 Kälteschaden. Eine Kreatur, die ihren Zug dort beendet, muss einen Geschicklichkeitsrettungswurf bestehen, oder sie erleidet durch unsichtbare Mäuler 2W6 Säureschaden."
+  },
+  "intellect-fortress": {
+   "name": "Festung des Intellekts",
+   "desc": "Schütze dich selbst oder eine bereitwillige Kreatur in Reichweite. Bis der Zauber endet, ist psychischer Schaden gegen den geschützten Geist halbiert, und die Kreatur ist bei Intelligenz-, Weisheits- und Charismarettungswürfen im Vorteil.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, kannst du für jeden Grad über dem 3. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "life-transference": {
+   "name": "Lebensübertragung",
+   "desc": "Du reißt an deiner eigenen Lebenskraft, um die eines anderen zu heilen. Du erleidest 4W8 nekrotischen Schaden, der durch nichts verringert werden kann. Eine Kreatur, die du in Reichweite sehen kannst, erhält doppelt so viele Trefferpunkte zurück.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W8."
+  },
+  "lightning-arrow": {
+   "name": "Blitzpfeil",
+   "desc": "Wenn du das nächste Mal einen Fernkampfwaffenangriff ausführst, während dieser Zauber aktiv ist, wird das Geschoss zu einem Blitz. Bei einem Treffer erleidet das Ziel 4W8 Blitzschaden statt des normalen Waffenschadens, bei einem Fehlschlag die Hälfte davon. In beiden Fällen erleidet jede Kreatur im Abstand von bis zu 3 Metern vom Ziel 2W8 Blitzschaden oder die Hälfte, wenn ihr ein Geschicklichkeitsrettungswurf gelingt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W8."
+  },
+  "minute-meteors": {
+   "name": "Winzige Meteore",
+   "desc": "Sechs brennende Funken umkreisen dich. Mit einer Bonusaktion kannst du einen oder zwei davon auf Punkte im Abstand von bis zu 36 Metern schleudern. Jeder explodiert in einem Radius von 1,5 Metern und verursacht 2W6 Feuerschaden oder die Hälfte bei einem erfolgreichen Geschicklichkeitsrettungswurf.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, erschaffst du für jeden Grad über dem 3. zwei zusätzliche Meteore."
+  },
+  "pulse-wave": {
+   "name": "Pulswelle",
+   "desc": "Du erzeugst starken Druck in einem Kegel von 9 Metern und entscheidest, ob er zieht oder stößt. Jede Kreatur dort führt einen Konstitutionsrettungswurf aus. Scheitert der Wurf, erleidet sie 6W6 Energieschaden und wird 4,5 Meter weit bewegt. Bei einem Erfolg erleidet sie die Hälfte und wird nicht bewegt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigen für jeden Grad über dem 3. der Schaden um 1W6 und die Entfernung um 1,5 Meter."
+  },
+  "speedy-courier": {
+   "name": "Schneller Kurier",
+   "desc": "Du beschwörst eine winzige Kurierkreatur und übergibst ihr einen Gegenstand mit bis zu 5 Kilogramm Gewicht und eine Botschaft. Sie verschwindet und überbringt beides einer Kreatur auf derselben Existenzebene, die du nennst, sofern du ihr schon einmal begegnet bist."
+  },
+  "spirit-shroud": {
+   "name": "Geisterschleier",
+   "desc": "Geister sammeln sich in einem Radius von 3 Metern um dich. Bis der Zauber endet, ist die Bewegungsrate jedes Feindes, der seinen Zug in diesem Bereich beginnt, um 3 Meter verringert, und er kann keine Trefferpunkte zurückerhalten. Einmal pro Zug, wenn du eine Kreatur im Abstand von bis zu 3 Metern mit einem Angriff triffst, erleidet sie zusätzlich 1W8 gleißenden, nekrotischen oder Kälteschaden (nach deiner Wahl).",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der zusätzliche Schaden für je zwei Grade über dem 3. um 1W8."
+  },
+  "summon-fey": {
+   "name": "Feengeist herbeirufen",
+   "desc": "Du rufst einen Feengeist an eine freie Stelle in Reichweite, die du sehen kannst. Er ist nach deiner Wahl wütend, fröhlich oder verschlagen gestimmt, handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 3. zusätzliche Trefferpunkte und einen zusätzlichen Schadenswürfel."
+  },
+  "summon-lesser-demons": {
+   "name": "Niedere Dämonen herbeirufen",
+   "desc": "Du beschwörst zufällig bestimmte Dämonen: entweder zwei mit Herausforderungsgrad 1 oder niedriger, vier mit Herausforderungsgrad 1/2 oder niedriger oder acht mit Herausforderungsgrad 1/4 oder niedriger. Sie stehen nicht unter deiner Kontrolle und greifen die nächste Kreatur an, die kein Dämon ist."
+  },
+  "summon-shadowspawn": {
+   "name": "Schattenbrut herbeirufen",
+   "desc": "Du rufst einen Schattengeist an eine freie Stelle in Reichweite, die du sehen kannst. Er verkörpert nach deiner Wahl Zorn, Verzweiflung oder Furcht, handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 3. zusätzliche Trefferpunkte und einen zusätzlichen Schadenswürfel."
+  },
+  "summon-undead": {
+   "name": "Untoten Geist herbeirufen",
+   "desc": "Du rufst einen untoten Geist an eine freie Stelle, die du sehen kannst. Du wählst eine geisterhafte, faulige oder skelettartige Gestalt. Er handelt in deinem Zug und verwendet deine Werte zum Zauberwirken.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 3. zusätzliche Trefferpunkte und einen stärkeren Angriff."
+  },
+  "thunder-step": {
+   "name": "Donnerschritt",
+   "desc": "Du teleportierst dich an eine freie Stelle in Reichweite, die du sehen kannst, und an deinem Ausgangspunkt und deinem Ziel kracht der Donner. Jede Kreatur im Abstand von bis zu 3 Metern von der Stelle, die du verlassen hast, erleidet 3W10 Schallschaden oder die Hälfte bei einem erfolgreichen Konstitutionsrettungswurf. Du kannst eine bereitwillige Kreatur mitnehmen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 3. um 1W10."
+  },
+  "tidal-wave": {
+   "name": "Flutwelle",
+   "desc": "Du beschwörst eine Wasserwelle, die 9 Meter lang, 3 Meter breit und 3 Meter hoch ist. Jede Kreatur in ihrem Bereich muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 4W8 Wuchtschaden und wird umgestoßen. Bei einem Erfolg erleidet sie die Hälfte. Danach verteilt sich das Wasser und löscht offene Flammen."
+  },
+  "tiny-servant": {
+   "name": "Winziger Diener",
+   "desc": "Du berührst einen winzigen nichtmagischen Gegenstand und belebst ihn als Diener mit eigenen Sinnen und eigener Bewegungsrate. Er gehorcht deinen gesprochenen Befehlen, kann aber nicht angreifen, und fällt leblos zu Boden, wenn der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 4. Grades oder höher nutzt, belebst du für jeden Grad über dem 3. einen zusätzlichen Gegenstand."
+  },
+  "wall-of-sand": {
+   "name": "Sandwand",
+   "desc": "Eine Wand aus wirbelndem Sand, die bis zu 9 Meter lang, 3 Meter hoch und 3 Meter dick ist, erhebt sich aus dem Boden. Sie versperrt die Sicht vollständig, und eine Kreatur bewegt sich in ihr nur mit halber Bewegungsrate."
+  },
+  "wall-of-water": {
+   "name": "Wasserwand",
+   "desc": "Du beschwörst eine Wasserwand, die bis zu 9 Meter lang, 3 Meter hoch und 30 Zentimeter dick ist, oder einen Ring mit 6 Metern Durchmesser. Fernkampfwaffenangriffe durch die Wand sind im Nachteil, Feuerschaden durch sie hindurch ist halbiert, und Kälteschaden lässt sie zu schwierigem Gelände gefrieren."
+  },
+  "aura-of-life": {
+   "name": "Aura des Lebens",
+   "desc": "Schützende Lebenskraft umgibt dich in einem Radius von 9 Metern und bewegt sich mit dir, bis der Zauber endet. Jede dir nicht feindlich gesinnte Kreatur in der Aura, auch du selbst, ist gegen nekrotischen Schaden resistent, und ihr Trefferpunktemaximum kann nicht verringert werden. Beginnt eine solche lebende Kreatur ihren Zug mit 0 Trefferpunkten in der Aura, erhält sie 1 Trefferpunkt zurück."
+  },
+  "aura-of-purity": {
+   "name": "Aura der Reinheit",
+   "desc": "Eine reinigende Aura mit einem Radius von 9 Metern geht von dir aus und bewegt sich mit dir. Freundlich gesinnte Kreaturen darin, auch du selbst, können nicht erkranken, sind gegen Giftschaden resistent und sind bei Rettungswürfen gegen Effekte im Vorteil, die sie betäuben, bezaubern, blind oder taub machen, lähmen, vergiften oder verängstigen würden, sowie bei Rettungswürfen gegen andere Zustände."
+  },
+  "conjured-tower": {
+   "name": "Beschworener Turm",
+   "desc": "Ein Turm in Größe und Stil deiner Wahl erhebt sich aus dem Boden. Er hat bis zu vier Stockwerke, ist möbliert und mit Nahrung und Licht versorgt. Nur wen du nennst, kann ihn betreten."
+  },
+  "elemental-bane": {
+   "name": "Elementarfluch",
+   "desc": "Du wählst Blitz, Feuer, Kälte, Säure oder Schall und verfluchst eine Kreatur in Reichweite. Scheitert ihr Konstitutionsrettungswurf, verliert sie ihre Resistenz gegen diese Schadensart, und wenn sie zum ersten Mal in einem Zug diesen Schaden erleidet, erleidet sie zusätzlich 2W6.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, kannst du für jeden Grad über dem 4. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "find-greater-steed": {
+   "name": "Mächtiges Reittier finden",
+   "desc": "Du beschwörst einen treuen, intelligenten Geist, der die Gestalt eines Greifen, Pegasus, Perytons, Schreckenswolfs, Rhinozerosses oder Säbelzahntigers annimmt. Er dient dir als Reittier und ist telepathisch mit dir verbunden. Sinken seine Trefferpunkte auf 0, verschwindet er in eine Nische seiner eigenen Existenzebene, und du kannst ihn später erneut beschwören."
+  },
+  "grasping-vine": {
+   "name": "Greifende Ranke",
+   "desc": "Du beschwörst eine Ranke, die an einem Punkt in Reichweite aus dem Boden sprießt. In jedem deiner Züge kannst du sie als Bonusaktion nach einer Kreatur im Abstand von bis zu 9 Metern von ihr schlagen lassen. Diese muss einen Geschicklichkeitsrettungswurf bestehen, oder sie wird bis zu 6 Meter weit in gerader Linie auf die Ranke zugezogen."
+  },
+  "gravity-sinkhole": {
+   "name": "Schwerkraftsenke",
+   "desc": "Eine Sphäre aus zermalmender Kraft mit einem Radius von 6 Metern implodiert an einem Punkt deiner Wahl. Jede Kreatur dort muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 5W10 Energieschaden und wird in die Mitte gezogen. Bei einem Erfolg erleidet sie die Hälfte und wird nicht bewegt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 4. um 1W10."
+  },
+  "guardian-of-nature": {
+   "name": "Wächter der Natur",
+   "desc": "Du nimmst eine von zwei Gestalten an. Als Urtier erhältst du einen Bewegungsbonus von 3 Metern, Dunkelsicht bis zu 36 Metern, natürliche Klauen, die bei einem Treffer zusätzlich 1W6 Energieschaden verursachen, und einen Vorteil bei Stärkewürfen und Stärkerettungswürfen. Als großer Baum erhältst du 10 temporäre Trefferpunkte, einen Vorteil bei Konstitutionsrettungswürfen und bei Angriffen, die auf Geschicklichkeit oder Weisheit basieren, und der Boden im Abstand von bis zu 4,5 Metern ist für Feinde schwieriges Gelände."
+  },
+  "psychic-lance": {
+   "name": "Psychische Lanze",
+   "desc": "Du entfesselst einen Speer aus psychischer Energie gegen eine Kreatur, die du sehen kannst, oder nennst einen Namen und triffst dessen Träger in Reichweite, auch ohne ihn zu sehen. Das Ziel führt einen Intelligenzrettungswurf aus. Scheitert der Wurf, erleidet es 7W6 psychischen Schaden und ist bis zum Ende deines nächsten Zugs kampfunfähig. Bei einem Erfolg erleidet es nur die Hälfte.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 4. um 1W6."
+  },
+  "shadow-of-moil": {
+   "name": "Schatten des Moil",
+   "desc": "Flackernde Schatten umhüllen dich und verschlucken das Licht in der Nähe. Gleißender Schaden gegen dich ist halbiert, Angreifer sind bei Angriffswürfen gegen dich im Nachteil, und jede Kreatur, die dich mit einem Nahkampfangriff trifft, erleidet dafür 2W8 nekrotischen Schaden."
+  },
+  "sickening-radiance": {
+   "name": "Kränkelndes Leuchten",
+   "desc": "Trübes grünes Licht erfüllt eine Sphäre mit einem Radius von 9 Metern um einen Punkt deiner Wahl in Reichweite. Eine Kreatur, die die Sphäre betritt oder ihren Zug dort beginnt, muss einen Konstitutionsrettungswurf bestehen, oder sie erleidet 4W10 gleißenden Schaden sowie eine Stufe Erschöpfung und spendet für die Wirkungsdauer dämmriges Licht, sodass sie sich nicht verstecken kann."
+  },
+  "staggering-smite": {
+   "name": "Betäubendes Niederstrecken",
+   "desc": "Wenn du das nächste Mal mit einem Nahkampfwaffenangriff triffst, während dieser Zauber aktiv ist, verursacht der Angriff zusätzlich 4W6 psychischen Schaden. Das Ziel muss dann einen Weisheitsrettungswurf bestehen, oder es ist bis zum Ende seines nächsten Zugs bei Angriffs- und Attributswürfen im Nachteil und kann keine Reaktionen ausführen."
+  },
+  "storm-sphere": {
+   "name": "Sturmsphäre",
+   "desc": "Eine knisternde Sturmsphäre mit einem Radius von 6 Metern erscheint an einem Punkt deiner Wahl. Sie ist schwieriges Gelände, und eine Kreatur, die ihren Zug dort beendet, erleidet bei einem gescheiterten Stärkerettungswurf 2W6 Wuchtschaden. Als Bonusaktion kannst du einen Blitz auf eine Kreatur im Abstand von bis zu 18 Metern von der Sphäre schleudern, der 4W6 Blitzschaden verursacht oder die Hälfte bei einem erfolgreichen Geschicklichkeitsrettungswurf.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, steigen der Wuchtschaden und der Blitzschaden für jeden Grad über dem 4. um jeweils 1W6."
+  },
+  "summon-aberration": {
+   "name": "Aberration herbeirufen",
+   "desc": "Du rufst einen Aberrationsgeist an eine freie Stelle in Reichweite, die du sehen kannst. Du wählst die Gestalt eines Betrachterartigen, eines Slaads oder einer Sternenbrut. Er handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 4. zusätzliche Trefferpunkte und einen zusätzlichen Schadenswürfel."
+  },
+  "summon-construct": {
+   "name": "Konstrukt herbeirufen",
+   "desc": "Du rufst einen Konstruktgeist an eine freie Stelle in Reichweite, die du sehen kannst. Du wählst einen Körper aus Lehm, Metall oder Stein. Er handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 4. zusätzliche Trefferpunkte und einen zusätzlichen Schadenswürfel."
+  },
+  "summon-elemental": {
+   "name": "Elementar herbeirufen",
+   "desc": "Du rufst einen Elementargeist an eine freie Stelle in Reichweite, die du sehen kannst. Du wählst Erde, Feuer, Luft oder Wasser. Er handelt in deinem Zug und gehorcht deinen mündlichen Befehlen. Sein Angriffsbonus und sein SG für Rettungswürfe entsprechen deinen eigenen Werten zum Zauberwirken, und er verschwindet, wenn seine Trefferpunkte auf 0 sinken oder der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 4. zusätzliche Trefferpunkte und einen zusätzlichen Schadenswürfel."
+  },
+  "summon-greater-demon": {
+   "name": "Mächtigen Dämon herbeirufen",
+   "desc": "Du beschwörst einen Dämon mit Herausforderungsgrad 5 oder niedriger. Er gehorcht deinen Befehlen, solange du dich konzentrierst, führt aber am Ende jedes deiner Züge einen Charismarettungswurf aus. Bei einem Erfolg bricht er aus und greift dich an, bevor er verschwindet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, steigt der Herausforderungsgrad für jeden Grad über dem 4. um 1."
+  },
+  "vitriolic-sphere": {
+   "name": "Ätzende Sphäre",
+   "desc": "Eine 30 Zentimeter große Kugel aus grüner Säure schießt zu einem Punkt deiner Wahl in Reichweite und zerplatzt in einer Sphäre mit einem Radius von 6 Metern. Jede Kreatur dort muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 10W4 Säureschaden und am Ende ihres nächsten Zugs weitere 5W4 Säureschaden. Bei einem Erfolg erleidet sie die Hälfte des ersten Schadens und keinen weiteren am Ende ihres nächsten Zugs.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 5. Grades oder höher nutzt, steigt der erste Schaden für jeden Grad über dem 4. um 2W4."
+  },
+  "watery-sphere": {
+   "name": "Wassersphäre",
+   "desc": "Eine Wassersphäre mit einem Radius von 1,5 Metern erscheint an einem Punkt deiner Wahl. Kreaturen in ihrem Bereich müssen einen Stärkerettungswurf bestehen, oder sie sind darin festgesetzt. Als Bonusaktion kannst du die Sphäre bis zu 9 Meter weit bewegen. Was sie festhält, nimmt sie mit."
+  },
+  "banishing-smite": {
+   "name": "Verbannendes Niederstrecken",
+   "desc": "Wenn du das nächste Mal mit einem Waffenangriff triffst, während dieser Zauber aktiv ist, verursacht der Angriff zusätzlich 5W10 Energieschaden. Hat das Ziel danach höchstens 50 Trefferpunkte, wird es verbannt: Stammt es von einer anderen Existenzebene, kehrt es dauerhaft dorthin zurück. Jede andere Kreatur wird in einer harmlosen Zwischenwelt festgehalten, bis der Zauber endet."
+  },
+  "circle-of-power": {
+   "name": "Kreis der Macht",
+   "desc": "Göttliche Energie geht in einer Aura mit einem Radius von 9 Metern von dir aus und bewegt sich mit dir. Freundlich gesinnte Kreaturen darin, auch du selbst, sind bei Rettungswürfen gegen Zauber und andere magische Effekte im Vorteil. Gelingt einer Kreatur ein Rettungswurf, durch den sie den halben Schaden erleiden würde, erleidet sie stattdessen keinen."
+  },
+  "conjure-volley": {
+   "name": "Salve beschwören",
+   "desc": "Du schießt ein Geschoss oder wirfst eine Waffe auf einen Punkt in Reichweite, und eine Salve gleicher Waffen regnet herab. Jede Kreatur in einem Zylinder mit einem Radius von 12 Metern und einer Höhe von 6 Metern muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 8W8 Schaden der Schadensart der Waffe, anderenfalls die Hälfte."
+  },
+  "control-winds": {
+   "name": "Winde kontrollieren",
+   "desc": "Du übernimmst die Kontrolle über die Luft in einem Würfel mit 30 Metern Kantenlänge in Reichweite und wählst Böen, Fallwind oder Aufwind. Böen sorgen für schwieriges Gelände und einen Nachteil bei Fernkampfangriffen gegen den Wind, ein Fallwind drückt fliegende Kreaturen zu Boden, und ein Aufwind verlangsamt Stürze und verlängert Sprünge."
+  },
+  "danse-macabre": {
+   "name": "Totentanz",
+   "desc": "Dunkle Fäden durchbohren bis zu fünf kleine oder mittelgroße Leichen in Reichweite und richten sie als Skelette oder Zombies unter deinem Befehl auf. Sie handeln in deinem Zug, addieren deinen Modifikator für das Attribut zum Zauberwirken zu Angriffs- und Schadenswürfen und brechen zusammen, wenn der Zauber endet.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, belebst du für jeden Grad über dem 5. eine zusätzliche Leiche."
+  },
+  "dawn": {
+   "name": "Morgendämmerung",
+   "desc": "Sonnenlicht erfüllt einen Zylinder mit einem Radius von 9 Metern und einer Höhe von 12 Metern um einen Punkt in Reichweite. Eine Kreatur, die den Zylinder betritt oder ihren Zug dort beginnt, muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 4W10 gleißenden Schaden, anderenfalls die Hälfte. In jedem deiner Züge kannst du den Zylinder als Bonusaktion 18 Meter weit bewegen."
+  },
+  "destructive-wave": {
+   "name": "Zerstörerische Welle",
+   "desc": "Du schlägst auf den Boden, und ein Stoß göttlicher Energie breitet sich aus. Jede Kreatur deiner Wahl im Abstand von bis zu 9 Metern muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 5W6 Schallschaden plus 5W6 gleißenden oder nekrotischen Schaden (nach deiner Wahl) und wird umgestoßen. Bei einem Erfolg erleidet sie die Hälfte und wird nicht umgestoßen."
+  },
+  "enervation": {
+   "name": "Entkräftung",
+   "desc": "Eine schattenhafte Ranke greift nach einer Kreatur in Reichweite. Sie muss einen Geschicklichkeitsrettungswurf ausführen. Bei einem Erfolg erleidet sie 4W8 nekrotischen Schaden und der Zauber endet. Scheitert der Wurf, saugt sich die Ranke fest und verursacht zu Beginn jedes ihrer Züge 4W8 nekrotischen Schaden. Du erhältst die Hälfte davon als Trefferpunkte zurück.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 5. um 1W8."
+  },
+  "far-step": {
+   "name": "Weiter Schritt",
+   "desc": "Wähle eine freie Stelle im Abstand von bis zu 18 Metern, die du sehen kannst. Du erscheinst dort. In jedem deiner späteren Züge kannst du den Sprung mit einer Bonusaktion wiederholen, bis der Zauber endet."
+  },
+  "holy-weapon": {
+   "name": "Heilige Waffe",
+   "desc": "Du erfüllst eine Waffe, die du berührst, mit heiliger Macht. Für die Wirkungsdauer spendet sie helles Licht und verursacht bei einem Treffer zusätzlich 2W8 gleißenden Schaden. Du kannst den Zauber als Bonusaktion vorzeitig beenden und die Waffe aufleuchten lassen: Jede Kreatur im Abstand von bis zu 9 Metern muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 4W8 gleißenden Schaden und ist eine Minute lang blind. Bei einem Erfolg erleidet sie die Hälfte und wird nicht blind."
+  },
+  "immolation": {
+   "name": "Feuertod",
+   "desc": "Flammen umhüllen eine Kreatur, die du in Reichweite sehen kannst. Sie muss einen Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 8W6 Feuerschaden, anderenfalls die Hälfte. Bei einem Misserfolg brennt sie für die Wirkungsdauer, spendet helles Licht und erleidet zu Beginn jedes ihrer Züge 4W6 Feuerschaden."
+  },
+  "infernal-calling": {
+   "name": "Höllischer Ruf",
+   "desc": "Du beschwörst aus den Neun Höllen einen Teufel mit Herausforderungsgrad 6 oder niedriger. Er steht nicht unter deiner Kontrolle, handelt eigenständig und lotet die Grenzen jedes Handels aus, den du mit ihm schließt, solange er bleibt.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, steigt der Herausforderungsgrad für jeden Grad über dem 5. um 1."
+  },
+  "maelstrom": {
+   "name": "Mahlstrom",
+   "desc": "Wirbelnde Wassermassen erscheinen in einem Radius von 9 Metern um einen Punkt, den du sehen kannst. Der Bereich ist schwieriges Gelände, und eine Kreatur, die ihn betritt oder ihren Zug dort beginnt, muss einen Stärkerettungswurf bestehen, oder sie erleidet 6W6 Wuchtschaden und wird 3 Meter weit in Richtung Mitte gezogen."
+  },
+  "negative-energy-flood": {
+   "name": "Flut negativer Energie",
+   "desc": "Du schickst Bänder aus negativer Energie zu einer Kreatur in Reichweite. Sofern sie nicht untot ist, führt sie einen Konstitutionsrettungswurf aus. Scheitert der Wurf, erleidet sie 5W12 nekrotischen Schaden, anderenfalls die Hälfte. Ein dadurch getöteter Humanoider erhebt sich als Zombie unter deinem Befehl. Ein untotes Ziel erhält stattdessen halb so viele temporäre Trefferpunkte."
+  },
+  "skill-empowerment": {
+   "name": "Fertigkeit verstärken",
+   "desc": "Du berührst eine bereitwillige Kreatur und nennst eine Fertigkeit, in der sie bereits geübt ist. Bis der Zauber endet, zählt ihr Übungsbonus bei Attributswürfen mit dieser Fertigkeit doppelt."
+  },
+  "steel-wind-strike": {
+   "name": "Stahlwindschlag",
+   "desc": "Du huschst zwischen bis zu fünf Kreaturen in Reichweite hin und her, die du sehen kannst, und schlägst auf jede ein. Führe gegen jedes Ziel einen Nahkampfzauberangriff aus. Bei einem Treffer erleidet es 6W10 Energieschaden. Danach teleportierst du dich an eine freie Stelle, die du sehen kannst, im Abstand von bis zu 1,5 Metern von einem der Ziele."
+  },
+  "summon-celestial": {
+   "name": "Himmlischen Geist herbeirufen",
+   "desc": "Du rufst einen himmlischen Geist an eine freie Stelle, die du sehen kannst. Du wählst die Gestalt eines Rächers, der auf Entfernung angreift, oder eines Verteidigers, der Verbündete schützt. Er handelt in deinem Zug, verwendet deine Werte zum Zauberwirken und kann durch Berührung heilen.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 5. zusätzliche Trefferpunkte und einen stärkeren Angriff."
+  },
+  "summon-draconic-spirit": {
+   "name": "Drachengeist herbeirufen",
+   "desc": "Du rufst einen Drachengeist an eine freie Stelle, die du sehen kannst. Du wählst chromatisch, metallisch oder Edelstein. Er handelt in deinem Zug, verwendet deine Werte zum Zauberwirken, fliegt, beißt und setzt eine Odemwaffe seiner Art ein.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 5. zusätzliche Trefferpunkte und eine stärkere Odemwaffe."
+  },
+  "swift-quiver": {
+   "name": "Schneller Köcher",
+   "desc": "Ein Köcher, den du berührst, füllt sich schneller, als du ihn leeren kannst. Bis der Zauber endet, kannst du in jedem Zug mit einer Bonusaktion zwei Angriffe mit einer Waffe ausführen, die Geschosse aus diesem Köcher verwendet."
+  },
+  "synaptic-static": {
+   "name": "Synaptisches Rauschen",
+   "desc": "Du wählst einen Punkt in Reichweite, und psychische Energie bricht in einem Radius von 6 Metern hervor. Jede denkfähige Kreatur in dem Bereich muss einen Intelligenzrettungswurf ausführen. Scheitert der Wurf, erleidet sie 8W6 psychischen Schaden, anderenfalls die Hälfte. Bei einem Misserfolg sind außerdem ihre Gedanken eine Minute lang verworren, und sie zieht 1W6 von ihren Angriffs- und Attributswürfen sowie von Konstitutionsrettungswürfen zur Konzentration ab."
+  },
+  "temporal-shunt": {
+   "name": "Zeitverschiebung",
+   "desc": "Du stößt die Kreatur einen Augenblick aus der Zeit. Scheitert ihr Weisheitsrettungswurf, ist ihr Angriff oder Zauber vergeudet, und sie verschwindet bis zum Ende deines nächsten Zugs. Dann kehrt sie an ihren Platz zurück und erinnert sich nicht an die Lücke.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, kannst du für jeden Grad über dem 5. eine zusätzliche Kreatur als Ziel wählen."
+  },
+  "transmute-rock": {
+   "name": "Gestein verwandeln",
+   "desc": "Du wählst in Reichweite einen Würfel aus Stein oder Schlamm mit 12 Metern Kantenlänge. Stein wird zu dickem Schlamm, der den Bereich zu schwierigem Gelände macht und Kreaturen festsetzt, deren Geschicklichkeitsrettungswurf scheitert. Schlamm wird zu Stein und schließt Kreaturen ein, deren Rettungswurf scheitert, bis sie befreit werden."
+  },
+  "wall-of-light": {
+   "name": "Lichtwand",
+   "desc": "Eine Wand aus gleißendem Licht, 18 Meter lang, 3 Meter hoch und 1,5 Meter dick, erscheint. Eine Kreatur in ihrem Bereich erleidet beim Erscheinen 4W8 gleißenden Schaden und ist eine Minute lang blind. Bei einem erfolgreichen Konstitutionsrettungswurf erleidet sie die Hälfte und wird nicht blind. Als Aktion kannst du die Wand zu einem 18 Meter langen Strahl zusammenfallen lassen, der denselben Schaden verursacht.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 6. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 5. um 1W8."
+  },
+  "wrath-of-nature": {
+   "name": "Zorn der Natur",
+   "desc": "Du weckst die Natur in einem Würfel mit 18 Metern Kantenlänge. Bäume peitschen nach Kreaturen deiner Wahl und verursachen 4W6 Hiebschaden, Gras und Unterholz setzen sie fest, Wurzeln bringen sie zu Fall und lose Steine fliegen auf sie zu und verursachen 3W6 Wuchtschaden. Für jede dieser Wirkungen gibt es einen eigenen Rettungswurf."
+  },
+  "arcane-gate": {
+   "name": "Arkanes Portal",
+   "desc": "Du erschaffst zwei verbundene magische Ringe mit 3 Metern Durchmesser, einen auf einer Oberfläche in Reichweite, die du sehen kannst, und einen auf einer Oberfläche im Abstand von bis zu 3 Metern von dir, die du sehen kannst. Jede Kreatur und jeder Gegenstand, die in das eine Portal eintreten, kommen aus dem anderen heraus. In einem späteren Zug kannst du als Bonusaktion eines der Portale in eine neue Richtung drehen."
+  },
+  "arcane-transformation": {
+   "name": "Arkane Verwandlung",
+   "desc": "Du lenkst Magie in Kampfkunst um. Du erhältst 50 temporäre Trefferpunkte, einen Vorteil bei Angriffswürfen mit einfachen Waffen und Kriegswaffen, einen zusätzlichen Angriff bei der Angriffsaktion, Übung mit Kriegswaffen und bei Konstitutionsrettungswürfen und verursachst bei Waffentreffern zusätzlich 2W12 Energieschaden. Solange du verwandelt bist, kannst du keine Zauber wirken, und wenn der Zauber endet, erleidest du eine Stufe Erschöpfung."
+  },
+  "bones-of-the-earth": {
+   "name": "Knochen der Erde",
+   "desc": "Du lässt an Punkten, die du sehen kannst, bis zu sechs Steinsäulen aus dem Boden brechen, jede mit 1,5 Metern Durchmesser und bis zu 9 Meter hoch. Eine Kreatur im Bereich einer Säule wird beiseitegeschoben. Ist das nicht möglich, erleidet sie 6W6 Wuchtschaden, wenn sie gegen eine Decke gedrückt wird, oder die Hälfte bei einem erfolgreichen Geschicklichkeitsrettungswurf."
+  },
+  "create-homunculus": {
+   "name": "Homunkulus erschaffen",
+   "desc": "Du schneidest dich mit einem juwelenbesetzten Dolch, erleidest 2W4 Stichschaden, der bis zum Ende des Zaubers nicht geheilt werden kann, und formst einen Homunkulus als Diener. Er gehorcht deinen Befehlen, handelt in deinem Zug und kann mit einem Biss dem Ziel Kraft entziehen und dir temporäre Trefferpunkte verleihen."
+  },
+  "druid-grove": {
+   "name": "Druidenhain",
+   "desc": "Du schützt einen Bereich mit bis zu 27 Metern Seitenlänge. Du bestimmst, welche Kreaturen ihn frei passieren können. Alle anderen erwarten verstrickende Pflanzen, ein Alarm, den nur du hörst, die Illusion eines dichten Waldes und druidische Wächter, die nach Eindringlingen schlagen."
+  },
+  "gravity-fissure": {
+   "name": "Schwerkraftspalte",
+   "desc": "Ein Riss aus Schwerkraftenergie öffnet sich in einer 30 Meter langen und 1,5 Meter breiten Linie. Jede Kreatur darin führt einen Konstitutionsrettungswurf aus. Scheitert der Wurf, erleidet sie 8W8 Energieschaden, anderenfalls die Hälfte. Kreaturen im Abstand von bis zu 3 Metern von der Linie werden bei einem Misserfolg zu ihr hingezogen und erleiden denselben Schaden.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 7. Grades oder höher nutzt, steigt der Schaden für jeden Grad über dem 6. um 1W8."
+  },
+  "investiture-of-flame": {
+   "name": "Gewand der Flammen",
+   "desc": "Für die Wirkungsdauer umhüllen Flammen deinen Körper. Du bist gegen Feuerschaden immun und gegen Kälteschaden resistent und spendest helles Licht. Jede Kreatur, die ihren Zug im Abstand von bis zu 1,5 Metern von dir beendet, erleidet 1W10 Feuerschaden. Als Aktion kannst du eine 4,5 Meter lange Feuerlinie erzeugen, die 4W8 Feuerschaden verursacht oder die Hälfte bei einem erfolgreichen Geschicklichkeitsrettungswurf."
+  },
+  "investiture-of-ice": {
+   "name": "Gewand des Eises",
+   "desc": "Für die Wirkungsdauer bedeckt Frost deinen Körper. Du bist gegen Kälteschaden immun und gegen Feuerschaden resistent, und Eis breitet sich in einem Radius von 3 Metern um dich als schwieriges Gelände aus. Als Aktion kannst du einen Kegel aus eisigem Wind von 4,5 Metern ausatmen, der 4W6 Kälteschaden verursacht und die Bewegungsrate halbiert. Bei einem erfolgreichen Konstitutionsrettungswurf erleidet eine Kreatur die Hälfte und wird nicht verlangsamt."
+  },
+  "investiture-of-stone": {
+   "name": "Gewand des Steins",
+   "desc": "Für die Wirkungsdauer bedecken Gesteinsbrocken deinen Körper. Du bist gegen nichtmagischen Hieb-, Stich- und Wuchtschaden resistent und kannst dich durch feste Erde bewegen, als wäre sie schwieriges Gelände. Als Aktion kannst du den Boden in einem Radius von 4,5 Metern erbeben lassen. Kreaturen, deren Geschicklichkeitsrettungswurf scheitert, werden umgestoßen."
+  },
+  "investiture-of-wind": {
+   "name": "Gewand des Windes",
+   "desc": "Für die Wirkungsdauer umweht dich Wind. Fernkampfwaffenangriffe gegen dich sind im Nachteil, und du erhältst eine Flugbewegungsrate von 18 Metern. Als Aktion kannst du einen Würfel aus wirbelndem Wind mit 4,5 Metern Kantenlänge erzeugen. Er verursacht bei einem gescheiterten Konstitutionsrettungswurf 2W10 Wuchtschaden, anderenfalls die Hälfte."
+  },
+  "mental-prison": {
+   "name": "Geistiges Gefängnis",
+   "desc": "Du sperrst eine Kreatur in einen illusionären Käfig aus ihren schlimmsten Erinnerungen. Scheitert ihr Intelligenzrettungswurf, erleidet sie 5W10 psychischen Schaden und ist festgesetzt, da sie sich von einer Gefahr umgeben sieht, die nur sie wahrnimmt. Wenn der Zauber endet, erleidet sie 10W10 psychischen Schaden."
+  },
+  "otherworldly-guise": {
+   "name": "Jenseitige Gestalt",
+   "desc": "Du schöpfst aus den Niederen oder den Höheren Ebenen. Je nach Wahl bist du gegen Feuer- und Giftschaden oder gegen gleißenden und nekrotischen Schaden immun. In beiden Fällen kannst du nicht bezaubert oder verängstigt werden, erhältst eine Flugbewegungsrate von 12 Metern, addierst deinen Modifikator für das Attribut zum Zauberwirken zu deiner RK und kannst zweimal mit Waffen oder Zaubertricks angreifen."
+  },
+  "platinum-shield": {
+   "name": "Platinschild",
+   "desc": "Ein Feld aus platinfarbenem Licht schützt eine Kreatur, die du sehen kannst. Sie hat halbe Deckung, ist gegen Blitz-, Feuer-, Gift-, Kälte- und Säureschaden resistent und erleidet keinen Schaden, wenn ihr ein Geschicklichkeitsrettungswurf gelingt, durch den sie die Hälfte erleiden würde. Als Bonusaktion kannst du das Feld auf eine andere Kreatur im Abstand von bis zu 18 Metern übertragen."
+  },
+  "primordial-ward": {
+   "name": "Urtümlicher Schutz",
+   "desc": "Für die Wirkungsdauer ist Blitz-, Feuer-, Kälte-, Säure- und Schallschaden gegen dich halbiert. Erleidest du Schaden einer dieser Arten, kannst du mit einer Reaktion alle diese Resistenzen aufgeben und wirst dafür bis zum Ende deines nächsten Zugs gegen diese eine Art immun."
+  },
+  "scatter": {
+   "name": "Zerstreuen",
+   "desc": "Die Luft knistert vor Teleportationsmagie. Du wählst bis zu fünf Kreaturen in Reichweite, die du sehen kannst, und teleportierst jede bis zu 36 Meter weit an eine freie Stelle, die du sehen kannst. Eine nicht bereitwillige Kreatur kann sich mit einem erfolgreichen Weisheitsrettungswurf widersetzen."
+  },
+  "soul-cage": {
+   "name": "Seelenkäfig",
+   "desc": "Du fängst die entweichende Seele in deinem Käfig und verhinderst so ihre Wiederbelebung. Solange du sie festhältst, kannst du eine ihrer fünf Ladungen verbrauchen, um dich um 2W8 zu heilen, bei einem Wurf im Vorteil zu sein, der Seele eine Frage zu stellen, einen Blick durch ihre Augen zu erhaschen oder den Schaden eines Nekromantiezaubers um 2W8 zu erhöhen."
+  },
+  "summon-fiend": {
+   "name": "Unhold herbeirufen",
+   "desc": "Du rufst einen unholden Geist an eine freie Stelle, die du sehen kannst. Du wählst die Gestalt eines Dämons, Teufels oder Yugoloths. Er handelt in deinem Zug, verwendet deine Werte zum Zauberwirken und gehorcht deinen Befehlen, solange du dich konzentrierst.",
+   "higher_level": "Wirkst du diesen Zauber, indem du einen Zauberplatz des 7. Grades oder höher nutzt, erhält der Geist für jeden Grad über dem 6. zusätzliche Trefferpunkte und einen stärkeren Angriff."
+  },
+  "crown-of-stars": {
+   "name": "Sternenkrone",
+   "desc": "Sieben sternengleiche Funken umkreisen deinen Kopf und spenden helles Licht. Als Bonusaktion kannst du einen auf eine Kreatur im Abstand von bis zu 36 Metern schleudern. Führe dafür einen Fernkampfzauberangriff aus, der bei einem Treffer 4W12 gleißenden Schaden verursacht. Sind nur noch vier oder weniger Funken übrig, spendet der Zauber kein Licht mehr."
+  },
+  "draconic-transformation": {
+   "name": "Drachenverwandlung",
+   "desc": "Du nimmst Züge eines Drachen an: Du erhältst Blindsicht bis zu 9 Metern, eine Flugbewegungsrate von 18 Metern und kannst mit einer Aktion einen Kegel von 18 Metern ausatmen, der 6W8 Energieschaden verursacht oder die Hälfte bei einem erfolgreichen Geschicklichkeitsrettungswurf."
+  },
+  "dream-of-the-blue-veil": {
+   "name": "Traum des blauen Schleiers",
+   "desc": "Du und bis zu acht bereitwillige Kreaturen versinkt in einem gemeinsamen Traum und erwacht auf einer anderen Welt, die du abgebildet gesehen hast. Ihr erscheint an einer freien Stelle, die jene Welt bestimmt."
+  },
+  "temple-of-the-gods": {
+   "name": "Tempel der Götter",
+   "desc": "Du weihst einen Tempel mit bis zu 36 Metern Seitenlänge. Unholde und Untote können ihn nicht betreten, und seine Türen öffnen sich nur für jene, die du nennst. Du kannst Schutzmaßnahmen hinzufügen, etwa helles Licht, eine Glocke, die nur du hörst, und Heilung für alle, die darin rasten."
+  },
+  "tether-essence": {
+   "name": "Lebenskraft verketten",
+   "desc": "Du verbindest die Lebenskraft von zwei Kreaturen in Reichweite. Solange sie verbunden sind, überträgt sich Schaden oder Heilung der einen auch auf die andere. Der Zauber endet, wenn die Trefferpunkte einer von ihnen auf 0 sinken."
+  },
+  "whirlwind": {
+   "name": "Wirbelwind",
+   "desc": "Ein Wirbelsturm mit einem Radius von 3 Metern und einer Höhe von 9 Metern bricht an einem Punkt deiner Wahl los. Eine Kreatur, die ihn betritt oder ihren Zug dort beginnt, muss einen Geschicklichkeitsrettungswurf bestehen, oder sie erleidet 10W6 Wuchtschaden. Scheitert zudem ein Stärkerettungswurf, ist sie festgesetzt und wird in den Wirbelwind emporgehoben."
+  },
+  "dark-star": {
+   "name": "Dunkler Stern",
+   "desc": "Eine Sphäre aus erdrückender Dunkelheit mit einem Radius von 12 Metern erscheint. Sie blockiert alles Licht und sogar Dunkelsicht und verschluckt jedes Geräusch in ihr. Eine Kreatur, die ihren Zug dort beginnt, erleidet 8W10 Energieschaden oder die Hälfte bei einem erfolgreichen Konstitutionsrettungswurf. Eine Kreatur, deren Trefferpunkte dort auf 0 sinken, wird aufgelöst."
+  },
+  "horrid-wilting": {
+   "name": "Schreckliches Verwelken",
+   "desc": "Du entziehst jeder Kreatur in einem Würfel mit 9 Metern Kantenlänge in Reichweite die Feuchtigkeit. Jede muss einen Konstitutionsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 12W8 nekrotischen Schaden, anderenfalls die Hälfte. Konstrukte und Untote sind nicht betroffen, Pflanzen und Wasserelementare sind bei dem Rettungswurf im Nachteil."
+  },
+  "illusory-dragon": {
+   "name": "Illusionärer Drache",
+   "desc": "Ein schattenhafter riesiger Drache erhebt sich an einem Punkt deiner Wahl. Kreaturen, die ihn sehen, müssen einen Weisheitsrettungswurf bestehen, oder sie sind eine Minute lang verängstigt. Als Aktion kannst du ihn einen Kegel von 18 Metern ausatmen lassen, der 7W6 Schaden einer Art verursacht, die du beim Wirken gewählt hast, oder die Hälfte bei einem erfolgreichen Intelligenzrettungswurf."
+  },
+  "maddening-darkness": {
+   "name": "Irrsinnige Dunkelheit",
+   "desc": "Magische Dunkelheit erfüllt in Reichweite eine Sphäre mit einem Radius von 18 Metern und blockiert sogar Dunkelsicht und anderes Licht. Kreischende, heulende Stimmen erklingen darin, und jede Kreatur, die ihren Zug dort beginnt, erleidet 8W8 psychischen Schaden oder die Hälfte bei einem erfolgreichen Weisheitsrettungswurf."
+  },
+  "mighty-fortress": {
+   "name": "Mächtige Festung",
+   "desc": "Eine quadratische steinerne Burg mit 36 Metern Seitenlänge erhebt sich an einer Stelle deiner Wahl aus dem Boden, samt Innenhof und Einrichtung. Unsichtbare Diener führen darin den Haushalt. Sie bleibt sieben Tage lang stehen, sofern sie nicht gebannt wird."
+  },
+  "reality-break": {
+   "name": "Bruch der Wirklichkeit",
+   "desc": "Du zerschmetterst die Wahrnehmung einer Kreatur. Solange ihre Weisheitsrettungswürfe scheitern, kann sie keine Reaktionen ausführen und ist für die wahre Welt blind. In jedem deiner Züge würfelst du, um sie durch eine zufällige Existenzebene zu schleudern, was Blitz-, Energie-, Feuer-, Kälte-, psychischen oder Wuchtschaden von 6W12 oder mehr verursacht."
+  },
+  "telepathy": {
+   "name": "Telepathie",
+   "desc": "Zwischen dir und einer bereitwilligen Kreatur, die du gut kennst, öffnet sich ein geistiger Kanal, egal wo auf deiner aktuellen Existenzebene sie sich befindet. Worte, Bilder, Geräusche und andere Sinneseindrücke fließen frei in beide Richtungen, unabhängig von der Entfernung."
+  },
+  "tsunami": {
+   "name": "Tsunami",
+   "desc": "Eine Wasserwand, die bis zu 90 Meter lang, 90 Meter hoch und 15 Meter dick ist, erhebt sich an einem Punkt deiner Wahl in Reichweite und besteht für die Wirkungsdauer. Jede Kreatur, die sich beim Erscheinen in ihrem Bereich befindet, muss einen Stärkerettungswurf ausführen. Scheitert der Wurf, erleidet sie 6W10 Wuchtschaden, anderenfalls die Hälfte. Zu Beginn jedes deiner späteren Züge rollt die Wand mit allem, was sie erfasst hat, 15 Meter weit von dir weg. Jede höchstens riesige Kreatur, die sich darin befindet oder deren Bereich die Wand betritt, muss einen Stärkerettungswurf bestehen, oder sie erleidet 5W10 Wuchtschaden, höchstens einmal pro Runde. Am Ende jedes solchen Zugs verliert die Wand 15 Meter an Höhe und der spätere Schaden sinkt um 1W10. Der Zauber endet, wenn die Wand 0 Meter hoch ist. Eine erfasste Kreatur kann sich nur schwimmend bewegen, und nur nach einem erfolgreichen Stärkewurf (Athletik) gegen deinen Zauberrettungswurf-SG. Verlässt sie die Wand, fällt sie zu Boden."
+  },
+  "blade-of-disaster": {
+   "name": "Klinge des Unheils",
+   "desc": "Du reißt einen Spalt in Form eines Schwertes auf. Mit einer Bonusaktion bewegst du ihn bis zu 9 Meter weit und führst zwei Nahkampfzauberangriffe damit aus, die jeweils 4W12 Energieschaden verursachen. Bei einem Wurf von 18 oder höher erzielt er einen kritischen Treffer, und ein kritischer Treffer verdreifacht seine Schadenswürfel, statt sie zu verdoppeln."
+  },
+  "mass-polymorph": {
+   "name": "Massenverwandlung",
+   "desc": "Du verwandelst bis zu zehn Kreaturen in Reichweite, die du sehen kannst. Ein nicht bereitwilliges Ziel kann sich mit einem erfolgreichen Weisheitsrettungswurf widersetzen. Jede neue Gestalt muss ein Tier sein, dessen Herausforderungsgrad nicht höher ist als der des Ziels. Eine verwandelte Kreatur nimmt wieder ihre eigene Gestalt an, wenn ihre temporären Trefferpunkte aufgebraucht sind."
+  },
+  "power-word-heal": {
+   "name": "Wort der Macht: Heilung",
+   "desc": "Ein Wort der Heilung durchströmt die Kreatur, die du berührst, und stellt alle ihre Trefferpunkte wieder her. Ist sie betäubt, bezaubert, gelähmt oder verängstigt, endet dieser Zustand, und wenn sie liegt, kann sie mit ihrer Reaktion aufstehen. Untote und Konstrukte sind nicht betroffen."
+  },
+  "psychic-scream": {
+   "name": "Psychischer Schrei",
+   "desc": "Du entfesselst psychische Macht gegen bis zu zehn Kreaturen in Reichweite, die du sehen kannst. Jede muss einen Intelligenzrettungswurf ausführen. Scheitert der Wurf, erleidet sie 14W6 psychischen Schaden und ist betäubt. Bei einem Erfolg erleidet sie die Hälfte und wird nicht betäubt. Eine betäubte Kreatur wiederholt den Rettungswurf am Ende jedes ihrer Züge und erleidet bei jedem Misserfolg 3W6 psychischen Schaden. Der Kopf einer Kreatur, die durch diesen Zauber stirbt, explodiert."
+  },
+  "ravenous-void": {
+   "name": "Gefräßige Leere",
+   "desc": "Eine Sphäre aus verheerender Schwerkraft mit einem Radius von 6 Metern erscheint. Nichtmagische Gegenstände darin werden zerstört, und Kreaturen im Abstand von bis zu 30 Metern werden zu ihr hingezogen. Eine Kreatur in der Sphäre ist festgesetzt und erleidet zu Beginn jedes ihrer Züge 5W10 Energieschaden."
+  },
+  "time-ravage": {
+   "name": "Verheerung der Zeit",
+   "desc": "Du lässt eine Kreatur altern, die du in Reichweite sehen kannst. Scheitert ihr Konstitutionsrettungswurf, erleidet sie 10W12 nekrotischen Schaden und altert so stark, dass sie binnen Tagen an Altersschwäche stirbt. Ihre Geschicklichkeit lässt nach und ihre Gebrechlichkeit ist sichtbar. *Vollständige Genesung* oder *Wunsch* kann dies rückgängig machen."
+  }
+ },
+ "feats": {
+  "grappler": {
+   "name": "Ringer",
+   "desc": "Du hast die nötigen Fertigkeiten entwickelt, um dich im Nahkampf zu behaupten. Du erhältst folgende Vorteile:",
+   "prerequisite": "Mindestens Stärke 13",
+   "effects_desc": [
+    "Du bist bei Angriffswürfen gegen eine Kreatur, die du gepackt hast, im Vorteil.",
+    "Du kannst eine Aktion verwenden, um zu versuchen, eine von dir gepackte Kreatur niederzudrücken. Die Kreatur führt einen Stärke- oder Geschicklichkeitsrettungswurf gegen deinen Manöver-SG aus. Scheitert er, seid ihr beide festgesetzt, bis der Haltegriff endet."
+   ]
+  },
+  "athlete": {
+   "name": "Athlet",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20. Aus dem Liegen aufzustehen kostet dich nur 1,5 Meter Bewegung, Klettern kostet keine zusätzliche Bewegung, und für einen Sprung aus dem Lauf genügen 1,5 Meter Anlauf."
+  },
+  "actor": {
+   "name": "Schauspieler",
+   "desc": "Erhöhe dein Charisma um 1 bis zu einem Maximum von 20. Du bist bei Würfen auf Täuschen und Auftreten im Vorteil, wenn du dich als jemand anderes ausgibst, und kannst die Sprechweise oder Geräusche einer Kreatur nachahmen, die du mindestens eine Minute lang gehört hast."
+  },
+  "charger": {
+   "name": "Anstürmer",
+   "desc": "Nachdem du gespurtet bist, kannst du als Bonusaktion einen Nahkampfangriff ausführen oder eine Kreatur stoßen. Hast du dich vorher mindestens 3 Meter weit in gerader Linie bewegt, verursacht der Angriff 5 zusätzlichen Schaden, oder der Stoß befördert das Ziel 3 Meter weiter."
+  },
+  "crossbow-expert": {
+   "name": "Armbrustexperte",
+   "desc": "Du ignorierst die Eigenschaft Laden von Armbrüsten, mit denen du geübt bist. Befindest du dich im Abstand von bis zu 1,5 Metern von einer feindlich gesinnten Kreatur, bist du bei Fernkampfangriffen deswegen nicht im Nachteil. Führst du die Angriffsaktion mit einer einhändigen Waffe aus, kannst du als Bonusaktion mit einer Handarmbrust angreifen, die du hältst."
+  },
+  "defensive-duelist": {
+   "name": "Defensiver Duellant",
+   "desc": "Trifft dich eine Kreatur mit einem Nahkampfangriff, während du eine Waffe mit der Eigenschaft Finesse führst, mit der du geübt bist, kannst du mit deiner Reaktion deinen Übungsbonus auf deine RK gegen diesen Angriff addieren, sodass er möglicherweise fehlgeht.",
+   "prerequisite": "Mindestens Geschicklichkeit 13"
+  },
+  "dual-wielder": {
+   "name": "Meister zweier Waffen",
+   "desc": "Du erhältst +1 auf deine RK, solange du in jeder Hand eine eigene Nahkampfwaffe führst. Du kannst den Kampf mit zwei Waffen auch mit Waffen ohne die Eigenschaft Leicht einsetzen und zwei einhändige Waffen gleichzeitig ziehen oder verstauen."
+  },
+  "dungeon-delver": {
+   "name": "Gewölbeforscher",
+   "desc": "Du bist bei Würfen auf Wahrnehmung und Nachforschungen im Vorteil, um Geheimtüren zu entdecken, bei Rettungswürfen gegen Fallen im Vorteil und gegen Schaden durch Fallen resistent. Außerdem kannst du bei normalem Reisetempo nach Fallen suchen."
+  },
+  "durable": {
+   "name": "Ausdauernd",
+   "desc": "Erhöhe deine Konstitution um 1 bis zu einem Maximum von 20. Würfelst du einen Trefferwürfel, um Trefferpunkte zurückzuerhalten, erhältst du mindestens das Doppelte deines Konstitutionsmodifikators zurück."
+  },
+  "elven-accuracy": {
+   "name": "Elfische Zielgenauigkeit",
+   "desc": "Erhöhe deine Geschicklichkeit, deine Intelligenz, deine Weisheit oder dein Charisma um 1 bis zu einem Maximum von 20. Bist du bei einem Angriffswurf mit Geschicklichkeit, Intelligenz, Weisheit oder Charisma im Vorteil, kannst du einen der Würfel einmal neu würfeln. Der Server würfelt einen dritten W20 und behält das höchste Ergebnis.",
+   "prerequisite": "Elf oder Halbelf"
+  },
+  "elemental-adept": {
+   "name": "Kenner der Elemente",
+   "desc": "Wähle Blitz, Feuer, Kälte, Säure oder Schall. Deine Zauber dieser Schadensart ignorieren Resistenzen, und jede 1 auf ihren Schadenswürfeln zählt als 2. Du kannst dieses Talent mehrmals wählen, jedes Mal mit einer anderen Schadensart.",
+   "prerequisite": "Fähigkeit, mindestens einen Zauber zu wirken"
+  },
+  "great-weapon-master": {
+   "name": "Meister der großen Waffen",
+   "desc": "Erzielst du mit einer Nahkampfwaffe einen kritischen Treffer oder senkst du damit die Trefferpunkte einer Kreatur auf 0, kannst du als Bonusaktion einen Nahkampfwaffenangriff ausführen. Vor einem Angriff mit einer schweren Waffe, mit der du geübt bist, kannst du einen Malus von -5 auf den Angriffswurf in Kauf nehmen, um bei einem Treffer +10 Schaden zu verursachen."
+  },
+  "healer": {
+   "name": "Heiler",
+   "desc": "Stabilisierst du eine Kreatur mit einer Heilerausrüstung, erhält sie außerdem 1 Trefferpunkt zurück. Als Aktion kannst du eine Anwendung der Heilerausrüstung verbrauchen, damit eine Kreatur 1W6 + 4 Trefferpunkte plus die Anzahl ihrer Trefferwürfel zurückerhält, bei jeder Kreatur einmal pro Rast."
+  },
+  "heavily-armored": {
+   "name": "Schwer gerüstet",
+   "desc": "Erhöhe deine Stärke um 1 bis zu einem Maximum von 20, und du bist im Umgang mit schwerer Rüstung geübt.",
+   "prerequisite": "Übung im Umgang mit mittelschwerer Rüstung"
+  },
+  "heavy-armor-master": {
+   "name": "Meister der schweren Rüstung",
+   "desc": "Erhöhe deine Stärke um 1 bis zu einem Maximum von 20. Solange du schwere Rüstung trägst, wird Hieb-, Stich- und Wuchtschaden durch nichtmagische Angriffe um 3 verringert.",
+   "prerequisite": "Übung im Umgang mit schwerer Rüstung"
+  },
+  "inspiring-leader": {
+   "name": "Inspirierender Anführer",
+   "desc": "Du kannst 10 Minuten lang bis zu sechs freundlich gesinnten Kreaturen im Abstand von bis zu 9 Metern Mut zusprechen, die dich hören und verstehen können. Jede erhält temporäre Trefferpunkte in Höhe deiner Stufe plus deines Charismamodifikators und kann davon erst nach einer Rast erneut profitieren.",
+   "prerequisite": "Mindestens Charisma 13"
+  },
+  "keen-mind": {
+   "name": "Scharfer Verstand",
+   "desc": "Erhöhe deine Intelligenz um 1 bis zu einem Maximum von 20. Du weißt immer, wo Norden ist und wie viele Stunden bis zum nächsten Sonnenaufgang oder Sonnenuntergang verbleiben, und erinnerst dich genau an alles, was du im letzten Monat gesehen oder gehört hast."
+  },
+  "lightly-armored": {
+   "name": "Leicht gerüstet",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20, und du bist im Umgang mit leichter Rüstung geübt."
+  },
+  "linguist": {
+   "name": "Sprachkundiger",
+   "desc": "Erhöhe deine Intelligenz um 1 bis zu einem Maximum von 20. Du lernst drei Sprachen und kannst schriftliche Geheimcodes erstellen, die andere nur mit einem Intelligenzwurf gegen einen SG von 8 plus deinem Intelligenzmodifikator und deinem Übungsbonus lesen können."
+  },
+  "lucky": {
+   "name": "Glückspilz",
+   "desc": "Du hast drei Glückspunkte, die du bei einer langen Rast zurückerhältst. Gib einen aus, um bei einem eigenen Angriffs-, Attributs- oder Rettungswurf einen zusätzlichen W20 zu würfeln und auszusuchen, welcher Würfel zählt, oder um bei einem Angriff gegen dich einen zusätzlichen W20 zu würfeln und auszusuchen, welchen der Angreifer verwendet."
+  },
+  "magic-initiate": {
+   "name": "Eingeweihter der Magie",
+   "desc": "Wähle eine Klasse: Barde, Druide, Hexenmeister, Kleriker, Magier oder Zauberer. Du lernst zwei Zaubertricks deiner Wahl aus der Zauberliste dieser Klasse. Wähle außerdem einen Zauber des 1. Grades aus derselben Liste: Du lernst ihn und kannst ihn einmal auf seinem niedrigsten Grad wirken, ohne einen Zauberplatz zu verbrauchen, und nach einer langen Rast erneut. Dein Attribut zum Zauberwirken für diese Zauber richtet sich nach der Klasse: Charisma für Barde, Hexenmeister oder Zauberer, Weisheit für Druide oder Kleriker, Intelligenz für Magier."
+  },
+  "mage-slayer": {
+   "name": "Magiertöter",
+   "desc": "Wirkt eine Kreatur im Abstand von bis zu 1,5 Metern einen Zauber, kannst du sie mit deiner Reaktion angreifen. Fügst du einer Kreatur Schaden zu, die sich auf einen Zauber konzentriert, ist sie bei ihrem Konzentrationsrettungswurf im Nachteil. Bei Rettungswürfen gegen Zauber von Kreaturen im Abstand von bis zu 1,5 Metern bist du im Vorteil."
+  },
+  "martial-adept": {
+   "name": "Kampfkundiger",
+   "desc": "Du lernst zwei Manöver aus der Liste des Kampfmeisters und erhältst einen Überlegenheitswürfel (W6), der sich bei einer kurzen oder langen Rast erneuert."
+  },
+  "medium-armor-master": {
+   "name": "Meister der mittelschweren Rüstung",
+   "desc": "Durch mittelschwere Rüstung bist du bei Würfen auf Heimlichkeit nicht im Nachteil. Beträgt deine Geschicklichkeit mindestens 16, addierst du bei mittelschwerer Rüstung 3 statt 2 zu deiner RK.",
+   "prerequisite": "Übung im Umgang mit mittelschwerer Rüstung"
+  },
+  "mobile": {
+   "name": "Beweglich",
+   "desc": "Deine Bewegungsrate steigt um 3 Meter. Spurtest du, kostet dich schwieriges Gelände keine zusätzliche Bewegung. Führst du einen Nahkampfangriff gegen eine Kreatur aus, kann sie bis zum Ende des Zugs keine Gelegenheitsangriffe gegen dich ausführen."
+  },
+  "moderately-armored": {
+   "name": "Mittelschwer gerüstet",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20, und du bist im Umgang mit mittelschwerer Rüstung und Schilden geübt.",
+   "prerequisite": "Übung im Umgang mit leichter Rüstung"
+  },
+  "mounted-combatant": {
+   "name": "Berittener Kämpfer",
+   "desc": "Solange du reitest, bist du bei Nahkampfangriffen gegen Kreaturen ohne Reittier im Vorteil, die kleiner als dein Reittier sind. Du kannst einen Angriff, der deinem Reittier gilt, auf dich umlenken. Dein Reittier erleidet bei einem erfolgreichen Geschicklichkeitsrettungswurf keinen Schaden und bei einem gescheiterten nur die Hälfte."
+  },
+  "observant": {
+   "name": "Aufmerksam",
+   "desc": "Erhöhe deine Intelligenz oder Weisheit um 1 bis zu einem Maximum von 20. Du kannst von den Lippen lesen und erhältst einen Bonus von +5 auf deine passive Wahrnehmung und deine passiven Nachforschungen."
+  },
+  "polearm-master": {
+   "name": "Meister der Stangenwaffen",
+   "desc": "Führst du die Angriffsaktion mit einer Glefe, einer Hellebarde, einem Kampfstab oder einem Speer aus, kannst du als Bonusaktion mit dem anderen Ende zuschlagen und 1W4 Wuchtschaden verursachen. Außerdem kannst du mit einer solchen Waffe einen Gelegenheitsangriff ausführen, wenn eine Kreatur in deine Reichweite kommt."
+  },
+  "resilient": {
+   "name": "Widerstandsfähig",
+   "desc": "Erhöhe einen Attributswert um 1 bis zu einem Maximum von 20, und du bist in Rettungswürfen mit diesem Attribut geübt."
+  },
+  "ritual-caster": {
+   "name": "Ritualwirker",
+   "desc": "Du erhältst ein Ritualbuch mit zwei Ritualzaubern des 1. Grades einer Klasse deiner Wahl und kannst jedes darin enthaltene Ritual wirken. Weitere Rituale eines Grades, den du wirken kannst, fügst du durch Abschreiben hinzu.",
+   "prerequisite": "Mindestens Intelligenz oder Weisheit 13"
+  },
+  "sentinel": {
+   "name": "Wächter",
+   "desc": "Triffst du eine Kreatur mit einem Gelegenheitsangriff, sinkt ihre Bewegungsrate für diesen Zug auf 0. Kreaturen provozieren deine Gelegenheitsangriffe auch dann, wenn sie sich zurückziehen. Greift eine Kreatur im Abstand von bis zu 1,5 Metern jemand anderen als dich an, kannst du mit deiner Reaktion einen Nahkampfangriff gegen sie ausführen."
+  },
+  "sharpshooter": {
+   "name": "Scharfschütze",
+   "desc": "Bei Angriffen auf maximale Reichweite bist du nicht im Nachteil, und deine Fernkampfangriffe ignorieren halbe und Dreivierteldeckung. Vor einem Fernkampfangriff mit einer Waffe, mit der du geübt bist, kannst du einen Malus von -5 auf den Angriffswurf in Kauf nehmen, um bei einem Treffer +10 Schaden zu verursachen."
+  },
+  "shield-master": {
+   "name": "Meister des Schildes",
+   "desc": "Führst du die Angriffsaktion aus, kannst du als Bonusaktion eine Kreatur im Abstand von bis zu 1,5 Metern mit deinem Schild stoßen. Du addierst den RK-Bonus deines Schildes zu Geschicklichkeitsrettungswürfen gegen Effekte, die nur dich als Ziel haben, und kannst bei einem erfolgreichen Geschicklichkeitsrettungswurf mit deiner Reaktion jeglichen Schaden vermeiden."
+  },
+  "skulker": {
+   "name": "Schleicher",
+   "desc": "Du kannst dich verstecken, wenn du leicht verschleiert bist. Verfehlst du mit einem Fernkampfangriff, verrät das deine Position nicht, und durch dämmriges Licht bist du bei Würfen auf Wahrnehmung, die auf Sicht beruhen, nicht im Nachteil.",
+   "prerequisite": "Mindestens Geschicklichkeit 13"
+  },
+  "spell-sniper": {
+   "name": "Zauberschütze",
+   "desc": "Die Reichweite deiner Zauber mit Angriffswurf verdoppelt sich, und sie ignorieren halbe und Dreivierteldeckung. Du lernst einen Zaubertrick mit Angriffswurf aus der Liste für Barde, Druide, Hexenmeister, Kleriker, Magier oder Zauberer.",
+   "prerequisite": "Fähigkeit, mindestens einen Zauber zu wirken"
+  },
+  "tavern-brawler": {
+   "name": "Kneipenschläger",
+   "desc": "Erhöhe deine Stärke oder Konstitution um 1 bis zu einem Maximum von 20. Du bist im Umgang mit improvisierten Waffen geübt, und dein waffenloser Schlag verursacht 1W4 Schaden. Triffst du mit einem waffenlosen Schlag oder einer improvisierten Waffe, kannst du als Bonusaktion versuchen, das Ziel zu packen."
+  },
+  "tough": {
+   "name": "Zäh",
+   "desc": "Dein Trefferpunktemaximum steigt um das Doppelte deiner Stufe und um 2 weitere, wann immer du eine Stufe aufsteigst."
+  },
+  "war-caster": {
+   "name": "Kampfzauberer",
+   "desc": "Du bist bei Konstitutionsrettungswürfen im Vorteil, um die Konzentration aufrechtzuerhalten. Du kannst Gestenkomponenten auch dann ausführen, wenn du Waffen oder einen Schild hältst, und als Gelegenheitsangriff einen Zauber mit einem Zeitaufwand von einer Aktion wirken, der eine Kreatur zum Ziel hat.",
+   "prerequisite": "Fähigkeit, mindestens einen Zauber zu wirken"
+  },
+  "weapon-master": {
+   "name": "Waffenmeister",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20, und du bist im Umgang mit vier Waffen deiner Wahl geübt."
+  },
+  "fey-touched": {
+   "name": "Von Feen berührt",
+   "desc": "Erhöhe deine Intelligenz, deine Weisheit oder dein Charisma um 1 bis zu einem Maximum von 20. Du lernst *Nebelschritt* und einen Erkenntnis- oder Verzauberungszauber des 1. Grades. Jeden davon kannst du einmal pro langer Rast ohne Zauberplatz und außerdem mit Zauberplätzen wirken."
+  },
+  "shadow-touched": {
+   "name": "Von Schatten berührt",
+   "desc": "Erhöhe deine Intelligenz, deine Weisheit oder dein Charisma um 1 bis zu einem Maximum von 20. Du lernst *Unsichtbarkeit* und einen Illusions- oder Nekromantiezauber des 1. Grades. Jeden davon kannst du einmal pro langer Rast ohne Zauberplatz und außerdem mit Zauberplätzen wirken."
+  },
+  "telekinetic": {
+   "name": "Telekinetiker",
+   "desc": "Erhöhe deine Intelligenz, deine Weisheit oder dein Charisma um 1 bis zu einem Maximum von 20. Du lernst *Magierhand* und kannst sie ohne Komponenten und mit 9 Metern mehr Reichweite wirken. Als Bonusaktion kannst du eine Kreatur im Abstand von bis zu 9 Metern 1,5 Meter weit stoßen, wenn ihr Stärkerettungswurf scheitert."
+  },
+  "telepathic": {
+   "name": "Telepath",
+   "desc": "Erhöhe deine Intelligenz, deine Weisheit oder dein Charisma um 1 bis zu einem Maximum von 20. Du kannst telepathisch zu jeder Kreatur im Abstand von bis zu 18 Metern sprechen, die mit dir eine Sprache gemeinsam hat, und *Gedanken wahrnehmen* einmal pro langer Rast ohne Zauberplatz wirken."
+  },
+  "eldritch-adept": {
+   "name": "Kenner des Schaurigen",
+   "desc": "Du lernst eine schaurige Anrufung deiner Wahl, deren Voraussetzungen du erfüllst. Du kannst sie ersetzen, wenn du eine Stufe aufsteigst.",
+   "prerequisite": "Zauberwirken oder Paktmagie"
+  },
+  "metamagic-adept": {
+   "name": "Kenner der Metamagie",
+   "desc": "Du lernst zwei Metamagie-Optionen aus der Liste des Zauberers und erhältst 2 Zaubereipunkte dafür, die sich bei einer langen Rast erneuern.",
+   "prerequisite": "Zauberwirken oder Paktmagie"
+  },
+  "skill-expert": {
+   "name": "Fertigkeitsexperte",
+   "desc": "Erhöhe einen Attributswert um 1 bis zu einem Maximum von 20. Du bist in einer weiteren Fertigkeit geübt und erhältst Expertise in einer Fertigkeit, in der du bereits geübt bist."
+  },
+  "chef": {
+   "name": "Koch",
+   "desc": "Erhöhe deine Konstitution oder Weisheit um 1 bis zu einem Maximum von 20, und du bist im Umgang mit Kochutensilien geübt. Kochst du während einer kurzen Rast, erhalten deine Verbündeten zusätzlich 1W8 Trefferpunkte zurück. Mit einer Stunde Arbeit am Ende einer langen Rast stellst du so viele Leckerbissen her, wie dein Übungsbonus angibt. Sie halten sich 8 Stunden: Eine Kreatur isst einen als Bonusaktion und erhält temporäre Trefferpunkte in Höhe deines Übungsbonus."
+  },
+  "crusher": {
+   "name": "Zermalmer",
+   "desc": "Erhöhe deine Stärke oder Konstitution um 1 bis zu einem Maximum von 20. Verursachst du Wuchtschaden, kannst du die Kreatur einmal pro Zug 1,5 Meter weit bewegen. Nach einem kritischen Treffer mit Wuchtschaden sind Angriffe gegen sie bis zu deinem nächsten Zug im Vorteil."
+  },
+  "piercer": {
+   "name": "Durchbohrer",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20. Verursachst du Stichschaden, kannst du einmal pro Zug einen Schadenswürfel neu würfeln. Bei einem kritischen Treffer mit Stichschaden kommt ein zusätzlicher Schadenswürfel hinzu."
+  },
+  "slasher": {
+   "name": "Aufschlitzer",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20. Verursachst du Hiebschaden, kannst du die Bewegungsrate des Ziels einmal pro Zug um 3 Meter verringern. Nach einem kritischen Treffer mit Hiebschaden ist es bis zu deinem nächsten Zug bei Angriffswürfen im Nachteil."
+  },
+  "poisoner": {
+   "name": "Giftmischer",
+   "desc": "Du ignorierst Resistenzen gegen Giftschaden. Als Bonusaktion kannst du eine Waffe mit Gift bestreichen, sodass ihr nächster Treffer einen Konstitutionsrettungswurf gegen SG 14 erzwingt. Scheitert er, erleidet das Ziel 2W8 Giftschaden und ist vergiftet. Außerdem bist du im Umgang mit Giftmischerausrüstung geübt."
+  },
+  "gunner": {
+   "name": "Feuerwaffenschütze",
+   "desc": "Erhöhe deine Geschicklichkeit um 1 bis zu einem Maximum von 20. Du bist im Umgang mit Feuerwaffen geübt und ignorierst ihre Eigenschaft Laden. Befindest du dich im Abstand von bis zu 1,5 Metern von einer feindlich gesinnten Kreatur, bist du bei Fernkampfangriffen deswegen nicht im Nachteil."
+  },
+  "alert": {
+   "name": "Wachsam",
+   "desc": "Deine Aufmerksamkeit lässt nie ganz nach. Addiere 5 zu jedem deiner Initiativewürfe. Solange du bei Bewusstsein bist, kannst du nicht überrascht werden, und ein Angreifer, den du nicht siehst, ist gegen dich nicht allein deshalb im Vorteil."
+  },
+  "skilled": {
+   "name": "Vielseitig begabt",
+   "desc": "Wähle drei beliebige Fertigkeiten oder Werkzeuge in beliebiger Zusammenstellung. Du bist in jeder davon geübt. Dieses Talent erhöht keinen Attributswert."
+  },
+  "savage-attacker": {
+   "name": "Wilder Angreifer",
+   "desc": "Einmal in jedem deiner Züge kannst du beim Schadenswurf für einen Nahkampfwaffenangriff die Schadenswürfel der Waffe ein zweites Mal würfeln und das Ergebnis behalten, das dir lieber ist."
+  },
+  "fighting-initiate": {
+   "name": "Eingeweihter des Kampfes",
+   "desc": "Deine Kampfausbildung hat dir eine eigene Technik vermittelt. Wähle einen Kampfstil aus der Liste des Kämpfers, den du noch nicht beherrschst. Du erhältst ihn.",
+   "prerequisite": "Übung im Umgang mit einer Kriegswaffe"
+  },
+  "prodigy": {
+   "name": "Wunderkind",
+   "desc": "Du lernst besonders leicht. Du bist in einer Fertigkeit und im Umgang mit einem Werkzeug deiner Wahl geübt und lernst eine Sprache deiner Wahl. Außerdem erhältst du Expertise in einer Fertigkeit, in der du geübt bist.",
+   "prerequisite": "Halbelf, Halbork oder Mensch"
+  },
+  "squat-nimbleness": {
+   "name": "Untersetzte Gewandtheit",
+   "desc": "Erhöhe deine Stärke oder Geschicklichkeit um 1 bis zu einem Maximum von 20. Deine Bewegungsrate zu Fuß steigt um 1,5 Meter. Du bist in Akrobatik oder Athletik geübt und bei dem Wurf im Vorteil, mit dem du einem Haltegriff entkommen willst.",
+   "prerequisite": "Zwerg oder ein kleines Volk"
+  },
+  "infernal-constitution": {
+   "name": "Infernalische Konstitution",
+   "desc": "Erhöhe deine Konstitution um 1 bis zu einem Maximum von 20. Unholdisches Blut stählt deinen Körper: Du bist gegen Kälte- und Giftschaden resistent und bei Rettungswürfen dagegen, vergiftet zu werden, im Vorteil.",
+   "prerequisite": "Tiefling"
+  },
+  "fey-teleportation": {
+   "name": "Feenteleportation",
+   "desc": "Erhöhe deine Intelligenz oder dein Charisma um 1 bis zu einem Maximum von 20. Du lernst, Sylvanisch zu sprechen, zu lesen und zu schreiben. Du kannst *Nebelschritt* einmal pro kurzer Rast ohne Zauberplatz und außerdem mit deinen Zauberplätzen wirken. Intelligenz ist dein Attribut zum Zauberwirken für diesen Zauber.",
+   "prerequisite": "Hochelf"
+  },
+  "wood-elf-magic": {
+   "name": "Magie der Waldelfen",
+   "desc": "Du lernst einen Zaubertrick deiner Wahl aus der Zauberliste des Druiden. Außerdem kannst du *Lange Schritte* und *Spurloses Gehen* jeweils einmal pro langer Rast ohne Zauberplatz wirken. Weisheit ist dein Attribut zum Zauberwirken für diese Zauber.",
+   "prerequisite": "Waldelf"
+  },
+  "drow-high-magic": {
+   "name": "Hohe Magie der Drow",
+   "desc": "Du kannst *Magie entdecken* beliebig oft ohne Zauberplatz wirken. Außerdem kannst du *Schweben* und *Magie bannen* jeweils einmal pro langer Rast ohne Zauberplatz wirken. Charisma ist dein Attribut zum Zauberwirken für diese Zauber.",
+   "prerequisite": "Drow"
+  },
+  "artificer-initiate": {
+   "name": "Eingeweihter der Magieschmiedekunst",
+   "desc": "Du lernst einen Zaubertrick deiner Wahl aus der Zauberliste des Magieschmieds. Wähle außerdem einen Zauber des 1. Grades aus der Zauberliste des Magieschmieds: Du lernst ihn und kannst ihn einmal pro langer Rast ohne Zauberplatz und außerdem mit deinen Zauberplätzen wirken. Intelligenz ist dein Attribut zum Zauberwirken für diese Zauber. Außerdem bist du im Umgang mit einer Art von Handwerkszeug deiner Wahl geübt."
+  },
+  "dragon-hide": {
+   "name": "Drachenhaut",
+   "desc": "Erhöhe deine Stärke, deine Konstitution oder dein Charisma um 1 bis zu einem Maximum von 20. Deine Schuppen verhärten sich: Solange du keine Rüstung trägst, beträgt deine Rüstungsklasse 13 + dein Geschicklichkeitsmodifikator, und ein Schild kommt weiterhin hinzu. Deine Klauen sind natürliche Waffen: Deine waffenlosen Schläge verursachen 1W4 Hiebschaden plus deinen Stärkemodifikator statt des üblichen Schadens.",
+   "prerequisite": "Drachenblütiger"
+  },
+  "dwarven-fortitude": {
+   "name": "Zwergische Standhaftigkeit",
+   "desc": "Erhöhe deine Konstitution um 1 bis zu einem Maximum von 20. Führst du im Kampf die Aktion Ausweichen aus, kannst du einen Trefferwürfel ausgeben, um dich zu heilen: Du würfelst ihn und erhältst Trefferpunkte in Höhe des Ergebnisses plus deines Konstitutionsmodifikators zurück.",
+   "prerequisite": "Zwerg"
+  },
+  "fade-away": {
+   "name": "Verblassen",
+   "desc": "Erhöhe deine Geschicklichkeit oder Intelligenz um 1 bis zu einem Maximum von 20. Unmittelbar nachdem du Schaden erlitten hast, kannst du mit deiner Reaktion bis zum Ende deines nächsten Zugs unsichtbar werden oder bis du angreifst oder einen Zauber wirkst. Danach kannst du dies erst wieder nach einer kurzen oder langen Rast tun.",
+   "prerequisite": "Gnom"
+  },
+  "dragon-fear": {
+   "name": "Drachenfurcht",
+   "desc": "Erhöhe deine Stärke, deine Konstitution oder dein Charisma um 1 bis zu einem Maximum von 20. Statt zerstörerische Energie auszuatmen, kannst du eine Anwendung deiner Odemwaffe für ein Brüllen ausgeben: Jede Kreatur deiner Wahl im Abstand von bis zu 9 Metern muss einen Weisheitsrettungswurf gegen 8 + deinen Übungsbonus + deinen Charismamodifikator bestehen, oder sie ist eine Minute lang vor dir verängstigt. Eine verängstigte Kreatur wiederholt den Rettungswurf am Ende jedes ihrer Züge und beendet den Effekt bei einem Erfolg.",
+   "prerequisite": "Drachenblütiger"
+  },
+  "second-chance": {
+   "name": "Zweite Chance",
+   "desc": "Erhöhe deine Geschicklichkeit, deine Konstitution oder dein Charisma um 1 bis zu einem Maximum von 20. Trifft dich eine Kreatur, die du sehen kannst, mit einem Angriffswurf, kannst du sie mit deiner Reaktion zwingen, den Angriff neu zu würfeln, und der neue Wurf gilt. Danach kannst du dies erst wieder tun, wenn du die Initiative auswürfelst oder eine kurze oder lange Rast beendest.",
+   "prerequisite": "Halbling"
+  },
+  "flames-of-phlegethos": {
+   "name": "Flammen von Phlegethos",
+   "desc": "Erhöhe deine Intelligenz oder dein Charisma um 1 bis zu einem Maximum von 20. Würfelst du Feuerschaden für einen Zauber, den du wirkst, wird jede 1 auf den Feuerschadenswürfeln neu gewürfelt, und das neue Ergebnis gilt. Wirkst du einen Zauber, der Feuerschaden verursacht, umhüllen dich bis zum Ende deines nächsten Zugs Flammen. Sie schaden weder dir noch dem, was du trägst, spenden im Radius von 9 Metern helles und weitere 9 Meter dämmriges Licht, und eine Kreatur im Abstand von bis zu 1,5 Metern, die dich mit einem Nahkampfangriff trifft, erleidet 1W4 Feuerschaden.",
+   "prerequisite": "Tiefling"
+  },
+  "orcish-fury": {
+   "name": "Orkische Wut",
+   "desc": "Erhöhe deine Stärke oder Konstitution um 1 bis zu einem Maximum von 20. Triffst du mit einem Waffenangriff, kannst du einen der Schadenswürfel der Waffe ein weiteres Mal würfeln und das Ergebnis zum Schaden addieren, mit der Schadensart der Waffe. Danach kannst du dies erst wieder nach einer kurzen oder langen Rast tun. Unmittelbar nachdem du Unermüdliches Durchhaltevermögen eingesetzt hast, kannst du mit deiner Reaktion einen Waffenangriff ausführen.",
+   "prerequisite": "Halbork"
+  },
+  "bountiful-luck": {
+   "name": "Glück im Überfluss",
+   "desc": "Würfelt ein Verbündeter, den du im Abstand von bis zu 9 Metern sehen kannst, bei einem Angriffs-, Attributs- oder Rettungswurf mit dem W20 eine 1, kannst du ihn den Würfel mit deiner Reaktion neu würfeln lassen, und der neue Wurf gilt. Danach wirkt dein eigenes Merkmal Halblingsglück bis zum Ende deines nächsten Zugs nicht.",
+   "prerequisite": "Halbling"
+  }
+ },
+ "backgrounds": {
+  "acolyte": {
+   "name": "Tempeldiener",
+   "feature": "Zufluchtsort der Gläubigen",
+   "blurb": "Du hast in einem Tempel gedient, seine Riten und seine Politik kennengelernt, und die Gläubigen gewähren dir noch immer Zuflucht.",
+   "featureDesc": "Als Diener deines Glaubens könnt ihr, du und deine Gefährten, in jedem Tempel, Schrein und jeder anderen Stätte deiner Religion kostenlose Heilung und Fürsorge erwarten, müsst die Materialkomponenten für Zauber aber selbst bereitstellen. Die Priester unterstützen dich, solange sie dabei nicht ihr Leben riskieren, und du kannst mit einem bestimmten Tempel besonders verbunden sein."
+  },
+  "charlatan": {
+   "name": "Scharlatan",
+   "feature": "Falsche Identität",
+   "blurb": "Du hast von deiner Schläue und hundert falschen Gesichtern gelebt, und eine andere Identität liegt immer bereit.",
+   "featureDesc": "Du hast eine zweite Identität mit passenden Dokumenten, Bekanntschaften und Verkleidungen. Außerdem kannst du Dokumente fälschen, auch amtliche Papiere und persönliche Briefe, sofern du ein Beispiel für die Art Schriftstück gesehen hast, die du nachahmen willst."
+  },
+  "criminal": {
+   "name": "Krimineller",
+   "feature": "Kontakt zur Unterwelt",
+   "blurb": "Du hast vom Gesetzesbruch gelebt und weißt noch immer, wen man in der Unterwelt fragen muss.",
+   "featureDesc": "Du hast einen zuverlässigen und vertrauenswürdigen Kontakt in der Unterwelt. Du weißt, wie du ihm auch über große Entfernungen Nachrichten schicken und welche von ihm empfangen kannst: durch die örtlichen Boten, bestechlichen Karawanenführer und zwielichtigen Seeleute, die sie überbringen."
+  },
+  "entertainer": {
+   "name": "Unterhaltungskünstler",
+   "feature": "Auf vielfachen Wunsch",
+   "blurb": "Du bist vor Volksmengen und an Höfen aufgetreten, und jede Schenke tauscht ein Bett gegen eine Vorstellung.",
+   "featureDesc": "Du findest immer einen Ort für einen Auftritt, meist ein Gasthaus oder eine Schenke, manchmal aber auch einen Zirkus, ein Theater oder den Hof eines Adligen. Dafür erhältst du kostenlos Unterkunft und Essen von bescheidener Qualität, solange du jeden Abend auftrittst. Deine Auftritte machen dich zu einer örtlichen Bekanntheit, die Fremde meist gern mögen."
+  },
+  "folk_hero": {
+   "name": "Volksheld",
+   "feature": "Ländliche Gastfreundschaft",
+   "blurb": "Du bist für das einfache Volk eingestanden, als es darauf ankam, und das hat es nicht vergessen.",
+   "featureDesc": "Da du aus dem einfachen Volk stammst, fügst du dich mühelos darin ein. Du findest bei einfachen Leuten einen Ort, um dich zu verstecken, auszuruhen oder zu erholen, sofern du dich nicht als Gefahr für sie erwiesen hast. Sie schützen dich vor dem Gesetz und jedem anderen, der dich sucht, riskieren dafür aber nicht ihr Leben."
+  },
+  "guild_artisan": {
+   "name": "Gildenhandwerker",
+   "feature": "Gildenmitgliedschaft",
+   "blurb": "Du bist angesehenes Mitglied einer Handwerksgilde und hast ihre Werkstätten und Anwälte hinter dir.",
+   "featureDesc": "Deine Gilde stellt dir bei Bedarf Unterkunft und Essen und bezahlt nötigenfalls dein Begräbnis. In manchen Städten ist eine Gildenhalle der zentrale Treffpunkt der Mitglieder. Gilden haben politische Macht: Wirst du eines Verbrechens beschuldigt, unterstützt dich deine Gilde, wenn deine Sache gut zu vertreten ist, und sie kann dir Zugang zu mächtigen Personen verschaffen. Die Mitgliedschaft kostet 5 GM im Monat."
+  },
+  "hermit": {
+   "name": "Einsiedler",
+   "feature": "Entdeckung",
+   "blurb": "Du hast zurückgezogen von der Welt gelebt und bist mit einer Entdeckung zurückgekehrt.",
+   "featureDesc": "Die stille Abgeschiedenheit deiner Einsiedelei hat dir eine einzigartige und bedeutende Entdeckung ermöglicht: eine große Wahrheit, einen verborgenen Ort, eine verlorene Tatsache oder ein Geheimnis, dessen Enthüllung die Mächtigen erschüttern könnte. Lege mit dem SL fest, worum es sich handelt und was es für die Kampagne bedeutet."
+  },
+  "noble": {
+   "name": "Adliger",
+   "feature": "Privilegierte Stellung",
+   "blurb": "Du wurdest in Rang und Privilegien hineingeboren, und dir öffnen sich Türen, die anderen verschlossen bleiben.",
+   "featureDesc": "Dank deiner adligen Geburt denken die Leute meist nur das Beste von dir. In der gehobenen Gesellschaft bist du willkommen, und man geht davon aus, dass du dich zu Recht aufhältst, wo immer du bist. Das einfache Volk gibt sich alle Mühe, dir entgegenzukommen, andere Hochgeborene behandeln dich als ihresgleichen, und bei Bedarf erhältst du eine Audienz bei einem örtlichen Adligen."
+  },
+  "outlander": {
+   "name": "Fremdländer",
+   "feature": "Wanderer",
+   "blurb": "Du bist in der Wildnis fern der Zivilisation aufgewachsen, und das Land ernährt dich noch immer.",
+   "featureDesc": "Du hast ein ausgezeichnetes Gedächtnis für Karten und Geografie und erinnerst dich immer an die ungefähre Lage von Gelände, Siedlungen und anderen Merkmalen deiner Umgebung. Außerdem findest du jeden Tag Nahrung und frisches Wasser für dich und bis zu fünf weitere Personen, sofern das Land Beeren, Kleinwild, Wasser und Ähnliches bietet."
+  },
+  "sage": {
+   "name": "Weiser",
+   "feature": "Forscher",
+   "blurb": "Du hast Jahre unter Büchern und Gelehrten verbracht und weißt, wo jede Antwort aufbewahrt wird.",
+   "featureDesc": "Versuchst du, etwas in Erfahrung zu bringen oder dich daran zu erinnern, und weißt es nicht, dann weißt du oft, wo und von wem du es erfahren kannst: in einer Bibliothek, einem Skriptorium, einer Universität, von einem Weisen oder einer anderen gelehrten Person oder Kreatur. Der SL kann festlegen, dass das Wissen geheim oder nur an einem schwer erreichbaren Ort zu finden ist."
+  },
+  "sailor": {
+   "name": "Seefahrer",
+   "feature": "Schiffspassage",
+   "blurb": "Du hast an Deck eines Schiffs gearbeitet, und Kapitäne nehmen dich und deine Freunde an Bord, wenn ihr mit anpackt.",
+   "featureDesc": "Wenn du es brauchst, erhältst du für dich und deine Gefährten eine kostenlose Überfahrt auf einem Segelschiff. Das kann das Schiff sein, auf dem du gedient hast, oder ein anderes, zu dem du gute Beziehungen hast. Da du einen Gefallen einforderst, sind Zeitplan und Route nicht garantiert, und von dir und deinen Gefährten wird erwartet, dass ihr der Besatzung unterwegs helft."
+  },
+  "soldier": {
+   "name": "Soldat",
+   "feature": "Militärischer Rang",
+   "blurb": "Du hast in einer Armee gedient, und wer mit dir gedient hat, erkennt deinen Rang noch immer an.",
+   "featureDesc": "Du hast aus deiner Laufbahn als Soldat einen militärischen Rang. Soldaten, die deiner früheren Truppe treu sind, erkennen deine Autorität und deinen Einfluss noch immer an und fügen sich dir, wenn sie einen niedrigeren Rang haben. Du kannst dich auf deinen Rang berufen, um andere Soldaten zu beeinflussen und einfache Ausrüstung oder Pferde vorübergehend zu beschaffen. Meist erhältst du auch Zutritt zu verbündeten Feldlagern und Festungen, in denen dein Rang anerkannt wird."
+  },
+  "urchin": {
+   "name": "Gassenkind",
+   "feature": "Geheimnisse der Stadt",
+   "blurb": "Du bist allein auf der Straße aufgewachsen und kennst die verborgenen Wege der Stadt besser als jeder andere.",
+   "featureDesc": "Du kennst die geheimen Muster und den Rhythmus von Städten und findest Wege durch das Häusermeer, die anderen entgehen. Außerhalb des Kampfes können du und die Gefährten, die du führst, zwischen zwei beliebigen Orten in einer Stadt doppelt so schnell reisen, wie es eure Bewegungsrate normalerweise zulässt."
+  },
+  "knight": {
+   "name": "Ritter",
+   "feature": "Gefolgsleute",
+   "blurb": "Du wurdest in den Ritterstand eines Adelshauses erhoben und bist einem Herrn und dem Kodex eines Ordens verpflichtet.",
+   "featureDesc": "Drei Gefolgsleute, die deiner Familie treu sind, begleiten dich: einfache Leute, die Botschaften überbringen, dein Pferd und deine Ausrüstung hüten und Besorgungen für dich machen. Sie sind keine Soldaten. Sie kämpfen nicht für dich, folgen dir nicht in offensichtliche Gefahr und bleiben nicht, wenn du sie schlecht behandelst oder ins Verderben schickst."
+  },
+  "pirate": {
+   "name": "Pirat",
+   "feature": "Schlechter Ruf",
+   "blurb": "Du bist unter schwarzer Flagge gesegelt, und in den Häfen erinnert man sich noch an den Namen deiner Mannschaft.",
+   "featureDesc": "Dein Ruf als Pirat eilt dir voraus. In jeder zivilisierten Siedlung kommst du mit kleineren Vergehen davon, etwa wenn du in einer Schenke die Zeche prellst oder die Tür eines Ladens eintrittst, denn die meisten Leute wagen es nicht, dich den Behörden zu melden."
+  },
+  "spy": {
+   "name": "Spion",
+   "feature": "Kontakt zur Unterwelt",
+   "blurb": "Du hast Geheimnisse für eine Krone, eine Gilde oder eine Sache gesammelt und bist noch immer deinem Verbindungsmann Rechenschaft schuldig.",
+   "featureDesc": "Du hast einen zuverlässigen und vertrauenswürdigen Kontakt in der Unterwelt. Du weißt, wie du ihm auch über große Entfernungen Nachrichten schicken und welche von ihm empfangen kannst: durch die örtlichen Boten, bestechlichen Karawanenführer und zwielichtigen Seeleute, die sie überbringen."
+  },
+  "gladiator": {
+   "name": "Gladiator",
+   "feature": "Auf vielfachen Wunsch",
+   "blurb": "Du hast in der Arena für den Jubel der Menge gekämpft, und die Menge kennt deinen Namen noch immer.",
+   "featureDesc": "Du findest immer einen Ort für einen Auftritt, meist ein Gasthaus oder eine Schenke, manchmal aber auch einen Zirkus, ein Theater oder den Hof eines Adligen. Dafür erhältst du kostenlos Unterkunft und Essen von bescheidener Qualität, solange du jeden Abend auftrittst. Deine Auftritte machen dich zu einer örtlichen Bekanntheit, die Fremde meist gern mögen."
+  },
+  "guild_merchant": {
+   "name": "Gildenhändler",
+   "feature": "Gildenmitgliedschaft",
+   "blurb": "Du bist Händler einer Gilde statt Handwerker und beförderst im Namen der Gilde Waren zwischen den Städten.",
+   "featureDesc": "Deine Gilde stellt dir bei Bedarf Unterkunft und Essen und bezahlt nötigenfalls dein Begräbnis. In manchen Städten ist eine Gildenhalle der zentrale Treffpunkt der Mitglieder. Gilden haben politische Macht: Wirst du eines Verbrechens beschuldigt, unterstützt dich deine Gilde, wenn deine Sache gut zu vertreten ist, und sie kann dir Zugang zu mächtigen Personen verschaffen. Die Mitgliedschaft kostet 5 GM im Monat."
+  }
+ },
+ "hazards": {
+  "trap-hunting_trap": {
+   "name": "Fangeisen",
+   "summary": "Stählerne Backen schnappen zu: ein Geschicklichkeitsrettungswurf gegen SG 13, oder 1W4 Stichschaden, und die Kreatur bleibt stehen und hängt an der kurzen Kette der Falle. Mit ihrer Aktion und einem Stärkewurf gegen SG 13 befreit sie sich (oder eine andere in Reichweite); jeder gescheiterte Wurf verursacht 1 Stichschaden."
+  },
+  "trap-collapsing_roof": {
+   "name": "Einstürzende Decke",
+   "summary": "Die Decke stürzt ein: Geschicklichkeitsrettungswurf gegen SG 15, 4W10 Wuchtschaden, bei einem Erfolg die Hälfte; der Boden wird zu schwierigem Gelände."
+  },
+  "trap-falling_net": {
+   "name": "Fallendes Netz",
+   "summary": "Ein Netz fällt auf ein Quadrat mit 3 Metern Seitenlänge: Alle darunter sind festgesetzt, und ein Stärkerettungswurf gegen SG 10 hält sie auf den Beinen. Ein Stärkewurf gegen SG 10 befreit eine Kreatur; das Netz hat RK 10 und 20 Trefferpunkte."
+  },
+  "trap-fire_breathing_statue": {
+   "name": "Feuerspeiende Statue",
+   "summary": "Ein Feuerkegel von 9 Metern aus der Statue: Geschicklichkeitsrettungswurf gegen SG 13, 4W10 Feuerschaden, bei einem Erfolg die Hälfte."
+  },
+  "trap-simple_pit": {
+   "name": "Einfache Grube",
+   "summary": "Ein verdecktes Loch: ein Sturz von 3 Metern, 1W6 Wuchtschaden und liegend."
+  },
+  "trap-hidden_pit": {
+   "name": "Versteckte Grube",
+   "summary": "Eine Klappe, die aufschwingt: ein Sturz von 3 Metern, 1W6 Wuchtschaden und liegend."
+  },
+  "trap-locking_pit": {
+   "name": "Verriegelnde Grube",
+   "summary": "Eine verborgene Grube, deren Klappe zuschnappt: ein Sturz von 3 Metern, 1W6 Wuchtschaden und liegend. Das Opfer ist eingesperrt, bis ein Stärkewurf gegen SG 20 die Klappe aufstemmt oder sie zertrümmert wird."
+  },
+  "trap-spiked_pit": {
+   "name": "Stachelgrube",
+   "summary": "Eine Grube mit spitzen Stacheln: der Sturz und 2W10 Stichschaden durch die Stacheln."
+  },
+  "trap-poisoned_spiked_pit": {
+   "name": "Stachelgrube (vergiftet)",
+   "summary": "Der Sturz, 2W10 Stichschaden durch die Stacheln und ein Konstitutionsrettungswurf gegen SG 13 gegen 4W10 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "trap-poison_darts": {
+   "name": "Vergiftete Wurfpfeile",
+   "summary": "Vier Wurfpfeile, jeder auf eine zufällige Kreatur im Abstand von bis zu 3 Metern von der Druckplatte, mit +8 auf Treffer: 1W4 Stichschaden, dann ein Konstitutionsrettungswurf gegen SG 15 gegen 2W10 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "trap-poison_needle": {
+   "name": "Giftnadel",
+   "summary": "Eine Nadel im Schloss: 1 Stichschaden und 2W10 Giftschaden und ein Konstitutionsrettungswurf gegen SG 15, oder das Opfer ist eine Stunde lang vergiftet."
+  },
+  "trap-sphere_of_annihilation": {
+   "name": "Sphäre des Nichts",
+   "summary": "Eine Sphäre des Nichts im Maul eines steinernen Gesichts: Die Dunkelheit zu berühren verursacht 4W10 Energieschaden; eine Kreatur, die sie vollständig betritt, wird ausgelöscht. Ein Wurf auf Arkane Kunde gegen SG 20 erkennt, worum es sich handelt."
+  },
+  "trap-rolling_sphere": {
+   "name": "Rollende Kugel",
+   "summary": "Eine Steinkugel mit 3 Metern Durchmesser: ein Geschicklichkeitsrettungswurf gegen SG 15, oder 10W10 Wuchtschaden und umgestoßen. Ein Stärkewurf gegen SG 20 verlangsamt sie um 4,5 Meter."
+  },
+  "poison-assassins_blood": {
+   "name": "Assassinenblut",
+   "summary": "SG 10 KO: 1W12 Giftschaden und 24 Stunden lang vergiftet; bei einem Erfolg die Hälfte und nicht vergiftet."
+  },
+  "poison-burnt_othur_fumes": {
+   "name": "Verbrannte Othurdämpfe",
+   "summary": "SG 13 KO oder 3W6 Giftschaden und zu Beginn jedes Zugs ein weiterer Rettungswurf, 1W6 bei jedem Fehlschlag, bis zu drei Erfolgen."
+  },
+  "poison-crawler_mucus": {
+   "name": "Kriecherschleim",
+   "summary": "SG 13 KO oder eine Minute lang vergiftet und gelähmt; ein erfolgreicher Rettungswurf am Ende eines Zugs beendet es."
+  },
+  "poison-drow_poison": {
+   "name": "Drow-Gift",
+   "summary": "SG 13 KO oder eine Stunde lang vergiftet; scheitert der Wurf um 5 oder mehr, außerdem bewusstlos, bis das Opfer Schaden erleidet."
+  },
+  "poison-essence_of_ether": {
+   "name": "Ätheressenz",
+   "summary": "SG 15 KO oder 8 Stunden lang vergiftet und bewusstlos; Schaden weckt das Opfer."
+  },
+  "poison-malice": {
+   "name": "Bosheit",
+   "summary": "SG 15 KO oder eine Stunde lang vergiftet und blind."
+  },
+  "poison-midnight_tears": {
+   "name": "Mitternachtstränen",
+   "summary": "Bis Mitternacht keine Wirkung; dann SG 17 KO, 9W6 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "poison-oil_of_taggit": {
+   "name": "Taggit-Öl",
+   "summary": "SG 13 KO oder 24 Stunden lang vergiftet und bewusstlos; Schaden weckt das Opfer."
+  },
+  "poison-pale_tincture": {
+   "name": "Blasse Tinktur",
+   "summary": "SG 16 KO oder 1W6 Giftschaden und vergiftet; alle 24 Stunden ein weiterer Rettungswurf, 1W6 bei jedem Fehlschlag, bis zu sieben Erfolgen."
+  },
+  "poison-purple_worm_poison": {
+   "name": "Purpurwurmgift",
+   "summary": "SG 19 KO: 12W6 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "poison-serpent_venom": {
+   "name": "Schlangengift",
+   "summary": "SG 11 KO: 3W6 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "poison-torpor": {
+   "name": "Erstarrung",
+   "summary": "SG 15 KO oder 4W6 Stunden lang vergiftet und kampfunfähig."
+  },
+  "poison-truth_serum": {
+   "name": "Wahrheitsserum",
+   "summary": "SG 11 KO oder eine Stunde lang vergiftet und unfähig, wissentlich zu lügen."
+  },
+  "poison-wyvern_poison": {
+   "name": "Wyvern-Gift",
+   "summary": "SG 15 KO: 7W6 Giftschaden, bei einem Erfolg die Hälfte."
+  },
+  "disease-cackle_fever": {
+   "name": "Gackerfieber",
+   "summary": "Eine Stufe Erschöpfung, die keine Rast beseitigt, solange die Krankheit anhält; bei großer Belastung (Kampfbeginn, erlittener Schaden) ein KO-Rettungswurf gegen SG 13, oder 1W10 psychischer Schaden und eine Minute irres Gelächter (kampfunfähig); nach jeder langen Rast senkt ein KO-Rettungswurf gegen SG 13 den SG um 1W6, geheilt bei 0; drei gescheiterte Rettungswürfe nach Rasten führen zu unbefristetem Wahnsinn."
+  },
+  "disease-sewer_plague": {
+   "name": "Kanalpest",
+   "summary": "Eine Stufe Erschöpfung; ausgegebene Trefferwürfel heilen nur die Hälfte, und eine lange Rast stellt keine Trefferpunkte wieder her; nach jeder langen Rast ein KO-Rettungswurf gegen SG 11: Ein Fehlschlag bringt eine Stufe Erschöpfung hinzu, ein Erfolg nimmt eine weg, und unter Stufe 1 ist die Krankheit geheilt."
+  },
+  "disease-sight_rot": {
+   "name": "Augenfäule",
+   "summary": "-1 auf Angriffswürfe und auf Würfe, die auf Sicht beruhen, nach jeder langen Rast um 1 schlimmer; bei -5 ist das Opfer blind, bis Magie sein Augenlicht wiederherstellt. Augentrostsalbe vor einer langen Rast hält die Verschlimmerung auf; drei Dosen heilen die Krankheit."
+  }
+ },
+ "species": {
+  "Dwarf (Hill)": "Hügelzwerg",
+  "Dwarf (Mountain)": "Gebirgszwerg",
+  "Dwarf (Duergar)": "Duergar",
+  "Elf (High)": "Hochelf",
+  "Elf (Wood)": "Waldelf",
+  "Elf (Drow)": "Drow",
+  "Elf (Eladrin)": "Eladrin",
+  "Elf (Sea)": "Meerelf",
+  "Halfling (Lightfoot)": "Leichtfuß-Halbling",
+  "Halfling (Stout)": "Robuster Halbling",
+  "Human (Variant)": "Mensch (Variante)",
+  "Gnome (Rock)": "Felsengnom",
+  "Gnome (Forest)": "Waldgnom",
+  "Gnome (Deep)": "Tiefengnom",
+  "Aasimar": "Aasimar",
+  "Goliath": "Goliath",
+  "Firbolg": "Firbolg",
+  "Tabaxi": "Tabaxi",
+  "Kenku": "Kenku",
+  "Tortle": "Tortle",
+  "Genasi (Fire)": "Feuergenasi",
+  "Genasi (Water)": "Wassergenasi",
+  "Genasi (Air)": "Luftgenasi",
+  "Genasi (Earth)": "Erdgenasi",
+  "Changeling": "Wechselbalg",
+  "Warforged": "Kriegsgeschmiedeter",
+  "Goblin": "Goblin",
+  "Bugbear": "Grottenschrat",
+  "Lizardfolk": "Echsenmensch",
+  "Orc": "Ork",
+  "Triton": "Triton",
+  "Serpentfolk": "Schlangenmensch",
+  "Kobold": "Kobold",
+  "Aarakocra": "Aarakocra",
+  "Hobgoblin": "Hobgoblin",
+  "Satyr": "Satyr",
+  "Fairy": "Fee",
+  "Owlfolk": "Eulenmensch",
+  "Centaur": "Zentaur",
+  "Rabbitfolk": "Hasenmensch",
+  "Shifter": "Wandler",
+  "Dragonborn": "Drachenblütiger",
+  "Half-Elf": "Halbelf",
+  "Half-Orc": "Halbork",
+  "Human": "Mensch",
+  "Tiefling": "Tiefling",
+  "Dwarf": "Zwerg",
+  "Elf": "Elf",
+  "Gnome": "Gnom",
+  "Halfling": "Halbling",
+  "Duergar": "Duergar",
+  "Drow": "Drow",
+  "Eladrin": "Eladrin",
+  "Lightfoot": "Leichtfuß-Halbling"
+ },
+ "conditions": {
+  "blinded": "Blind",
+  "charmed": "Bezaubert",
+  "deafened": "Taub",
+  "exhaustion": "Erschöpfung",
+  "frightened": "Verängstigt",
+  "grappled": "Gepackt",
+  "incapacitated": "Kampfunfähig",
+  "invisible": "Unsichtbar",
+  "paralyzed": "Gelähmt",
+  "petrified": "Versteinert",
+  "poisoned": "Vergiftet",
+  "prone": "Liegend",
+  "restrained": "Festgesetzt",
+  "stunned": "Betäubt",
+  "unconscious": "Bewusstlos"
+ },
+ "classFeatures": {
+  "barbarian:spirit-seeker": "Geistersucher",
+  "barbarian:totem-spirit": "Totemgeist",
+  "barbarian:aspect-of-the-beast": "Aspekt des Tieres",
+  "barbarian:spirit-walker": "Geisterwanderer",
+  "barbarian:totemic-attunement": "Einstimmung auf das Totem",
+  "barbarian:ancestral-protectors": "Ahnenbeschützer",
+  "barbarian:spirit-shield": "Geisterschild",
+  "barbarian:consult-the-spirits": "Geister befragen",
+  "barbarian:vengeful-ancestors": "Rachsüchtige Ahnen",
+  "barbarian:storm-aura": "Sturmaura",
+  "barbarian:storm-soul": "Sturmseele",
+  "barbarian:shielding-storm": "Schützender Sturm",
+  "barbarian:raging-storm": "Tobender Sturm",
+  "barbarian:divine-fury": "Göttlicher Zorn",
+  "barbarian:warrior-of-the-gods": "Krieger der Götter",
+  "barbarian:fanatical-focus": "Fanatischer Fokus",
+  "barbarian:zealous-presence": "Fanatische Präsenz",
+  "barbarian:rage-beyond-death": "Rausch jenseits des Todes",
+  "barbarian:form-of-the-beast": "Gestalt der Bestie",
+  "barbarian:bestial-soul": "Bestialische Seele",
+  "barbarian:infectious-fury": "Ansteckender Zorn",
+  "barbarian:call-the-hunt": "Ruf zur Jagd",
+  "barbarian:magic-awareness": "Magiegespür",
+  "barbarian:wild-surge": "Wilder Ausbruch",
+  "barbarian:bolstering-magic": "Stärkende Magie",
+  "barbarian:unstable-backlash": "Instabiler Rückschlag",
+  "barbarian:controlled-surge": "Kontrollierter Ausbruch",
+  "barbarian:giants-power": "Macht des Riesen",
+  "barbarian:giants-havoc": "Verheerung des Riesen",
+  "barbarian:elemental-cleaver": "Elementarer Spalter",
+  "barbarian:mighty-impel": "Mächtiger Schwung",
+  "barbarian:demiurgic-colossus": "Demiurgischer Koloss",
+  "barbarian:battlerager-armor": "Rüstung des Schlachtenwüters",
+  "barbarian:reckless-abandon": "Rücksichtslose Hingabe",
+  "barbarian:battlerager-charge": "Ansturm des Schlachtenwüters",
+  "barbarian:spiked-retribution": "Stachelige Vergeltung",
+  "bard:bonus-proficiencies-valor": "Zusätzliche Übung (Heldenmut)",
+  "bard:combat-inspiration": "Kampfinspiration",
+  "bard:extra-attack": "Zusätzlicher Angriff",
+  "bard:battle-magic": "Kampfmagie",
+  "bard:mantle-of-inspiration": "Mantel der Inspiration",
+  "bard:enthralling-performance": "Fesselnde Darbietung",
+  "bard:mantle-of-majesty": "Mantel der Majestät",
+  "bard:unbreakable-majesty": "Unantastbare Majestät",
+  "bard:bonus-proficiencies-swords": "Zusätzliche Übung (Schwerter)",
+  "bard:fighting-style-blade": "Kampfstil (Klinge)",
+  "bard:blade-flourish": "Klingenwirbel",
+  "bard:masters-flourish": "Wirbel des Meisters",
+  "bard:psychic-blades": "Psychische Klingen",
+  "bard:words-of-terror": "Worte des Schreckens",
+  "bard:mantle-of-whispers": "Mantel des Flüsterns",
+  "bard:shadow-lore": "Schattenwissen",
+  "bard:silver-tongue": "Silberzunge",
+  "bard:unsettling-words": "Verunsichernde Worte",
+  "bard:unfailing-inspiration": "Unfehlbare Inspiration",
+  "bard:universal-speech": "Universelle Sprache",
+  "bard:infectious-inspiration": "Ansteckende Inspiration",
+  "bard:mote-of-potential": "Funke des Potenzials",
+  "bard:performance-of-creation": "Darbietung der Schöpfung",
+  "bard:animating-performance": "Belebende Darbietung",
+  "bard:creative-crescendo": "Schöpferisches Crescendo",
+  "bard:guiding-whispers": "Leitendes Flüstern",
+  "bard:spiritual-focus": "Spiritueller Fokus",
+  "bard:tales-from-beyond": "Geschichten aus dem Jenseits",
+  "bard:spirit-session": "Geistersitzung",
+  "bard:mystical-connection": "Mystische Verbindung",
+  "cleric:channel-divinity-preserve-life": "Göttliche Macht fokussieren: Leben bewahren",
+  "cleric:blessings-of-knowledge": "Segen des Wissens",
+  "cleric:channel-divinity-knowledge-of-the-ages": "Göttliche Macht fokussieren: Wissen der Zeitalter",
+  "cleric:channel-divinity-read-thoughts": "Göttliche Macht fokussieren: Gedanken lesen",
+  "cleric:potent-spellcasting": "Mächtiges Zauberwirken",
+  "cleric:visions-of-the-past": "Visionen der Vergangenheit",
+  "cleric:bonus-cantrip-light": "Zusätzlicher Zaubertrick (Licht)",
+  "cleric:warding-flare": "Schützendes Aufflackern",
+  "cleric:channel-divinity-radiance-of-the-dawn": "Göttliche Macht fokussieren: Strahlen der Morgendämmerung",
+  "cleric:improved-flare": "Verbessertes Aufflackern",
+  "cleric:corona-of-light": "Lichtkranz",
+  "cleric:acolyte-of-nature": "Akolyth der Natur",
+  "cleric:bonus-proficiency-heavy-armor": "Zusätzliche Übung (schwere Rüstung)",
+  "cleric:channel-divinity-charm-animals-and-plants": "Göttliche Macht fokussieren: Tiere und Pflanzen bezaubern",
+  "cleric:dampen-elements": "Elemente dämpfen",
+  "cleric:divine-strike": "Göttlicher Schlag",
+  "cleric:master-of-nature": "Herr der Natur",
+  "cleric:bonus-proficiencies-tempest": "Zusätzliche Übung (Sturm)",
+  "cleric:wrath-of-the-storm": "Zorn des Sturms",
+  "cleric:channel-divinity-destructive-wrath": "Göttliche Macht fokussieren: Zerstörerischer Zorn",
+  "cleric:thunderbolt-strike": "Donnerschlag",
+  "cleric:stormborn": "Sturmgeboren",
+  "cleric:blessing-of-the-trickster": "Segen des Tricksers",
+  "cleric:channel-divinity-invoke-duplicity": "Göttliche Macht fokussieren: Doppelgänger beschwören",
+  "cleric:channel-divinity-cloak-of-shadows": "Göttliche Macht fokussieren: Mantel der Schatten",
+  "cleric:improved-duplicity": "Verbesserte Doppelgänger",
+  "cleric:bonus-proficiencies-war": "Zusätzliche Übung (Krieg)",
+  "cleric:war-priest": "Kriegspriester",
+  "cleric:channel-divinity-guided-strike": "Göttliche Macht fokussieren: Gelenkter Schlag",
+  "cleric:channel-divinity-war-gods-blessing": "Göttliche Macht fokussieren: Segen des Kriegsgottes",
+  "cleric:avatar-of-battle": "Avatar der Schlacht",
+  "cleric:bonus-proficiency-martial-weapons": "Zusätzliche Übung (Kriegswaffen)",
+  "cleric:reaper": "Schnitter",
+  "cleric:channel-divinity-touch-of-death": "Göttliche Macht fokussieren: Berührung des Todes",
+  "cleric:inescapable-destruction": "Unausweichliche Zerstörung",
+  "cleric:improved-reaper": "Verbesserter Schnitter",
+  "cleric:bonus-proficiencies-forge": "Zusätzliche Übung (Schmiede)",
+  "cleric:blessing-of-the-forge": "Segen der Schmiede",
+  "cleric:channel-divinity-artisans-blessing": "Göttliche Macht fokussieren: Segen des Handwerkers",
+  "cleric:soul-of-the-forge": "Seele der Schmiede",
+  "cleric:saint-of-forge-and-fire": "Heiliger von Schmiede und Feuer",
+  "cleric:circle-of-mortality": "Kreis der Sterblichkeit",
+  "cleric:eyes-of-the-grave": "Augen des Grabes",
+  "cleric:channel-divinity-path-to-the-grave": "Göttliche Macht fokussieren: Pfad zum Grab",
+  "cleric:sentinel-at-deaths-door": "Wächter an der Schwelle des Todes",
+  "cleric:keeper-of-souls": "Hüter der Seelen",
+  "cleric:bonus-proficiencies-order": "Zusätzliche Übung (Ordnung)",
+  "cleric:voice-of-authority": "Stimme der Autorität",
+  "cleric:channel-divinity-orders-demand": "Göttliche Macht fokussieren: Forderung der Ordnung",
+  "cleric:embodiment-of-the-law": "Verkörperung des Gesetzes",
+  "cleric:orders-wrath": "Zorn der Ordnung",
+  "cleric:implement-of-peace": "Werkzeug des Friedens",
+  "cleric:emboldening-bond": "Ermutigendes Band",
+  "cleric:channel-divinity-balm-of-peace": "Göttliche Macht fokussieren: Balsam des Friedens",
+  "cleric:protective-bond": "Schützendes Band",
+  "cleric:expansive-bond": "Weites Band",
+  "cleric:bonus-proficiencies-twilight": "Zusätzliche Übung (Zwielicht)",
+  "cleric:eyes-of-night": "Augen der Nacht",
+  "cleric:vigilant-blessing": "Wachsamer Segen",
+  "cleric:channel-divinity-twilight-sanctuary": "Göttliche Macht fokussieren: Heiligtum des Zwielichts",
+  "cleric:steps-of-night": "Schritte der Nacht",
+  "cleric:twilight-shroud": "Schleier des Zwielichts",
+  "cleric:arcane-initiate": "Arkaner Eingeweihter",
+  "cleric:channel-divinity-arcane-abjuration": "Göttliche Macht fokussieren: Arkanes Vertreiben",
+  "cleric:spell-breaker": "Zauberbrecher",
+  "cleric:arcane-mastery": "Arkane Meisterschaft",
+  "druid:natural-recovery": "Natürliche Erholung",
+  "druid:combat-wild-shape": "Kampfgestalt",
+  "druid:circle-forms": "Gestalten des Zirkels",
+  "druid:primal-strike": "Urtümlicher Schlag",
+  "druid:elemental-wild-shape": "Elementare Tiergestalt",
+  "druid:thousand-forms": "Tausend Gestalten",
+  "druid:balm-of-the-summer-court": "Balsam des Sommerhofs",
+  "druid:hearth-of-moonlight-and-shadow": "Herd aus Mondlicht und Schatten",
+  "druid:hidden-paths": "Verborgene Pfade",
+  "druid:walker-in-dreams": "Traumwandler",
+  "druid:speech-of-the-woods": "Sprache der Wälder",
+  "druid:spirit-totem": "Geistertotem",
+  "druid:mighty-summoner": "Mächtiger Beschwörer",
+  "druid:guardian-spirit": "Schutzgeist",
+  "druid:faithful-summons": "Treue Beschworene",
+  "druid:halo-of-spores": "Sporenkranz",
+  "druid:symbiotic-entity": "Symbiotisches Wesen",
+  "druid:fungal-infestation": "Pilzbefall",
+  "druid:spreading-spores": "Verbreitete Sporen",
+  "druid:fungal-body": "Pilzkörper",
+  "druid:star-map": "Sternenkarte",
+  "druid:starry-form": "Sternengestalt",
+  "druid:cosmic-omen": "Kosmisches Omen",
+  "druid:twinkling-constellations": "Funkelnde Sternbilder",
+  "druid:full-of-stars": "Voller Sterne",
+  "druid:summon-wildfire-spirit": "Lauffeuergeist herbeirufen",
+  "druid:enhanced-bond": "Verstärktes Band",
+  "druid:cauterizing-flames": "Ausbrennende Flammen",
+  "druid:blazing-revival": "Lodernde Wiederkehr",
+  "fighter:improved-critical": "Verbesserter kritischer Treffer",
+  "fighter:superior-critical": "Überlegener kritischer Treffer",
+  "fighter:combat-superiority": "Kampfüberlegenheit",
+  "fighter:maneuvers": "Manöver",
+  "fighter:student-of-war": "Schüler des Krieges",
+  "fighter:know-your-enemy": "Kenne deinen Feind",
+  "fighter:improved-combat-superiority": "Verbesserte Kampfüberlegenheit",
+  "fighter:relentless": "Unerbittlich",
+  "fighter:spellcasting-eldritch-knight": "Zauberwirken (Mystischer Ritter)",
+  "fighter:weapon-bond": "Waffenbindung",
+  "fighter:war-magic": "Kriegsmagie",
+  "fighter:eldritch-strike": "Mystischer Schlag",
+  "fighter:arcane-charge": "Arkaner Ansturm",
+  "fighter:improved-war-magic": "Verbesserte Kriegsmagie",
+  "fighter:arcane-archer-lore": "Wissen des Arkanen Bogenschützen",
+  "fighter:arcane-shot": "Arkaner Schuss",
+  "fighter:magic-arrow": "Magischer Pfeil",
+  "fighter:curving-shot": "Gekrümmter Schuss",
+  "fighter:ever-ready-shot": "Allzeit bereiter Schuss",
+  "fighter:bonus-proficiency-cavalier": "Zusätzliche Übung (Kavalier)",
+  "fighter:born-to-the-saddle": "Für den Sattel geboren",
+  "fighter:unwavering-mark": "Unerschütterliche Markierung",
+  "fighter:warding-maneuver": "Schützendes Manöver",
+  "fighter:hold-the-line": "Stellung halten",
+  "fighter:ferocious-charger": "Wilder Ansturm",
+  "fighter:vigilant-defender": "Wachsamer Verteidiger",
+  "fighter:bonus-proficiency-samurai": "Zusätzliche Übung (Samurai)",
+  "fighter:fighting-spirit": "Kampfgeist",
+  "fighter:elegant-courtier": "Eleganter Höfling",
+  "fighter:tireless-spirit": "Unermüdlicher Geist",
+  "fighter:rapid-strike": "Schneller Schlag",
+  "fighter:strength-before-death": "Stärke vor dem Tod",
+  "fighter:manifest-echo": "Echo manifestieren",
+  "fighter:unleash-incarnation": "Inkarnation entfesseln",
+  "fighter:echo-avatar": "Echo-Avatar",
+  "fighter:shadow-martyr": "Schattenmärtyrer",
+  "fighter:reclaim-potential": "Potenzial zurückfordern",
+  "fighter:legion-of-one": "Legion aus einem",
+  "fighter:psionic-power-psi-warrior": "Psionische Macht (Psi-Krieger)",
+  "fighter:protective-field": "Schutzfeld",
+  "fighter:psionic-strike": "Psionischer Schlag",
+  "fighter:telekinetic-movement": "Telekinetische Bewegung",
+  "fighter:telekinetic-adept": "Telekinetischer Adept",
+  "fighter:guarded-mind": "Geschützter Geist",
+  "fighter:bulwark-of-force": "Bollwerk der Kraft",
+  "fighter:telekinetic-master": "Telekinetischer Meister",
+  "fighter:bonus-proficiencies-rune-knight": "Zusätzliche Übung (Runenritter)",
+  "fighter:rune-carver": "Runenschnitzer",
+  "fighter:giants-might": "Macht des Riesen",
+  "fighter:runic-shield": "Runenschild",
+  "fighter:great-stature": "Große Statur",
+  "fighter:master-of-runes": "Meister der Runen",
+  "fighter:runic-juggernaut": "Runenkoloss",
+  "fighter:rallying-cry": "Sammelruf",
+  "fighter:royal-envoy": "Königlicher Gesandter",
+  "fighter:inspiring-surge": "Inspirierender Tatendrang",
+  "fighter:bulwark": "Bollwerk",
+  "monk:shadow-arts": "Schattenkünste",
+  "monk:shadow-step": "Schattenschritt",
+  "monk:cloak-of-shadows": "Mantel der Schatten",
+  "monk:opportunist": "Opportunist",
+  "monk:disciple-of-the-elements": "Schüler der Elemente",
+  "monk:elemental-discipline-6th": "Elementare Disziplin (6.)",
+  "monk:elemental-discipline-11th": "Elementare Disziplin (11.)",
+  "monk:elemental-discipline-17th": "Elementare Disziplin (17.)",
+  "monk:bonus-proficiencies-drunken-master": "Zusätzliche Übung (Betrunkener Meister)",
+  "monk:drunken-technique": "Trunkene Technik",
+  "monk:tipsy-sway": "Beschwipstes Wanken",
+  "monk:drunkards-luck": "Glück des Betrunkenen",
+  "monk:intoxicated-frenzy": "Berauschte Raserei",
+  "monk:path-of-the-kensei": "Pfad des Kensei",
+  "monk:kenseis-shot": "Schuss des Kensei",
+  "monk:one-with-the-blade": "Eins mit der Klinge",
+  "monk:sharpen-the-blade": "Klinge schärfen",
+  "monk:unerring-accuracy": "Unfehlbare Genauigkeit",
+  "monk:radiant-sun-bolt": "Gleißender Sonnenblitz",
+  "monk:searing-arc-strike": "Sengender Bogenschlag",
+  "monk:searing-sunburst": "Sengender Sonnenausbruch",
+  "monk:sun-shield": "Sonnenschild",
+  "monk:touch-of-death": "Berührung des Todes",
+  "monk:hour-of-reaping": "Stunde der Ernte",
+  "monk:mastery-of-death": "Herrschaft über den Tod",
+  "monk:touch-of-the-long-death": "Berührung des langen Todes",
+  "monk:implements-of-mercy": "Werkzeuge der Gnade",
+  "monk:hand-of-healing": "Hand der Heilung",
+  "monk:hand-of-harm": "Hand des Leids",
+  "monk:physicians-touch": "Berührung des Arztes",
+  "monk:flurry-of-healing-and-harm": "Hagel aus Heilung und Leid",
+  "monk:hand-of-ultimate-mercy": "Hand der letzten Gnade",
+  "monk:arms-of-the-astral-self": "Arme des Astralselbst",
+  "monk:visage-of-the-astral-self": "Antlitz des Astralselbst",
+  "monk:body-of-the-astral-self": "Körper des Astralselbst",
+  "monk:awakened-astral-self": "Erwachtes Astralselbst",
+  "monk:draconic-disciple": "Drachenschüler",
+  "monk:breath-of-the-dragon": "Atem des Drachen",
+  "monk:wings-unfurled": "Entfaltete Schwingen",
+  "monk:aspect-of-the-wyrm": "Aspekt des Wyrms",
+  "monk:ascendant-aspect": "Aspekt des Aufstiegs",
+  "paladin:channel-divinity-sacred-weapon": "Göttliche Macht fokussieren: Heilige Waffe",
+  "paladin:channel-divinity-turn-the-unholy": "Göttliche Macht fokussieren: Vertreibe die Unheiligen",
+  "paladin:channel-divinity-natures-wrath": "Göttliche Macht fokussieren: Zorn der Natur",
+  "paladin:channel-divinity-turn-the-faithless": "Göttliche Macht fokussieren: Ungläubige vertreiben",
+  "paladin:aura-of-warding": "Aura der Abwehr",
+  "paladin:undying-sentinel": "Unsterblicher Wächter",
+  "paladin:elder-champion": "Uralter Streiter",
+  "paladin:channel-divinity-abjure-enemy": "Göttliche Macht fokussieren: Feind abschwören",
+  "paladin:channel-divinity-vow-of-enmity": "Göttliche Macht fokussieren: Gelübde der Feindschaft",
+  "paladin:relentless-avenger": "Unerbittlicher Rächer",
+  "paladin:soul-of-vengeance": "Seele der Rache",
+  "paladin:avenging-angel": "Racheengel",
+  "paladin:channel-divinity-conquering-presence": "Göttliche Macht fokussieren: Bezwingende Präsenz",
+  "paladin:channel-divinity-guided-strike": "Göttliche Macht fokussieren: Gelenkter Schlag",
+  "paladin:aura-of-conquest": "Aura der Eroberung",
+  "paladin:scornful-rebuke": "Verächtlicher Tadel",
+  "paladin:invincible-conqueror": "Unbesiegbarer Eroberer",
+  "paladin:channel-divinity-emissary-of-peace": "Göttliche Macht fokussieren: Gesandter des Friedens",
+  "paladin:channel-divinity-rebuke-the-violent": "Göttliche Macht fokussieren: Gewalt tadeln",
+  "paladin:aura-of-the-guardian": "Aura des Wächters",
+  "paladin:protective-spirit": "Schützender Geist",
+  "paladin:emissary-of-redemption": "Gesandter der Erlösung",
+  "paladin:channel-divinity-peerless-athlete": "Göttliche Macht fokussieren: Unvergleichlicher Athlet",
+  "paladin:channel-divinity-inspiring-smite": "Göttliche Macht fokussieren: Inspirierendes Niederstrecken",
+  "paladin:aura-of-alacrity": "Aura der Behändigkeit",
+  "paladin:glorious-defense": "Glorreiche Verteidigung",
+  "paladin:living-legend": "Lebende Legende",
+  "paladin:channel-divinity-watchers-will": "Göttliche Macht fokussieren: Wille des Wächters",
+  "paladin:channel-divinity-abjure-the-extraplanar": "Göttliche Macht fokussieren: Außerweltliches vertreiben",
+  "paladin:aura-of-the-sentinel": "Aura des Wachpostens",
+  "paladin:vigilant-rebuke": "Wachsamer Tadel",
+  "paladin:mortal-bulwark": "Bollwerk der Sterblichen",
+  "paladin:channel-divinity-champion-challenge": "Göttliche Macht fokussieren: Herausforderung des Champions",
+  "paladin:channel-divinity-turn-the-tide": "Göttliche Macht fokussieren: Das Blatt wenden",
+  "paladin:divine-allegiance": "Göttliche Gefolgschaft",
+  "paladin:unyielding-spirit": "Unbeugsamer Geist",
+  "paladin:exalted-champion": "Erhabener Champion",
+  "paladin:channel-divinity-control-undead": "Göttliche Macht fokussieren: Untote kontrollieren",
+  "paladin:channel-divinity-dreadful-aspect": "Göttliche Macht fokussieren: Furchterregendes Antlitz",
+  "paladin:aura-of-hate": "Aura des Hasses",
+  "paladin:supernatural-resistance": "Übernatürliche Widerstandskraft",
+  "paladin:dread-lord": "Fürst des Schreckens",
+  "ranger:rangers-companion": "Gefährte des Waldläufers",
+  "ranger:exceptional-training": "Außergewöhnliche Ausbildung",
+  "ranger:bestial-fury": "Bestialischer Zorn",
+  "ranger:share-spells": "Zauber teilen",
+  "ranger:dread-ambusher": "Furchtbarer Hinterhalt",
+  "ranger:umbral-sight": "Schattensicht",
+  "ranger:iron-mind": "Eiserner Geist",
+  "ranger:stalkers-flurry": "Hagel des Pirschers",
+  "ranger:shadowy-dodge": "Schattenhaftes Ausweichen",
+  "ranger:detect-portal": "Portal entdecken",
+  "ranger:planar-warrior": "Ebenenkrieger",
+  "ranger:ethereal-step": "Ätherischer Schritt",
+  "ranger:distant-strike": "Ferner Schlag",
+  "ranger:spectral-defense": "Geisterhafte Verteidigung",
+  "ranger:hunters-sense": "Gespür des Jägers",
+  "ranger:slayers-prey": "Beute des Töters",
+  "ranger:supernatural-defense": "Übernatürliche Verteidigung",
+  "ranger:magic-users-nemesis": "Verderben der Zauberkundigen",
+  "ranger:slayers-counter": "Konter des Töters",
+  "ranger:dreadful-strikes": "Furchtbare Schläge",
+  "ranger:otherworldly-glamour": "Jenseitiger Zauberglanz",
+  "ranger:fey-wanderer-magic": "Magie des Feenwanderers",
+  "ranger:beguiling-twist": "Betörende Wendung",
+  "ranger:fey-reinforcements": "Verstärkung der Feen",
+  "ranger:misty-wanderer": "Nebelwanderer",
+  "ranger:gathered-swarm": "Gesammelter Schwarm",
+  "ranger:swarmkeeper-magic": "Magie des Schwarmhüters",
+  "ranger:writhing-tide": "Wimmelnde Flut",
+  "ranger:mighty-swarm": "Mächtiger Schwarm",
+  "ranger:swarming-dispersal": "Zerstreuung in den Schwarm",
+  "ranger:draconic-gift": "Drachengabe",
+  "ranger:drake-companion": "Drachengefährte",
+  "ranger:bond-of-fang-and-scale": "Band aus Zahn und Schuppe",
+  "ranger:drakes-breath": "Odem des Drachen",
+  "ranger:perfected-bond": "Vollkommenes Band",
+  "rogue:bonus-proficiencies-assassin": "Zusätzliche Übung (Assassine)",
+  "rogue:assassinate": "Meuchelmord",
+  "rogue:infiltration-expertise": "Meister der Infiltration",
+  "rogue:impostor": "Hochstapler",
+  "rogue:death-strike": "Todesstoß",
+  "rogue:spellcasting-arcane-trickster": "Zauberwirken (Arkaner Betrüger)",
+  "rogue:mage-hand-legerdemain": "Trickreiche Magierhand",
+  "rogue:magical-ambush": "Magischer Hinterhalt",
+  "rogue:versatile-trickster": "Vielseitiger Betrüger",
+  "rogue:spell-thief": "Zauberdieb",
+  "rogue:master-of-intrigue": "Meister der Intrige",
+  "rogue:master-of-tactics": "Meister der Taktik",
+  "rogue:insightful-manipulator": "Scharfsinniger Manipulator",
+  "rogue:misdirection": "Irreführung",
+  "rogue:soul-of-deceit": "Seele der Täuschung",
+  "rogue:fancy-footwork": "Raffinierte Beinarbeit",
+  "rogue:rakish-audacity": "Verwegene Kühnheit",
+  "rogue:panache": "Schneid",
+  "rogue:elegant-maneuver": "Elegantes Manöver",
+  "rogue:master-duelist": "Meisterduellant",
+  "rogue:ear-for-deceit": "Ohr für Lügen",
+  "rogue:eye-for-detail": "Auge fürs Detail",
+  "rogue:insightful-fighting": "Scharfsinniges Kämpfen",
+  "rogue:steady-eye": "Ruhiges Auge",
+  "rogue:unerring-eye": "Unfehlbares Auge",
+  "rogue:eye-for-weakness": "Auge für Schwächen",
+  "rogue:skirmisher": "Plänkler",
+  "rogue:survivalist": "Überlebenskünstler",
+  "rogue:superior-mobility": "Überlegene Beweglichkeit",
+  "rogue:ambush-master": "Meister des Hinterhalts",
+  "rogue:sudden-strike": "Plötzlicher Schlag",
+  "rogue:whispers-of-the-dead": "Flüstern der Toten",
+  "rogue:wails-from-the-grave": "Wehklagen aus dem Grab",
+  "rogue:tokens-of-the-departed": "Andenken der Verstorbenen",
+  "rogue:ghost-walk": "Geistergang",
+  "rogue:deaths-friend": "Freund des Todes",
+  "rogue:psionic-power-soulknife": "Psionische Macht (Seelenklinge)",
+  "rogue:psi-bolstered-knack": "Psi-gestütztes Talent",
+  "rogue:psychic-whispers": "Psychisches Flüstern",
+  "rogue:psychic-blades": "Psychische Klingen",
+  "rogue:soul-blades": "Seelenklingen",
+  "rogue:psychic-veil": "Psychischer Schleier",
+  "rogue:rend-mind": "Geist zerreißen",
+  "sorcerer:wild-magic-surge": "Ausbruch wilder Magie",
+  "sorcerer:tides-of-chaos": "Gezeiten des Chaos",
+  "sorcerer:bend-luck": "Glück beugen",
+  "sorcerer:controlled-chaos": "Kontrolliertes Chaos",
+  "sorcerer:spell-bombardment": "Zauberbombardement",
+  "sorcerer:divine-magic": "Göttliche Magie",
+  "sorcerer:favored-by-the-gods": "Von den Göttern begünstigt",
+  "sorcerer:empowered-healing": "Verstärkte Heilung",
+  "sorcerer:otherworldly-wings": "Jenseitige Schwingen",
+  "sorcerer:unearthly-recovery": "Überirdische Erholung",
+  "sorcerer:eyes-of-the-dark": "Augen der Dunkelheit",
+  "sorcerer:strength-of-the-grave": "Stärke des Grabes",
+  "sorcerer:hound-of-ill-omen": "Hund des bösen Omens",
+  "sorcerer:shadow-walk": "Schattenwandeln",
+  "sorcerer:umbral-form": "Schattengestalt",
+  "sorcerer:wind-speaker": "Windsprecher",
+  "sorcerer:tempestuous-magic": "Stürmische Magie",
+  "sorcerer:heart-of-the-storm": "Herz des Sturms",
+  "sorcerer:storm-guide": "Sturmlenker",
+  "sorcerer:storms-fury": "Zorn des Unwetters",
+  "sorcerer:wind-soul": "Windseele",
+  "sorcerer:psionic-spells": "Psionische Zauber",
+  "sorcerer:telepathic-speech": "Telepathische Rede",
+  "sorcerer:psionic-sorcery": "Psionische Zauberei",
+  "sorcerer:psychic-defenses": "Psychische Abwehr",
+  "sorcerer:revelation-in-flesh": "Offenbarung im Fleisch",
+  "sorcerer:warping-implosion": "Verzerrende Implosion",
+  "sorcerer:clockwork-magic": "Uhrwerkmagie",
+  "sorcerer:restore-balance": "Gleichgewicht herstellen",
+  "sorcerer:bastion-of-law": "Bastion des Gesetzes",
+  "sorcerer:trance-of-order": "Trance der Ordnung",
+  "sorcerer:clockwork-cavalcade": "Uhrwerk-Kavalkade",
+  "sorcerer:lunar-embodiment": "Verkörperung des Mondes",
+  "sorcerer:moon-fire": "Mondfeuer",
+  "sorcerer:lunar-boons": "Gaben des Mondes",
+  "sorcerer:waxing-and-waning": "Zunehmen und Abnehmen",
+  "sorcerer:lunar-empowerment": "Stärkung durch den Mond",
+  "sorcerer:lunar-phenomenon": "Mondphänomen",
+  "warlock:fey-presence": "Feenpräsenz",
+  "warlock:misty-escape": "Neblige Flucht",
+  "warlock:beguiling-defenses": "Betörende Abwehr",
+  "warlock:dark-delirium": "Dunkles Delirium",
+  "warlock:awakened-mind": "Erwachter Geist",
+  "warlock:entropic-ward": "Entropischer Schutz",
+  "warlock:thought-shield": "Gedankenschild",
+  "warlock:create-thrall": "Knecht erschaffen",
+  "warlock:bonus-cantrips-celestial": "Zusätzliche Zaubertricks (Himmlischer)",
+  "warlock:healing-light": "Heilendes Licht",
+  "warlock:radiant-soul": "Strahlende Seele",
+  "warlock:celestial-resilience": "Himmlische Widerstandskraft",
+  "warlock:searing-vengeance": "Sengende Vergeltung",
+  "warlock:hexblades-curse": "Fluch der Hexenklinge",
+  "warlock:hex-warrior": "Hexenkrieger",
+  "warlock:accursed-specter": "Verfluchtes Schreckgespenst",
+  "warlock:armor-of-hexes": "Rüstung der Verhexung",
+  "warlock:master-of-hexes": "Meister der Verhexung",
+  "warlock:tentacle-of-the-deeps": "Tentakel der Tiefe",
+  "warlock:gift-of-the-sea": "Gabe des Meeres",
+  "warlock:oceanic-soul": "Ozeanische Seele",
+  "warlock:guardian-coil": "Schützende Windung",
+  "warlock:grasping-tentacles": "Greifende Tentakel",
+  "warlock:fathomless-plunge": "Unergründlicher Sprung",
+  "warlock:genies-vessel": "Gefäß des Genies",
+  "warlock:elemental-gift": "Elementare Gabe",
+  "warlock:sanctuary-vessel": "Zufluchtsgefäß",
+  "warlock:limited-wish": "Eingeschränkter Wunsch",
+  "warlock:form-of-dread": "Gestalt des Schreckens",
+  "warlock:grave-touched": "Vom Grab berührt",
+  "warlock:necrotic-husk": "Nekrotische Hülle",
+  "warlock:spirit-projection": "Geistprojektion",
+  "warlock:among-the-dead": "Unter den Toten",
+  "warlock:defy-death": "Dem Tod trotzen",
+  "warlock:undying-nature": "Unsterbliche Natur",
+  "warlock:indestructible-life": "Unzerstörbares Leben",
+  "wizard:abjuration-savant": "Gelehrter der Bannmagie",
+  "wizard:arcane-ward": "Arkaner Schutz",
+  "wizard:projected-ward": "Projizierter Schutz",
+  "wizard:improved-abjuration": "Verbesserte Bannmagie",
+  "wizard:spell-resistance": "Zauberresistenz",
+  "wizard:conjuration-savant": "Gelehrter der Beschwörung",
+  "wizard:minor-conjuration": "Geringe Beschwörung",
+  "wizard:benign-transposition": "Gutartige Versetzung",
+  "wizard:focused-conjuration": "Fokussierte Beschwörung",
+  "wizard:durable-summons": "Robuste Beschworene",
+  "wizard:divination-savant": "Gelehrter der Erkenntnismagie",
+  "wizard:portent": "Vorzeichen",
+  "wizard:expert-divination": "Meister der Erkenntnis",
+  "wizard:the-third-eye": "Das dritte Auge",
+  "wizard:greater-portent": "Mächtiges Vorzeichen",
+  "wizard:enchantment-savant": "Gelehrter der Verzauberung",
+  "wizard:hypnotic-gaze": "Hypnotischer Blick",
+  "wizard:instinctive-charm": "Instinktiver Charme",
+  "wizard:split-enchantment": "Geteilte Verzauberung",
+  "wizard:alter-memories": "Erinnerungen verändern",
+  "wizard:illusion-savant": "Gelehrter der Illusion",
+  "wizard:improved-minor-illusion": "Verbesserte einfache Illusion",
+  "wizard:malleable-illusions": "Formbare Illusionen",
+  "wizard:illusory-self": "Illusionäres Selbst",
+  "wizard:illusory-reality": "Illusionäre Wirklichkeit",
+  "wizard:necromancy-savant": "Gelehrter der Nekromantie",
+  "wizard:grim-harvest": "Grausige Ernte",
+  "wizard:undead-thralls": "Untote Diener",
+  "wizard:inured-to-undeath": "An den Untod gewöhnt",
+  "wizard:command-undead": "Untote befehligen",
+  "wizard:transmutation-savant": "Gelehrter der Verwandlung",
+  "wizard:minor-alchemy": "Geringe Alchemie",
+  "wizard:transmuters-stone": "Stein des Verwandlers",
+  "wizard:shapechanger": "Gestaltwandler",
+  "wizard:master-transmuter": "Meisterverwandler",
+  "wizard:arcane-deflection": "Arkane Ablenkung",
+  "wizard:tactical-wit": "Taktischer Verstand",
+  "wizard:power-surge": "Energieschub",
+  "wizard:durable-magic": "Beständige Magie",
+  "wizard:deflecting-shroud": "Ablenkender Schleier",
+  "wizard:training-in-war-and-song": "Ausbildung in Krieg und Gesang",
+  "wizard:bladesong": "Klingenlied",
+  "wizard:extra-attack": "Zusätzlicher Angriff",
+  "wizard:song-of-defense": "Lied der Verteidigung",
+  "wizard:song-of-victory": "Lied des Sieges",
+  "wizard:chronal-shift": "Zeitliche Verschiebung",
+  "wizard:temporal-awareness": "Zeitgespür",
+  "wizard:momentary-stasis": "Augenblicklicher Stillstand",
+  "wizard:arcane-abeyance": "Arkaner Aufschub",
+  "wizard:convergent-future": "Zusammenlaufende Zukunft",
+  "wizard:adjust-density": "Dichte anpassen",
+  "wizard:gravity-well": "Schwerkraftbrunnen",
+  "wizard:violent-attraction": "Gewaltsame Anziehung",
+  "wizard:event-horizon": "Ereignishorizont",
+  "wizard:wizardly-quill": "Zauberfeder",
+  "wizard:awakened-spellbook": "Erwachtes Zauberbuch",
+  "wizard:manifest-mind": "Verstand manifestieren",
+  "wizard:master-scrivener": "Meisterschreiber",
+  "wizard:one-with-the-word": "Eins mit dem Wort",
+  "artificer:tool-proficiency-alchemist": "Werkzeugübung (Alchemist)",
+  "artificer:experimental-elixir": "Experimentelles Elixier",
+  "artificer:alchemical-savant": "Alchemistischer Gelehrter",
+  "artificer:restorative-reagents": "Stärkende Reagenzien",
+  "artificer:chemical-mastery": "Chemische Meisterschaft",
+  "artificer:tool-proficiency-armorer": "Werkzeugübung (Rüstungsschmied)",
+  "artificer:arcane-armor": "Arkane Rüstung",
+  "artificer:armor-model": "Rüstungsmodell",
+  "artificer:extra-attack": "Zusätzlicher Angriff",
+  "artificer:armor-modifications": "Rüstungsmodifikationen",
+  "artificer:perfected-armor": "Vollendete Rüstung",
+  "artificer:tool-proficiency-artillerist": "Werkzeugübung (Artillerist)",
+  "artificer:eldritch-cannon": "Mystische Kanone",
+  "artificer:arcane-firearm": "Arkane Feuerwaffe",
+  "artificer:explosive-cannon": "Explosive Kanone",
+  "artificer:fortified-position": "Befestigte Stellung",
+  "artificer:tool-proficiency-battle-smith": "Werkzeugübung (Kampfschmied)",
+  "artificer:battle-ready": "Kampfbereit",
+  "artificer:steel-defender": "Stählerner Verteidiger",
+  "artificer:arcane-jolt": "Arkaner Ruck",
+  "artificer:improved-defender": "Verbesserter Verteidiger",
+  "artificer:magical-tinkering": "Magische Tüftelei",
+  "artificer:infuse-item": "Gegenstand durchdringen",
+  "artificer:artificer-specialist": "Spezialisierung des Magieschmieds",
+  "artificer:the-right-tool-for-the-job": "Das richtige Werkzeug für die Aufgabe",
+  "artificer:tool-expertise": "Werkzeugexpertise",
+  "artificer:flash-of-genius": "Geistesblitz",
+  "artificer:magic-item-adept": "Kenner magischer Gegenstände",
+  "artificer:magic-item-savant": "Gelehrter magischer Gegenstände",
+  "artificer:magic-item-master": "Meister magischer Gegenstände",
+  "artificer:spell-storing-item": "Zauberspeichernder Gegenstand",
+  "artificer:soul-of-artifice": "Seele der Magieschmiedekunst",
+  "artificer:spellcasting": "Zauberwirken",
+  "artificer:ability-score-improvement": "Attributswerterhöhung",
+  "artificer:lightning-launcher": "Blitzwerfer",
+  "artificer:thunder-gauntlets": "Donnerhandschuhe",
+  "artificer:activate-cannon": "Kanone einsetzen",
+  "artificer:the-cannon": "Die Kanone"
+ },
+ "subclasses": {
+  "barbarian:Path of the Berserker": "Pfad des Berserkers",
+  "barbarian:Path of the Totem Warrior": "Pfad des Totemkriegers",
+  "barbarian:Path of the Ancestral Guardian": "Pfad des Ahnenwächters",
+  "barbarian:Path of the Storm Herald": "Pfad des Sturmherolds",
+  "barbarian:Path of the Zealot": "Pfad des Zeloten",
+  "barbarian:Path of the Beast": "Pfad der Bestie",
+  "barbarian:Path of Wild Magic": "Pfad der Wilden Magie",
+  "barbarian:Path of the Giant": "Pfad des Riesen",
+  "barbarian:Path of the Battlerager": "Pfad des Schlachtenwüters",
+  "bard:College of Lore": "Schule des Wissens",
+  "bard:College of Valor": "Schule des Heldenmuts",
+  "bard:College of Glamour": "Schule des Zauberglanzes",
+  "bard:College of Swords": "Schule der Schwerter",
+  "bard:College of Whispers": "Schule des Flüsterns",
+  "bard:College of Eloquence": "Schule der Beredsamkeit",
+  "bard:College of Creation": "Schule der Schöpfung",
+  "bard:College of Spirits": "Schule der Geister",
+  "cleric:Life Domain": "Domäne des Lebens",
+  "cleric:Knowledge Domain": "Domäne des Wissens",
+  "cleric:Light Domain": "Domäne des Lichts",
+  "cleric:Nature Domain": "Domäne der Natur",
+  "cleric:Tempest Domain": "Domäne des Sturms",
+  "cleric:Trickery Domain": "Domäne der List",
+  "cleric:War Domain": "Domäne des Krieges",
+  "cleric:Death Domain": "Domäne des Todes",
+  "cleric:Forge Domain": "Domäne der Schmiede",
+  "cleric:Grave Domain": "Domäne des Grabes",
+  "cleric:Order Domain": "Domäne der Ordnung",
+  "cleric:Peace Domain": "Domäne des Friedens",
+  "cleric:Twilight Domain": "Domäne des Zwielichts",
+  "cleric:Arcana Domain": "Domäne der Arkana",
+  "druid:Circle of the Land": "Zirkel des Landes",
+  "druid:Circle of the Moon": "Zirkel des Mondes",
+  "druid:Circle of Dreams": "Zirkel der Träume",
+  "druid:Circle of the Shepherd": "Zirkel des Hirten",
+  "druid:Circle of Spores": "Zirkel der Sporen",
+  "druid:Circle of Stars": "Zirkel der Sterne",
+  "druid:Circle of Wildfire": "Zirkel des Lauffeuers",
+  "fighter:Champion": "Champion",
+  "fighter:Battle Master": "Kampfmeister",
+  "fighter:Eldritch Knight": "Mystischer Ritter",
+  "fighter:Arcane Archer": "Arkaner Bogenschütze",
+  "fighter:Cavalier": "Kavalier",
+  "fighter:Samurai": "Samurai",
+  "fighter:Echo Knight": "Echoritter",
+  "fighter:Psi Warrior": "Psi-Krieger",
+  "fighter:Rune Knight": "Runenritter",
+  "fighter:Banneret": "Bannerherr",
+  "monk:Way of the Open Hand": "Weg der Offenen Hand",
+  "monk:Way of Shadow": "Weg der Schatten",
+  "monk:Way of the Four Elements": "Weg der vier Elemente",
+  "monk:Way of the Drunken Master": "Weg des betrunkenen Meisters",
+  "monk:Way of the Kensei": "Weg des Kensei",
+  "monk:Way of the Sun Soul": "Weg der Sonnenseele",
+  "monk:Way of the Long Death": "Weg des langen Todes",
+  "monk:Way of Mercy": "Weg der Gnade",
+  "monk:Way of the Astral Self": "Weg des Astralselbst",
+  "monk:Way of the Ascendant Dragon": "Weg des aufsteigenden Drachen",
+  "paladin:Oath of Devotion": "Schwur der Hingabe",
+  "paladin:Oath of the Ancients": "Schwur der Alten",
+  "paladin:Oath of Vengeance": "Schwur der Rache",
+  "paladin:Oath of Conquest": "Schwur der Eroberung",
+  "paladin:Oath of Redemption": "Schwur der Erlösung",
+  "paladin:Oath of Glory": "Schwur des Ruhms",
+  "paladin:Oath of the Watchers": "Schwur der Wächter",
+  "paladin:Oath of the Crown": "Schwur der Krone",
+  "paladin:Oathbreaker": "Schwurbrecher",
+  "ranger:Hunter": "Jäger",
+  "ranger:Beast Master": "Herr der Tiere",
+  "ranger:Gloom Stalker": "Düsterpirscher",
+  "ranger:Horizon Walker": "Horizontwanderer",
+  "ranger:Monster Slayer": "Monstertöter",
+  "ranger:Fey Wanderer": "Feenwanderer",
+  "ranger:Swarmkeeper": "Schwarmhüter",
+  "ranger:Drakewarden": "Drachenhüter",
+  "rogue:Thief": "Dieb",
+  "rogue:Assassin": "Assassine",
+  "rogue:Arcane Trickster": "Arkaner Betrüger",
+  "rogue:Mastermind": "Drahtzieher",
+  "rogue:Swashbuckler": "Draufgänger",
+  "rogue:Inquisitive": "Ermittler",
+  "rogue:Scout": "Späher",
+  "rogue:Phantom": "Phantom",
+  "rogue:Soulknife": "Seelenklinge",
+  "sorcerer:Draconic Bloodline": "Drakonische Blutlinie",
+  "sorcerer:Wild Magic": "Wilde Magie",
+  "sorcerer:Divine Soul": "Göttliche Seele",
+  "sorcerer:Shadow Magic": "Schattenmagie",
+  "sorcerer:Storm Sorcery": "Sturmzauberei",
+  "sorcerer:Aberrant Mind": "Aberranter Geist",
+  "sorcerer:Clockwork Soul": "Uhrwerkseele",
+  "sorcerer:Lunar Sorcery": "Mondzauberei",
+  "warlock:The Fiend": "Der Unhold",
+  "warlock:The Archfey": "Der Erzfey",
+  "warlock:The Great Old One": "Der Große Alte",
+  "warlock:The Celestial": "Der Himmlische",
+  "warlock:The Hexblade": "Die Hexenklinge",
+  "warlock:The Fathomless": "Der Unergründliche",
+  "warlock:The Genie": "Der Genie",
+  "warlock:The Undead": "Der Untote",
+  "warlock:The Undying": "Der Unsterbliche",
+  "wizard:School of Evocation": "Schule der Hervorrufungsmagie",
+  "wizard:School of Abjuration": "Schule der Bannmagie",
+  "wizard:School of Conjuration": "Schule der Beschwörung",
+  "wizard:School of Divination": "Schule der Erkenntnismagie",
+  "wizard:School of Enchantment": "Schule der Verzauberung",
+  "wizard:School of Illusion": "Schule der Illusion",
+  "wizard:School of Necromancy": "Schule der Nekromantie",
+  "wizard:School of Transmutation": "Schule der Verwandlung",
+  "wizard:War Magic": "Kriegsmagie",
+  "wizard:Bladesinging": "Klingensänger",
+  "wizard:Chronurgy Magic": "Chronurgie",
+  "wizard:Graviturgy Magic": "Graviturgie",
+  "wizard:Order of Scribes": "Orden der Schriftgelehrten",
+  "artificer:Alchemist": "Alchemist",
+  "artificer:Armorer": "Rüstungsschmied",
+  "artificer:Artillerist": "Artillerist",
+  "artificer:Battle Smith": "Kampfschmied"
+ },
+ "resources": {
+  "rage": "Kampfrausch",
+  "inspiring_leader": "Inspirierender Anführer",
+  "second_wind": "Durchschnaufen",
+  "channel_divinity": "Göttliche Macht fokussieren",
+  "wild_shape": "Tiergestalt",
+  "divine_sense": "Göttliches Gespür",
+  "arcane_recovery": "Arkane Erholung",
+  "natural_recovery": "Natürliche Erholung",
+  "cleansing_touch": "Reinigende Berührung",
+  "stroke_of_luck": "Glückstreffer",
+  "relentless_rage": "Unerbittlicher Kampfrausch",
+  "wholeness_of_body": "Unversehrtheit des Körpers",
+  "eldritch_master": "Mystischer Meister",
+  "overchannel": "Überladen",
+  "dark_ones_own_luck": "Schicksal des Dunklen Meisters",
+  "hurl_through_hell": "Schlund des Wahnsinns",
+  "mystic_arcanum_6": "Mystisches Arkanum (6. Grad)",
+  "mystic_arcanum_7": "Mystisches Arkanum (7. Grad)",
+  "mystic_arcanum_8": "Mystisches Arkanum (8. Grad)",
+  "mystic_arcanum_9": "Mystisches Arkanum (9. Grad)",
+  "mystery_silver_tongue": "Silberzunge",
+  "mystery_vanish": "Verschwinden",
+  "sub_fighting_spirit": "Kampfgeist",
+  "sub_giants_might": "Macht des Riesen",
+  "sub_runic_shield": "Runenschild",
+  "sub_unleash_incarnation": "Inkarnation entfesseln",
+  "sub_reclaim_potential": "Potenzial zurückfordern",
+  "sub_shadow_martyr": "Schattenmärtyrer",
+  "sub_warding_maneuver": "Schützendes Manöver",
+  "sub_strength_before_death": "Stärke vor dem Tod",
+  "sub_arcane_shot": "Arkaner Schuss",
+  "sub_warding_flare": "Schützendes Aufflackern",
+  "sub_wrath_of_the_storm": "Zorn des Sturms",
+  "sub_war_priest": "Kriegspriester",
+  "sub_eyes_of_the_grave": "Augen des Grabes",
+  "sub_sentinel_at_deaths_door": "Wächter an der Schwelle des Todes",
+  "sub_blessing_of_the_forge": "Segen der Schmiede",
+  "sub_eyes_of_night": "Augen der Nacht",
+  "sub_visions_of_the_past": "Visionen der Vergangenheit",
+  "sub_emboldening_bond": "Ermutigendes Band",
+  "sub_steps_of_night": "Schritte der Nacht",
+  "sub_balm_of_the_summer_court": "Balsam des Sommerhofs",
+  "sub_hidden_paths": "Verborgene Pfade",
+  "sub_eldritch_cannon": "Mystische Kanone",
+  "sub_spirit_totem": "Geistertotem",
+  "sub_faithful_summons": "Treue Beschworene",
+  "sub_fungal_infestation": "Pilzbefall",
+  "sub_star_map": "Sternenkarte",
+  "sub_cosmic_omen": "Kosmisches Omen",
+  "sub_blazing_revival": "Lodernde Wiederkehr",
+  "sub_walker_in_dreams": "Traumwandler",
+  "sub_enthralling_performance": "Fesselnde Darbietung",
+  "sub_mantle_of_majesty": "Mantel der Majestät",
+  "sub_unbreakable_majesty": "Unantastbare Majestät",
+  "sub_words_of_terror": "Worte des Schreckens",
+  "sub_mantle_of_whispers": "Mantel des Flüsterns",
+  "sub_shadow_lore": "Schattenwissen",
+  "sub_infectious_inspiration": "Ansteckende Inspiration",
+  "sub_universal_speech": "Universelle Sprache",
+  "sub_performance_of_creation": "Darbietung der Schöpfung",
+  "sub_animating_performance": "Belebende Darbietung",
+  "sub_spirit_session": "Geistersitzung",
+  "sub_zealous_presence": "Fanatische Präsenz",
+  "sub_consult_the_spirits": "Geister befragen",
+  "sub_magic_awareness": "Magiegespür",
+  "sub_bolstering_magic": "Stärkende Magie",
+  "sub_infectious_fury": "Ansteckender Zorn",
+  "sub_call_the_hunt": "Ruf zur Jagd",
+  "sub_hexblades_curse": "Fluch der Hexenklinge",
+  "sub_fey_presence": "Feenpräsenz",
+  "sub_misty_escape": "Neblige Flucht",
+  "sub_dark_delirium": "Dunkles Delirium",
+  "sub_entropic_ward": "Entropischer Schutz",
+  "sub_healing_light": "Heilendes Licht",
+  "sub_searing_vengeance": "Sengende Vergeltung",
+  "sub_accursed_specter": "Verfluchtes Schreckgespenst",
+  "sub_tentacle_of_the_deep": "Tentakel der Tiefe",
+  "sub_grasping_tentacles": "Greifende Tentakel",
+  "sub_fathomless_plunge": "Unergründlicher Sprung",
+  "sub_form_of_dread": "Gestalt des Schreckens",
+  "sub_necrotic_husk": "Nekrotische Hülle",
+  "sub_spirit_projection": "Geistprojektion",
+  "sub_defy_death": "Dem Tod trotzen",
+  "sub_indestructible_life": "Unzerstörbares Leben",
+  "sub_limited_wish": "Eingeschränkter Wunsch",
+  "sub_tides_of_chaos": "Gezeiten des Chaos",
+  "sub_favored_by_the_gods": "Von den Göttern begünstigt",
+  "sub_unearthly_recovery": "Überirdische Erholung",
+  "sub_strength_of_the_grave": "Stärke des Grabes",
+  "sub_restore_balance": "Gleichgewicht herstellen",
+  "sub_trance_of_order": "Trance der Ordnung",
+  "sub_clockwork_cavalcade": "Uhrwerk-Kavalkade",
+  "sub_warping_implosion": "Verzerrende Implosion",
+  "sub_lunar_phenomenon": "Mondphänomen",
+  "sub_lunar_boons": "Gaben des Mondes",
+  "sub_illusory_self": "Illusionäres Selbst",
+  "sub_benign_transposition": "Gutartige Versetzung",
+  "sub_shapechanger": "Gestaltwandler",
+  "sub_third_eye": "Das dritte Auge",
+  "sub_bladesong": "Klingenlied",
+  "sub_chronal_shift": "Zeitliche Verschiebung",
+  "sub_momentary_stasis": "Augenblicklicher Stillstand",
+  "sub_arcane_abeyance": "Arkaner Aufschub",
+  "sub_violent_attraction": "Gewaltsame Anziehung",
+  "sub_event_horizon": "Ereignishorizont",
+  "sub_whispers_of_the_dead": "Flüstern der Toten",
+  "sub_manifest_mind": "Verstand manifestieren",
+  "sub_awakened_spellbook": "Erwachtes Zauberbuch",
+  "sub_master_scrivener": "Meisterschreiber",
+  "sub_one_with_the_word": "Eins mit dem Wort",
+  "sub_hunters_sense": "Gespür des Jägers",
+  "sub_magic_users_nemesis": "Verderben der Zauberkundigen",
+  "sub_ethereal_step": "Ätherischer Schritt",
+  "sub_detect_portal": "Portal entdecken",
+  "sub_writhing_tide": "Wimmelnde Flut",
+  "sub_swarming_dispersal": "Zerstreuung in den Schwarm",
+  "sub_misty_wanderer": "Nebelwanderer",
+  "sub_fey_reinforcements": "Verstärkung der Feen",
+  "sub_drake_companion": "Drachengefährte",
+  "sub_drakes_breath": "Odem des Drachen",
+  "sub_wails_from_the_grave": "Wehklagen aus dem Grab",
+  "sub_ghost_walk": "Geistergang",
+  "sub_psychic_veil": "Psychischer Schleier",
+  "sub_rend_mind": "Geist zerreißen",
+  "sub_spell_thief": "Zauberdieb",
+  "sub_unerring_eye": "Unfehlbares Auge",
+  "sub_master_duelist": "Meisterduellant",
+  "sub_wholeness_of_body_mercy": "Hand der letzten Gnade",
+  "sub_breath_of_the_dragon": "Atem des Drachen",
+  "sub_wings_unfurled": "Entfaltete Schwingen",
+  "sub_aspect_of_the_wyrm": "Aspekt des Wyrms",
+  "sub_glorious_defense": "Glorreiche Verteidigung",
+  "sub_undying_sentinel": "Unsterblicher Wächter",
+  "art_experimental_elixir": "Experimentelles Elixier",
+  "art_arcane_jolt": "Arkaner Ruck",
+  "art_restorative_reagents": "Stärkende Reagenzien",
+  "sub_embodiment_of_the_law": "Verkörperung des Gesetzes",
+  "sub_cauterizing_flames": "Ausbrennende Flammen",
+  "sub_unwavering_mark": "Unerschütterliche Markierung",
+  "sub_telekinetic_movement": "Telekinetische Bewegung",
+  "sub_bulwark_of_force": "Bollwerk der Kraft",
+  "sub_telekinetic_master": "Telekinetischer Meister",
+  "sub_elder_champion": "Uralter Streiter",
+  "sub_avenging_angel": "Racheengel",
+  "sub_invincible_conqueror": "Unbesiegbarer Eroberer",
+  "sub_living_legend": "Lebende Legende",
+  "sub_mortal_bulwark": "Bollwerk der Sterblichen",
+  "sub_exalted_champion": "Erhabener Champion",
+  "sub_dread_lord": "Fürst des Schreckens",
+  "sub_wind_soul": "Windseele",
+  "sub_elemental_gift": "Elementare Gabe",
+  "sub_perfected_armor": "Vollendete Rüstung",
+  "sub_arcane_ward": "Arkaner Schutz",
+  "feat_fade_away": "Verblassen",
+  "feat_dragon_fear": "Drachenfurcht",
+  "feat_second_chance": "Zweite Chance",
+  "feat_orcish_fury": "Orkische Wut",
+  "holy_nimbus": "Heiliger Nimbus",
+  "divine_intervention": "Göttliche Intervention",
+  "elemental_affinity": "Elementare Affinität",
+  "dragon_wings": "Drachenflügel",
+  "draconic_presence": "Drakonische Präsenz",
+  "ki": "Ki-Punkte",
+  "sorcery_points": "Zaubereipunkte",
+  "luck_points": "Glückspunkte",
+  "ki_inner_resilience": "Ki-Punkte (Innere Widerstandskraft)",
+  "superiority_dice_martial_adept": "Überlegenheitswürfel (Kampfkundiger)",
+  "sorcery_points_metamagic_adept": "Zaubereipunkte (Kenner der Metamagie)",
+  "chef_treats": "Leckerbissen des Kochs",
+  "action_surge": "Tatendrang",
+  "bardic_inspiration": "Bardische Inspiration",
+  "lay_on_hands": "Handauflegen (Trefferpunktevorrat)",
+  "relentless_endurance": "Unermüdliches Durchhaltevermögen",
+  "breath_weapon": "Odemwaffe",
+  "indomitable": "Unbeugsamkeit",
+  "inspiration": "Inspiration",
+  "signature_spell_1": "Charakteristischer Zauber (erster)",
+  "signature_spell_2": "Charakteristischer Zauber (zweiter)",
+  "sub_superiority_dice": "Überlegenheitswürfel",
+  "sub_psionic_energy": "Psionische Energiewürfel",
+  "sub_psionic_recovery": "Psionische Erholung",
+  "sub_genies_vessel": "Rast in der Flasche",
+  "sub_lunar_free_cast": "Kostenloser Zauber (Verkörperung des Mondes)",
+  "sub_waxing_and_waning": "Zauber aus Zunehmen und Abnehmen",
+  "sub_portent": "Vorzeichenwürfel",
+  "sub_power_surge": "Energieschübe",
+  "sub_manifest_mind_casts": "Zauber durch den manifestierten Verstand",
+  "sub_defensive_field": "Verteidigungsfeld",
+  "sub_arcane_ward_raised": "Arkaner Schutz errichtet",
+  "sub_cloud_rune": "Wolkenrune",
+  "sub_stone_rune": "Steinrune",
+  "sub_fire_rune": "Feuerrune",
+  "sub_frost_rune": "Frostrune",
+  "sub_hill_rune": "Hügelrune",
+  "sub_storm_rune": "Sturmrune",
+  "race_stones_endurance": "Ausdauer des Steins",
+  "race_healing_hands": "Heilende Hände",
+  "race_celestial_revelation": "Himmlische Offenbarung",
+  "race_hidden_step": "Verborgener Schritt",
+  "race_fury_of_the_small": "Zorn der Kleinen",
+  "race_hungry_jaws": "Hungriger Kiefer",
+  "race_feline_agility": "Katzenhafte Gewandtheit",
+  "race_saving_face": "Das Gesicht wahren",
+  "race_grovel": "Kriechen, kauern und betteln",
+  "race_rabbit_hop": "Kaninchensprung",
+  "race_shifting": "Wandlung",
+  "art_flash_of_genius": "Geistesblitz",
+  "art_right_tool": "Das richtige Werkzeug für die Aufgabe",
+  "art_infuse_item": "Gegenstand durchdringen",
+  "art_spell_storing_item": "Zauberspeichernder Gegenstand",
+  "art_chemical_mastery_restoration": "Chemische Meisterschaft: Vollständige Genesung",
+  "art_chemical_mastery_heal": "Chemische Meisterschaft: Heilung",
+  "one_with_shadows": "Eins mit den Schatten"
+ },
+ "subclasses_other": {
+  "barbarian:wild-magic-barbarian": "Pfad der Wilden Magie",
+  "bard:blade": "Schule der Schwerter",
+  "druid:circle-of-the-stars": "Zirkel der Sterne",
+  "fighter:battlemaster": "Kampfmeister",
+  "fighter:cavalier-fighter": "Kavalier",
+  "fighter:samurai-fighter": "Samurai",
+  "fighter:psi-knight": "Psi-Krieger",
+  "fighter:purple-dragon-knight": "Bannerherr",
+  "fighter:banneret-fighter": "Bannerherr",
+  "monk:shadow-monk": "Weg der Schatten",
+  "monk:elemental-monk": "Weg der vier Elemente",
+  "monk:dragon-monk": "Weg des aufsteigenden Drachen",
+  "paladin:green-knight": "Schwur der Alten",
+  "paladin:dark-knight": "Schwur der Rache",
+  "paladin:oath-breaker": "Schwurbrecher",
+  "paladin:oathbreaker-paladin": "Schwurbrecher",
+  "ranger:beastmaster": "Herr der Tiere",
+  "ranger:swarm-keeper": "Schwarmhüter",
+  "ranger:drake-warden": "Drachenhüter",
+  "rogue:assassin-rogue": "Assassine",
+  "rogue:mastermind-rogue": "Drahtzieher",
+  "rogue:swashbuckler-rogue": "Draufgänger",
+  "rogue:inquisitive-rogue": "Ermittler",
+  "rogue:detective": "Ermittler",
+  "rogue:scout-rogue": "Späher",
+  "rogue:phantom-rogue": "Phantom",
+  "rogue:soulknife-rogue": "Seelenklinge",
+  "rogue:soul-knife": "Seelenklinge",
+  "sorcerer:wild-magic-sorcerer": "Wilde Magie",
+  "sorcerer:favored-soul": "Göttliche Seele",
+  "sorcerer:shadow-sorcerer": "Schattenmagie",
+  "sorcerer:stormborn": "Sturmzauberei",
+  "sorcerer:psionic-soul": "Aberranter Geist",
+  "sorcerer:moon-sorcerer": "Mondzauberei",
+  "warlock:fey-patron": "Der Erzfey",
+  "warlock:goo": "Der Große Alte",
+  "warlock:undead-patron": "Der Untote",
+  "wizard:abjurer": "Schule der Bannmagie",
+  "wizard:conjurer": "Schule der Beschwörung",
+  "wizard:diviner": "Schule der Erkenntnismagie",
+  "wizard:enchanter": "Schule der Verzauberung",
+  "wizard:illusionist": "Schule der Illusion",
+  "wizard:necromancer": "Schule der Nekromantie",
+  "wizard:transmuter": "Schule der Verwandlung",
+  "wizard:war-mage": "Kriegsmagie",
+  "wizard:school-of-war-magic": "Kriegsmagie",
+  "wizard:war-magic-wizard": "Kriegsmagie",
+  "wizard:bladesinger": "Klingensänger",
+  "wizard:school-of-bladesinging": "Klingensänger",
+  "wizard:chronurgy": "Chronurgie",
+  "wizard:chronurgist": "Chronurgie",
+  "wizard:graviturgy": "Graviturgie",
+  "wizard:graviturgist": "Graviturgie",
+  "wizard:scribes": "Orden der Schriftgelehrten",
+  "wizard:scribe-wizard": "Orden der Schriftgelehrten",
+  "artificer:alchemist-artificer": "Alchemist",
+  "artificer:armorer-artificer": "Rüstungsschmied",
+  "artificer:artillerist-artificer": "Artillerist",
+  "artificer:battlesmith": "Kampfschmied",
+  "cleric:storm-domain": "Domäne des Sturms"
+ },
+ "gear_other": {
+  "vial of acid": "Säure (Phiole)",
+  "alchemists fire": "Alchemistenfeuer (Flasche)",
+  "flask of alchemists fire": "Alchemistenfeuer (Flasche)",
+  "antitoxin": "Gegengift (Phiole)",
+  "arcane focus orb": "Kugel",
+  "arcane focus rod": "Rute",
+  "arcane focus wand": "Zauberstab",
+  "ball bearings": "Metallkügelchen (Beutel mit 1.000 Stück)",
+  "bag of 1000 ball bearings": "Metallkügelchen (Beutel mit 1.000 Stück)",
+  "bag of 1 000 ball bearings": "Metallkügelchen (Beutel mit 1.000 Stück)",
+  "ball bearings bag of 1 000": "Metallkügelchen (Beutel mit 1.000 Stück)",
+  "winter blanket": "Decke",
+  "incense block": "Block Weihrauch",
+  "glass bottle": "Flasche (Glas)",
+  "caltrops": "Krähenfüße (Beutel mit 20 Stück)",
+  "bag of caltrops": "Krähenfüße (Beutel mit 20 Stück)",
+  "crossbow bolt case": "Behälter (Armbrustbolzen)",
+  "bolt case": "Behälter (Armbrustbolzen)",
+  "scroll case": "Behälter (Karte oder Schriftrolle)",
+  "map case": "Behälter (Karte oder Schriftrolle)",
+  "map or scroll case": "Behälter (Karte oder Schriftrolle)",
+  "chain": "Kette (3 Meter)",
+  "10 feet of chain": "Kette (3 Meter)",
+  "chalk": "Kreide (1 Stück)",
+  "piece of chalk": "Kreide (1 Stück)",
+  "common clothes": "Einfache Kleidung",
+  "set of common clothes": "Einfache Kleidung",
+  "common clothing": "Einfache Kleidung",
+  "costume": "Kostüm",
+  "costume clothes": "Kostüm",
+  "set of costume clothes": "Kostüm",
+  "fine clothes": "Feine Kleidung",
+  "set of fine clothes": "Feine Kleidung",
+  "fine clothing": "Feine Kleidung",
+  "travelers clothes": "Reisekleidung",
+  "travellers clothes": "Reisekleidung",
+  "traveling clothes": "Reisekleidung",
+  "travelling clothes": "Reisekleidung",
+  "set of travelers clothes": "Reisekleidung",
+  "set of travellers clothes": "Reisekleidung",
+  "druidic focus yew wand": "Zauberstab aus Eibe",
+  "sledge hammer": "Hammer (Vorschlaghammer)",
+  "sledgehammer": "Hammer (Vorschlaghammer)",
+  "healers satchel": "Heilerausrüstung",
+  "holy symbol emblem": "Emblem",
+  "holy symbol reliquary": "Reliquie",
+  "holy water": "Weihwasser (Flasche)",
+  "flask of holy water": "Weihwasser (Flasche)",
+  "ink": "Tinte (Flasche, 30 ml)",
+  "bottle of ink": "Tinte (Flasche, 30 ml)",
+  "bottle of black ink": "Tinte (Flasche, 30 ml)",
+  "ink bottle": "Tinte (Flasche, 30 ml)",
+  "1 ounce bottle of ink": "Tinte (Flasche, 30 ml)",
+  "pen": "Schreibfeder",
+  "quill": "Schreibfeder",
+  "quill pen": "Schreibfeder",
+  "pitcher": "Krug",
+  "ladder": "Leiter (3 Meter)",
+  "10 foot ladder": "Leiter (3 Meter)",
+  "bullseye lantern": "Laterne (Blendlaterne)",
+  "hooded lantern": "Abdeckbare Laterne",
+  "lantern": "Abdeckbare Laterne",
+  "bag of sand": "Kleiner Beutel mit Sand",
+  "small bag of sand": "Kleiner Beutel mit Sand",
+  "steel mirror": "Stahlspiegel",
+  "mirror": "Stahlspiegel",
+  "oil": "Öl (Flasche)",
+  "flask of oil": "Öl (Flasche)",
+  "lamp oil": "Öl (Flasche)",
+  "paper": "Papier (ein Blatt)",
+  "sheet of paper": "Papier (ein Blatt)",
+  "parchment": "Pergament (ein Blatt)",
+  "sheet of parchment": "Pergament (ein Blatt)",
+  "perfume": "Parfüm (Phiole)",
+  "vial of perfume": "Parfüm (Phiole)",
+  "miners pick": "Spitzhacke",
+  "pick": "Spitzhacke",
+  "basic poison": "Gift (einfach, Phiole)",
+  "vial of basic poison": "Gift (einfach, Phiole)",
+  "pole": "Stange (3 Meter)",
+  "10 foot pole": "Stange (3 Meter)",
+  "iron pot": "Topf (Eisen)",
+  "cooking pot": "Topf (Eisen)",
+  "belt pouch": "Beutel",
+  "portable ram": "Rammbock (tragbar)",
+  "ration": "Rationen (1 Tag)",
+  "day of rations": "Rationen (1 Tag)",
+  "days of rations": "Rationen (1 Tag)",
+  "days rations": "Rationen (1 Tag)",
+  "days worth of rations": "Rationen (1 Tag)",
+  "trail rations": "Rationen (1 Tag)",
+  "robe": "Robe",
+  "rope": "Hanfseil (50 Fuß)",
+  "50 feet of hempen rope": "Hanfseil (50 Fuß)",
+  "50 feet of rope": "Hanfseil (50 Fuß)",
+  "50 ft of rope": "Hanfseil (50 Fuß)",
+  "50 ft rope": "Hanfseil (50 Fuß)",
+  "50 ft hempen rope": "Hanfseil (50 Fuß)",
+  "50 foot rope": "Hanfseil (50 Fuß)",
+  "50 foot hempen rope": "Hanfseil (50 Fuß)",
+  "silk rope": "Seidenseil (50 Fuß)",
+  "50 feet of silk rope": "Seidenseil (50 Fuß)",
+  "50 ft silk rope": "Seidenseil (50 Fuß)",
+  "50 ft of silk rope": "Seidenseil (50 Fuß)",
+  "50 foot silk rope": "Seidenseil (50 Fuß)",
+  "merchants scale": "Waage (Kaufmannswaage)",
+  "merchants scales": "Waage (Kaufmannswaage)",
+  "whistle": "Signalpfeife",
+  "knife": "Kleines Messer",
+  "penknife": "Kleines Messer",
+  "small penknife": "Kleines Messer",
+  "spell book": "Zauberbuch",
+  "iron spikes": "Eisenstachel (10)",
+  "iron spike": "Eisenstachel (10)",
+  "string": "Schnur (3 Meter)",
+  "10 feet of string": "Schnur (3 Meter)",
+  "two person tent": "Zelt (2 Personen)",
+  "tinder box": "Zunderkästchen",
+  "water skin": "Wasserschlauch",
+  "set of leatherworkers tools": "Ledererwerkzeuge",
+  "gaming set dice": "Satz Würfel",
+  "set of dice": "Satz Würfel",
+  "dice": "Satz Würfel",
+  "gaming set playing cards": "Satz Spielkarten",
+  "deck of cards": "Satz Spielkarten",
+  "deck of playing cards": "Satz Spielkarten",
+  "playing cards": "Satz Spielkarten",
+  "herbalist kit": "Kräuterkundeausrüstung",
+  "herbalists kit": "Kräuterkundeausrüstung",
+  "thiefs tools": "Diebeswerkzeug",
+  "srd arrow bow": "Pfeil (Bogen)",
+  "srd blowgun needles": "Blasrohrpfeile",
+  "srd burnt othur fumes": "Verbrannte Othurdämpfe",
+  "srd canvas": "Segeltuch",
+  "srd chariot": "Streitwagen",
+  "srd chicken": "Huhn",
+  "srd cinnamon": "Zimt",
+  "srd cloves": "Gewürznelken",
+  "srd copper piece": "Kupfermünze",
+  "srd cotton cloth": "Baumwollstoff",
+  "srd cow": "Kuh",
+  "srd crawler mucus": "Kriecherschleim",
+  "srd crossbow bolt": "Armbrustbolzen",
+  "srd drow poison": "Drow-Gift",
+  "srd electrum piece": "Elektrummünze",
+  "srd essense of either": "Ätheressenz",
+  "essence of ether": "Ätheressenz",
+  "srd flour": "Mehl",
+  "srd ginger": "Ingwer",
+  "srd gold piece": "Goldmünze",
+  "srd iron": "Eisen",
+  "srd linen": "Leinen",
+  "srd midnight tears": "Mitternachtstränen",
+  "srd oil of taggit": "Taggit-Öl",
+  "srd ox": "Ochse",
+  "srd pale tincture": "Blasse Tinktur",
+  "srd pepper": "Pfeffer",
+  "srd pig": "Schwein",
+  "srd platinum": "Platin",
+  "srd platinum piece": "Platinmünze",
+  "srd poison basic": "Gift (einfach)",
+  "srd purple worm poison": "Purpurwurmgift",
+  "srd saffron": "Safran",
+  "srd sailing ship": "Segelschiff",
+  "srd salt": "Salz",
+  "srd serpent venom": "Schlangengift",
+  "srd sheep": "Schaf",
+  "srd silk": "Seide",
+  "srd silver piece": "Silbermünze",
+  "srd sled": "Schlitten",
+  "srd sling bullets": "Schleuderkugeln",
+  "srd spike iron": "Eisenstachel",
+  "srd truth serum": "Wahrheitsserum",
+  "srd warship": "Kriegsschiff",
+  "srd wheat": "Weizen",
+  "srd wyvern poison": "Wyvern-Gift",
+  "arcane focus crystal": "Arkaner Fokus (Kristall)",
+  "staff": "Stab",
+  "arcane focus staff": "Arkaner Fokus (Stab)",
+  "srd staff arcane focus": "Arkaner Fokus (Stab)",
+  "druidic focus sprig of mistletoe": "Druidischer Fokus (Mistelzweig)",
+  "druidic focus totem": "Druidischer Fokus (Totem)",
+  "wooden staff": "Holzstab",
+  "druidic focus wooden staff": "Druidischer Fokus (Holzstab)",
+  "srd wooden staff druidic focus": "Druidischer Fokus (Holzstab)",
+  "tankard": "Krug",
+  "holy symbol amulet": "Heiliges Symbol (Amulett)",
+  "holy symbol amulet or reliquary": "Heiliges Symbol (Amulett oder Reliquiar)"
+ }
+}

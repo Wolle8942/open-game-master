@@ -29,7 +29,7 @@ import { budgetApplies, dashCount } from "@/lib/dm/action-budget";
 import { turnBonusTiles } from "@/lib/dm/mt-mr-turn";
 import { crossesAnyGround } from "@/lib/dm/ar-wbf-feat-turn";
 import { funeralMarchCovers } from "@/lib/dm/genre-cc-a-march";
-import { listSheets } from "@/lib/db/sheets";
+import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { footprintDistance, enemyFootprint, footprintIndexes, type Footprint } from "@/lib/battlemap/footprint";
 import { healthWord } from "@/lib/battlemap/health-words";
 import { mountVitals } from "@/lib/dm/mount-link";
@@ -322,7 +322,9 @@ export function buildPlayerMapView(
   // table/page.tsx): the whole board with no fog, but none of what only the
   // GM sees. The TV used to strip only the hidden tokens in the browser, so
   // a GM's TV showed every GM-only marker, secret door, unfound trap and
-  // hidden aura to the room.
+  // hidden aura to the room. From a guest's seat with no hero of its own the
+  // TV shows what the party's heroes see and have explored, together: it was
+  // a black board on the room's screen while every phone drew the map.
   options: { fullVision?: boolean; enemyNumbers?: boolean; table?: boolean; readOnly?: boolean } = {},
 ): PlayerMapView | null {
   // The DM sees the whole board. Everything below that reads `visible` or
@@ -371,7 +373,22 @@ export function buildPlayerMapView(
   const lit = cachedLitTiles({ ...vision, id: map.id }, tokens, sources);
   let visible = new Set<number>();
   let explored = new Set<number>();
-  let viewer: Viewer | null = null;
+  // Whose eyes this board is drawn by: the viewer's own hero, or on a TV
+  // with no hero of its own each hero of the party.
+  const viewers: Viewer[] = [];
+  const viewerOf = (token: BattleToken, senses: Senses): Viewer => ({
+    x: token.x,
+    y: token.y,
+    darkvisionTiles: senses.darkvision,
+    blindsightTiles: senses.blindsight,
+    tremorsenseTiles: senses.tremorsense,
+    truesightTiles: senses.truesight,
+    devilsSightTiles: senses.devilsSight,
+  });
+  // Sides (src/lib/dm/combatant.ts): who is an ally of this viewer, and the
+  // rim of a creature fighting on the side its kind does not.
+  const sides = tokenSides(encounter);
+  const viewerSide = sheet ? sides({ kind: "pc", refId: sheet.id }) : "party";
   if (fullVision) {
     for (let i = 0; i < tileCount; i += 1) {
       visible.add(i);
@@ -379,15 +396,8 @@ export function buildPlayerMapView(
     }
   } else if (sheet && myToken) {
     const senses = sheetSenses(sheet);
-    viewer = {
-      x: myToken.x,
-      y: myToken.y,
-      darkvisionTiles: senses.darkvision,
-      blindsightTiles: senses.blindsight,
-      tremorsenseTiles: senses.tremorsense,
-      truesightTiles: senses.truesight,
-      devilsSightTiles: senses.devilsSight,
-    };
+    const viewer = viewerOf(myToken, senses);
+    viewers.push(viewer);
     // A darkness this character sees through is not there for them (zones.ts zoneLights).
     visible = visibleTiles({ ...vision, zones: lightsWithZones(map, sheet.id) }, viewer, tokens, sources, lit);
     // Rechecking an offer is not a visit to the board. It must not add to
@@ -397,7 +407,29 @@ export function buildPlayerMapView(
       : mergeExplored(map.id, sheet.id, visible, tileCount);
   } else if (sheet) {
     explored = getExplored(map.id, sheet.id, tileCount);
+  } else if (options.table === true) {
+    // Read only: a screen in the room explores nothing for anyone. A
+    // character turned against the party lends it no eyes, and one the GM
+    // hid gives no place away.
+    for (const token of tokens) {
+      const hero = token.kind === "pc" && !token.hidden && sides(token) === viewerSide ? getSheetById(token.refId) : null;
+      if (!hero) {
+        continue;
+      }
+      const senses = sheetSenses(hero);
+      const eyes = viewerOf(token, senses);
+      viewers.push(eyes);
+      const terrain = sightTerrainFor(map, { ...senses, self: hero.id });
+      for (const index of visibleTiles({ ...vision, terrain, zones: lightsWithZones(map, hero.id) }, eyes, tokens, sources, lit)) {
+        visible.add(index);
+        explored.add(index);
+      }
+      for (const index of getExplored(map.id, hero.id, tileCount)) {
+        explored.add(index);
+      }
+    }
   }
+  const perceived = (token: BattleToken, space: ReturnType<typeof spaceOf>) => viewers.some((eyes) => perceivesToken(vision, eyes, token, visible, space));
 
   const enemiesById = new Map(listEnemies(encounter.id).map((enemy) => [enemy.id, enemy]));
   const sheetsById = new Map(listSheets(campaignId).map((entry) => [entry.id, entry]));
@@ -419,10 +451,6 @@ export function buildPlayerMapView(
       terrainChars[i] = " ";
     }
   }
-  // Sides (src/lib/dm/combatant.ts): who is an ally of this viewer, and the
-  // rim of a creature fighting on the side its kind does not.
-  const sides = tokenSides(encounter);
-  const viewerSide = sheet ? sides({ kind: "pc", refId: sheet.id }) : "party";
   // Who a figure is, for its flat face and a 3D view's model, read after the
   // filter below so a figure a viewer may not see carries nothing to them
   // (src/lib/actor-sex-logic.ts). A foe: its Cast NPC's record, else its
@@ -458,18 +486,18 @@ export function buildPlayerMapView(
         }
         // Seen, or felt through the ground by tremorsense. The DM sees all.
         // A creature fighting at the viewer's side is drawn as an ally is.
-        return fullVision || sides(token) === viewerSide || (viewer ? perceivesToken(vision, viewer, token, visible, spaceOf(token)) : false);
+        return fullVision || sides(token) === viewerSide || perceived(token, spaceOf(token));
       }
       // A character fighting against the viewer's side is fog-gated as an
       // enemy is: the party does not see through a turncoat's eyes.
       if (token.kind === "pc" && sides(token) !== viewerSide) {
-        return fullVision || (viewer ? perceivesToken(vision, viewer, token, visible, spaceOf(token)) : false);
+        return fullVision || perceived(token, spaceOf(token));
       }
       // Allies are always drawn: the party coordinates aloud at the table.
       // The DM's own NPCs and props are things standing in the room, so they
       // follow the same rule the enemies do and appear when they are seen.
       if (token.kind === "npc" || token.kind === "prop") {
-        return fullVision || (viewer ? perceivesToken(vision, viewer, token, visible, spaceOf(token)) : false);
+        return fullVision || perceived(token, spaceOf(token));
       }
       return true;
     })

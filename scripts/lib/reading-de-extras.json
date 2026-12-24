@@ -1,0 +1,208 @@
+{
+  "balor": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEin Balor hat eine Chance von 50 Prozent, 1W8 Vrocks, 1W6 Hezrous, 1W4 Glabrezus, 1W3 Nalfeshnees, 1W2 Marilithen oder einen Goristro zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "glabrezu": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEin Glabrezu hat eine Chance von 30 Prozent, 1W3 Vrocks, 1W2 Hezrous oder einen Glabrezu zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "hezrou": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEin Hezrou hat eine Chance von 30 Prozent, 2W6 Dretche oder einen Hezrou zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "marilith": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEine Marilith hat eine Chance von 50 Prozent, 1W6 Vrocks, 1W4 Hezrous, 1W3 Glabrezus, 1W2 Nalfeshnees oder eine Marilith zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "nalfeshnee": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEin Nalfeshnee hat eine Chance von 50 Prozent, 1W4 Vrocks, 1W3 Hezrous, 1W2 Glabrezus oder einen Nalfeshnee zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "vrock": {
+    "Variant: Summon Demon (1/Day)": [
+      "Variante: Dämonenbeschwörung (1-mal täglich)",
+      "Der Dämon wählt aus, was er beschwören will, und versucht eine magische Beschwörung.\nEin Vrock hat eine Chance von 30 Prozent, 2W4 Dretche oder einen Vrock zu beschwören.\nEin beschworener Dämon erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Dämonen beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "basilisk": {
+    "Petrifying Gaze": [
+      "Versteinernder Blick",
+      "Wenn eine Kreatur ihren Zug im Abstand von bis zu neun Metern vom Basilisken beginnt und beide einander sehen können, kann der Basilisk sie zu einem SG-12-Konstitutionsrettungswurf zwingen, sofern er nicht kampfunfähig ist. Scheitert der Wurf, beginnt die Kreatur auf magische Weise zu versteinern und ist festgesetzt. Sie muss den Rettungswurf am Ende ihres nächsten Zugs wiederholen. Bei einem Erfolg endet der Effekt. Scheitert der Wurf, so bleibt die Kreatur versteinert, bis sie durch den Zauber *Vollständige Genesung* oder andere Magie befreit wird.\nWenn die Kreatur nicht überrascht wird, kann sie die Augen abwenden, um den Rettungswurf zu Beginn ihres Zugs zu vermeiden. In diesem Fall kann sie den Basilisken bis zum Beginn ihres nächsten Zugs, wenn sie die Augen erneut abwenden kann, nicht sehen. Schaut sie den Basilisken in der Zwischenzeit an, so muss sie den Rettungswurf sofort ausführen.\nWenn der Basilisk im Abstand von bis zu neun Metern von sich in hellem Licht sein Spiegelbild sieht, hält er sich selbst für einen Rivalen und zielt mit seinem Blick auf sich."
+    ]
+  },
+  "djinni": {
+    "Variant: Genie Powers": [
+      "Variante: Kräfte der Genien",
+      "Genien verfügen über eine Vielzahl magischer Fähigkeiten, darunter Zauber. Einige wenige besitzen noch größere Kräfte, mit denen sie ihr Aussehen oder die Beschaffenheit der Realität verändern können.\n\n**Verkleidungen.** Manche Genien können sich in eine Illusion hüllen, um als andere, ähnlich geformte Kreatur zu erscheinen. Solche Genien können den Zauber *Selbstverkleidung* beliebig oft auf angeborene Weise wirken, häufig mit einer längeren Wirkungsdauer als üblich. Mächtigere Genien können den Zauber *Wahre Verwandlung* ein- bis dreimal täglich wirken, möglicherweise ebenfalls länger als üblich. Solche Genien können nur ihre eigene Gestalt verändern, doch einige seltene können den Zauber auch auf andere Kreaturen und Gegenstände anwenden.\n\n**Wünsche.** Die Macht der Genien, Wünsche zu erfüllen, ist unter Sterblichen legendär. Nur die mächtigsten Genien, etwa jene von Adel, sind dazu in der Lage. Ein Genie mit dieser Macht kann einer Kreatur, die kein Genie ist, einen bis drei Wünsche erfüllen. Hat ein Genie die Höchstzahl seiner Wünsche erfüllt, kann er für eine gewisse Zeit (üblicherweise ein Jahr) keine weiteren erfüllen. Ein kosmisches Gesetz schreibt außerdem vor, dass derselbe Genie seine Wünsche für eine bestimmte Kreatur nur einmal in deren Existenz aufbrauchen kann.\n\nUm einen Wunsch erfüllt zu bekommen, nennt eine Kreatur im Abstand von bis zu 18 Metern dem Genie den gewünschten Effekt. Der Genie kann dann im Namen der Kreatur den Zauber *Wunsch* wirken, um diesen Effekt herbeizuführen. Je nach Wesen des Genies versucht er womöglich, die Absicht des Wunsches zu verdrehen, indem er eine ungenaue Formulierung ausnutzt, meist zu seinem eigenen Vorteil."
+    ]
+  },
+  "efreeti": {
+    "Variant: Genie Powers": [
+      "Variante: Kräfte der Genien",
+      "Genien verfügen über eine Vielzahl magischer Fähigkeiten, darunter Zauber. Einige wenige besitzen noch größere Kräfte, mit denen sie ihr Aussehen oder die Beschaffenheit der Realität verändern können.\n\n**Verkleidungen.** Manche Genien können sich in eine Illusion hüllen, um als andere, ähnlich geformte Kreatur zu erscheinen. Solche Genien können den Zauber *Selbstverkleidung* beliebig oft auf angeborene Weise wirken, häufig mit einer längeren Wirkungsdauer als üblich. Mächtigere Genien können den Zauber *Wahre Verwandlung* ein- bis dreimal täglich wirken, möglicherweise ebenfalls länger als üblich. Solche Genien können nur ihre eigene Gestalt verändern, doch einige seltene können den Zauber auch auf andere Kreaturen und Gegenstände anwenden.\n\n**Wünsche.** Die Macht der Genien, Wünsche zu erfüllen, ist unter Sterblichen legendär. Nur die mächtigsten Genien, etwa jene von Adel, sind dazu in der Lage. Ein Genie mit dieser Macht kann einer Kreatur, die kein Genie ist, einen bis drei Wünsche erfüllen. Hat ein Genie die Höchstzahl seiner Wünsche erfüllt, kann er für eine gewisse Zeit (üblicherweise ein Jahr) keine weiteren erfüllen. Ein kosmisches Gesetz schreibt außerdem vor, dass derselbe Genie seine Wünsche für eine bestimmte Kreatur nur einmal in deren Existenz aufbrauchen kann.\n\nUm einen Wunsch erfüllt zu bekommen, nennt eine Kreatur im Abstand von bis zu 18 Metern dem Genie den gewünschten Effekt. Der Genie kann dann im Namen der Kreatur den Zauber *Wunsch* wirken, um diesen Effekt herbeizuführen. Je nach Wesen des Genies versucht er womöglich, die Absicht des Wunsches zu verdrehen, indem er eine ungenaue Formulierung ausnutzt, meist zu seinem eigenen Vorteil."
+    ]
+  },
+  "dust-mephit": {
+    "Variant: Summon Mephits (1/Day)": [
+      "Variante: Mephits beschwören (1-mal täglich)",
+      "Der Mephit hat eine Chance von 25 Prozent, 1W4 Mephits seiner eigenen Art zu beschwören. Ein beschworener Mephit erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Mephits beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "ice-mephit": {
+    "Variant: Summon Mephits (1/Day)": [
+      "Variante: Mephits beschwören (1-mal täglich)",
+      "Der Mephit hat eine Chance von 25 Prozent, 1W4 Mephits seiner eigenen Art zu beschwören. Ein beschworener Mephit erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Mephits beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "magma-mephit": {
+    "Variant: Summon Mephits (1/Day)": [
+      "Variante: Mephits beschwören (1-mal täglich)",
+      "Der Mephit hat eine Chance von 25 Prozent, 1W4 Mephits seiner eigenen Art zu beschwören. Ein beschworener Mephit erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Mephits beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "steam-mephit": {
+    "Variant: Summon Mephits (1/Day)": [
+      "Variante: Mephits beschwören (1-mal täglich)",
+      "Der Mephit hat eine Chance von 25 Prozent, 1W4 Mephits seiner eigenen Art zu beschwören. Ein beschworener Mephit erscheint in einem freien Bereich im Abstand von bis zu 18 Metern von seinem Beschwörer, handelt als dessen Verbündeter und kann keine weiteren Mephits beschwören. Er bleibt eine Minute lang, bis er oder sein Beschwörer stirbt oder bis sein Beschwörer ihn als Aktion entlässt."
+    ]
+  },
+  "erinyes": {
+    "Longbow": [
+      "Langbogen",
+      "*Fernkampfwaffenangriff:* +7 auf Treffer, Reichweite 45/180 m, ein Ziel. *Treffer:* 7 (1W8+3) Stichschaden plus 13 (3W8) Giftschaden, und das Ziel muss einen SG-14-Konstitutionsrettungswurf bestehen, oder es ist vergiftet. Die Vergiftung hält an, bis sie durch den Zauber *Schwache Genesung* oder ähnliche Magie aufgehoben wird."
+    ],
+    "Variant: Rope of Entanglement": [
+      "Variante: Fesselseil",
+      "Manche Erinnyen tragen ein *Fesselseil* bei sich. Setzt eine solche Erinnye ihren Mehrfachangriff ein, kann sie zwei der Angriffe durch den Einsatz des Seils ersetzen."
+    ]
+  },
+  "ettercap": {
+    "Variant: Web Garrote": [
+      "Variante: Netzgarrotte",
+      "*Nahkampfwaffenangriff:* +4 auf Treffer, Reichweite 1,5 m, eine kleine oder mittelgroße Kreatur, gegen die der Atterkopp beim Angriffswurf im Vorteil ist. *Treffer:* 4 (1W4+2) Wuchtschaden, und das Ziel ist gepackt (Rettungswurf-SG 12). Bis der Haltegriff endet, kann das Ziel nicht atmen, und der Atterkopp ist bei Angriffswürfen gegen das Ziel im Vorteil."
+    ]
+  },
+  "giant-lizard": {
+    "Variant: Hold Breath": [
+      "Variante: Atem anhalten",
+      "Die Eidechse kann 15 Minuten lang den Atem anhalten. (Eine Eidechse mit diesem Merkmal hat außerdem eine Schwimmbewegungsrate von neun Metern.)"
+    ],
+    "Variant: Spider Climb": [
+      "Variante: Spinnenklettern",
+      "Die Eidechse kann ohne Attributswürfe schwierige Oberflächen erklimmen und sich kopfüber an Decken entlang bewegen."
+    ]
+  },
+  "green-hag": {
+    "Hag Coven": [
+      "Hexenzirkel",
+      "Wenn Vetteln zusammenarbeiten müssen, bilden sie trotz ihrer selbstsüchtigen Natur einen Zirkel. Ein Zirkel besteht aus Vetteln beliebiger Art, die innerhalb der Gruppe gleichgestellt sind. Dennoch strebt jede von ihnen weiterhin nach mehr persönlicher Macht.\nEin Zirkel besteht aus drei Vetteln, damit ein Streit zwischen zweien von der dritten geschlichtet werden kann. Kommen jemals mehr als drei Vetteln zusammen, etwa wenn zwei Zirkel in Konflikt geraten, endet das meist im Chaos."
+    ],
+    "Shared Spellcasting (Coven Only)": [
+      "Gemeinsames Zauberwirken (nur im Zirkel)",
+      "Solange sich alle drei Mitglieder eines Zirkels im Abstand von bis zu neun Metern voneinander befinden, können sie jeweils die folgenden Zauber der Magierliste wirken, müssen sich die Zauberplätze aber teilen:\n\n* 1. Grad (4 Plätze): Identifizieren, Strahl der Übelkeit\n* 2. Grad (3 Plätze): Gegenstand aufspüren, Person festhalten\n* 3. Grad (3 Plätze): Blitz, Fluch, Gegenzauber\n* 4. Grad (3 Plätze): Tödliches Phantom, Verwandlung\n* 5. Grad (2 Plätze): Ausspähung, Kontakt zu anderen Ebenen\n* 6. Grad (1 Platz): Böser Blick\n\nBeim Wirken dieser Zauber gilt jede Vettel als Zauberwirkerin der 12. Stufe, deren Attribut zum Zauberwirken Intelligenz ist. Der Zauberrettungswurf-SG beträgt 12 + Intelligenzmodifikator der Vettel, der Zauberangriffsbonus 4 + Intelligenzmodifikator der Vettel."
+    ],
+    "Hag Eye (Coven Only)": [
+      "Vettelauge (nur im Zirkel)",
+      "Ein Zirkel kann einen magischen Gegenstand herstellen, der Vettelauge genannt wird. Er besteht aus einem echten Auge, das mit Lack überzogen und oft in einen Anhänger oder ein anderes tragbares Schmuckstück eingesetzt ist. Üblicherweise wird das Vettelauge einem Diener zur Aufbewahrung und zum Transport anvertraut. Eine Vettel des Zirkels kann eine Aktion verwenden, um zu sehen, was das Vettelauge sieht, sofern es sich auf derselben Existenzebene befindet. Ein Vettelauge hat RK 10, 1 Trefferpunkt und Dunkelsicht mit einem Radius von 18 Metern. Wird es zerstört, erleidet jedes Mitglied des Zirkels 3W10 psychischen Schaden und ist 24 Stunden lang blind.\nEin Zirkel kann immer nur ein Vettelauge besitzen. Um ein neues herzustellen, müssen alle drei Mitglieder ein Ritual durchführen. Es dauert eine Stunde, und blinde Vetteln können es nicht durchführen. Führt eine Vettel während des Rituals eine andere Aktion aus, müssen sie von vorn beginnen."
+    ]
+  },
+  "sea-hag": {
+    "Hag Coven": [
+      "Hexenzirkel",
+      "Wenn Vetteln zusammenarbeiten müssen, bilden sie trotz ihrer selbstsüchtigen Natur einen Zirkel. Ein Zirkel besteht aus Vetteln beliebiger Art, die innerhalb der Gruppe gleichgestellt sind. Dennoch strebt jede von ihnen weiterhin nach mehr persönlicher Macht.\nEin Zirkel besteht aus drei Vetteln, damit ein Streit zwischen zweien von der dritten geschlichtet werden kann. Kommen jemals mehr als drei Vetteln zusammen, etwa wenn zwei Zirkel in Konflikt geraten, endet das meist im Chaos."
+    ],
+    "Shared Spellcasting (Coven Only)": [
+      "Gemeinsames Zauberwirken (nur im Zirkel)",
+      "Solange sich alle drei Mitglieder eines Zirkels im Abstand von bis zu neun Metern voneinander befinden, können sie jeweils die folgenden Zauber der Magierliste wirken, müssen sich die Zauberplätze aber teilen:\n\n* 1. Grad (4 Plätze): Identifizieren, Strahl der Übelkeit\n* 2. Grad (3 Plätze): Gegenstand aufspüren, Person festhalten\n* 3. Grad (3 Plätze): Blitz, Fluch, Gegenzauber\n* 4. Grad (3 Plätze): Tödliches Phantom, Verwandlung\n* 5. Grad (2 Plätze): Ausspähung, Kontakt zu anderen Ebenen\n* 6. Grad (1 Platz): Böser Blick\n\nBeim Wirken dieser Zauber gilt jede Vettel als Zauberwirkerin der 12. Stufe, deren Attribut zum Zauberwirken Intelligenz ist. Der Zauberrettungswurf-SG beträgt 12 + Intelligenzmodifikator der Vettel, der Zauberangriffsbonus 4 + Intelligenzmodifikator der Vettel."
+    ],
+    "Hag Eye (Coven Only)": [
+      "Vettelauge (nur im Zirkel)",
+      "Ein Zirkel kann einen magischen Gegenstand herstellen, der Vettelauge genannt wird. Er besteht aus einem echten Auge, das mit Lack überzogen und oft in einen Anhänger oder ein anderes tragbares Schmuckstück eingesetzt ist. Üblicherweise wird das Vettelauge einem Diener zur Aufbewahrung und zum Transport anvertraut. Eine Vettel des Zirkels kann eine Aktion verwenden, um zu sehen, was das Vettelauge sieht, sofern es sich auf derselben Existenzebene befindet. Ein Vettelauge hat RK 10, 1 Trefferpunkt und Dunkelsicht mit einem Radius von 18 Metern. Wird es zerstört, erleidet jedes Mitglied des Zirkels 3W10 psychischen Schaden und ist 24 Stunden lang blind.\nEin Zirkel kann immer nur ein Vettelauge besitzen. Um ein neues herzustellen, müssen alle drei Mitglieder ein Ritual durchführen. Es dauert eine Stunde, und blinde Vetteln können es nicht durchführen. Führt eine Vettel während des Rituals eine andere Aktion aus, müssen sie von vorn beginnen."
+    ]
+  },
+  "night-hag": {
+    "Hag Coven": [
+      "Hexenzirkel",
+      "Wenn Vetteln zusammenarbeiten müssen, bilden sie trotz ihrer selbstsüchtigen Natur einen Zirkel. Ein Zirkel besteht aus Vetteln beliebiger Art, die innerhalb der Gruppe gleichgestellt sind. Dennoch strebt jede von ihnen weiterhin nach mehr persönlicher Macht.\nEin Zirkel besteht aus drei Vetteln, damit ein Streit zwischen zweien von der dritten geschlichtet werden kann. Kommen jemals mehr als drei Vetteln zusammen, etwa wenn zwei Zirkel in Konflikt geraten, endet das meist im Chaos."
+    ],
+    "Shared Spellcasting (Coven Only)": [
+      "Gemeinsames Zauberwirken (nur im Zirkel)",
+      "Solange sich alle drei Mitglieder eines Zirkels im Abstand von bis zu neun Metern voneinander befinden, können sie jeweils die folgenden Zauber der Magierliste wirken, müssen sich die Zauberplätze aber teilen:\n\n* 1. Grad (4 Plätze): Identifizieren, Strahl der Übelkeit\n* 2. Grad (3 Plätze): Gegenstand aufspüren, Person festhalten\n* 3. Grad (3 Plätze): Blitz, Fluch, Gegenzauber\n* 4. Grad (3 Plätze): Tödliches Phantom, Verwandlung\n* 5. Grad (2 Plätze): Ausspähung, Kontakt zu anderen Ebenen\n* 6. Grad (1 Platz): Böser Blick\n\nBeim Wirken dieser Zauber gilt jede Vettel als Zauberwirkerin der 12. Stufe, deren Attribut zum Zauberwirken Intelligenz ist. Der Zauberrettungswurf-SG beträgt 12 + Intelligenzmodifikator der Vettel, der Zauberangriffsbonus 4 + Intelligenzmodifikator der Vettel."
+    ],
+    "Hag Eye (Coven Only)": [
+      "Vettelauge (nur im Zirkel)",
+      "Ein Zirkel kann einen magischen Gegenstand herstellen, der Vettelauge genannt wird. Er besteht aus einem echten Auge, das mit Lack überzogen und oft in einen Anhänger oder ein anderes tragbares Schmuckstück eingesetzt ist. Üblicherweise wird das Vettelauge einem Diener zur Aufbewahrung und zum Transport anvertraut. Eine Vettel des Zirkels kann eine Aktion verwenden, um zu sehen, was das Vettelauge sieht, sofern es sich auf derselben Existenzebene befindet. Ein Vettelauge hat RK 10, 1 Trefferpunkt und Dunkelsicht mit einem Radius von 18 Metern. Wird es zerstört, erleidet jedes Mitglied des Zirkels 3W10 psychischen Schaden und ist 24 Stunden lang blind.\nEin Zirkel kann immer nur ein Vettelauge besitzen. Um ein neues herzustellen, müssen alle drei Mitglieder ein Ritual durchführen. Es dauert eine Stunde, und blinde Vetteln können es nicht durchführen. Führt eine Vettel während des Rituals eine andere Aktion aus, müssen sie von vorn beginnen."
+    ],
+    "Night Hag Items": [
+      "Gegenstände der Nachtvettel",
+      "Eine Nachtvettel trägt zwei sehr seltene magische Gegenstände bei sich, die sie selbst herstellen muss. Geht einer davon verloren, setzt sie alles daran, ihn zurückzubekommen, denn die Herstellung eines neuen kostet Zeit und Mühe.\n**Herzstein.** Dieser glänzende schwarze Edelstein ermöglicht es einer Nachtvettel, ätherisch zu werden, solange sie ihn besitzt. Die Berührung eines Herzsteins heilt außerdem jede Krankheit. Die Herstellung dauert 30 Tage.\n**Seelenbeutel.** Stirbt ein böser Humanoide durch den Albtraumspuk einer Nachtvettel, fängt sie seine Seele in diesem schwarzen Sack aus zusammengenähtem Fleisch. Ein Seelenbeutel kann immer nur eine böse Seele enthalten, und nur die Nachtvettel, die ihn hergestellt hat, kann damit eine Seele fangen. Die Herstellung dauert sieben Tage und erfordert ein humanoides Opfer, aus dessen Fleisch der Beutel gefertigt wird."
+    ]
+  },
+  "half-red-dragon-veteran": {
+    "Fire Breath (Recharge 5-6)": [
+      "Feuerodem (Aufladung 5–6)",
+      "Der Veteran atmet Feuer in einem 4,5-Meter-Kegel aus. Jede Kreatur in diesem Bereich muss einen SG-15-Geschicklichkeitsrettungswurf ausführen. Scheitert der Wurf, erleidet sie 24 (7W6) Feuerschaden, anderenfalls die Hälfte."
+    ]
+  },
+  "imp": {
+    "Variant: Familiar": [
+      "Variante: Vertrauter",
+      "Das Teufelchen kann einer anderen Kreatur als Vertrauter dienen und eine telepathische Bindung mit seinem willigen Meister eingehen. Solange die beiden verbunden sind, kann der Meister wahrnehmen, was das Teufelchen wahrnimmt, sofern sie höchstens 1,5 Kilometer voneinander entfernt sind. Solange sich das Teufelchen im Abstand von bis zu drei Metern von seinem Meister befindet, teilt der Meister das Merkmal Magieresistenz mit ihm. Das Teufelchen kann seinen Dienst als Vertrauter jederzeit und aus beliebigem Grund beenden, wodurch auch die telepathische Bindung endet."
+    ]
+  },
+  "quasit": {
+    "Variant: Familiar": [
+      "Variante: Vertrauter",
+      "Der Quasit kann einer anderen Kreatur als Vertrauter dienen und eine telepathische Bindung mit seinem willigen Meister eingehen. Solange die beiden verbunden sind, kann der Meister wahrnehmen, was der Quasit wahrnimmt, sofern sie höchstens 1,5 Kilometer voneinander entfernt sind. Solange sich der Quasit im Abstand von bis zu drei Metern von seinem Meister befindet, teilt der Meister das Merkmal Magieresistenz mit ihm. Der Quasit kann seinen Dienst als Vertrauter jederzeit und aus beliebigem Grund beenden, wodurch auch die telepathische Bindung endet."
+    ]
+  },
+  "pseudodragon": {
+    "Variant: Familiar": [
+      "Variante: Vertrauter",
+      "Der Pseudodrache kann einer anderen Kreatur als Vertrauter dienen und eine telepathische Bindung mit dem willigen Gefährten eingehen. Solange die beiden verbunden sind, kann der Gefährte wahrnehmen, was der Pseudodrache wahrnimmt, sofern sie höchstens 1,5 Kilometer voneinander entfernt sind. Solange sich der Pseudodrache im Abstand von bis zu drei Metern von seinem Gefährten befindet, teilt der Gefährte das Merkmal Magieresistenz mit ihm. Der Pseudodrache kann seinen Dienst als Vertrauter jederzeit und aus beliebigem Grund beenden, wodurch auch die telepathische Bindung endet."
+    ]
+  },
+  "satyr": {
+    "Variant: Panpipes": [
+      "Variante: Panflöte",
+      "**Sanftes Schlaflied.** Die Kreatur schläft ein und ist eine Minute lang bewusstlos. Der Effekt endet, wenn die Kreatur Schaden erleidet oder jemand sie als Aktion wachrüttelt."
+    ]
+  },
+  "swarm-of-spiders": {
+    "Spider Climb": [
+      "Spinnenklettern",
+      "Der Schwarm kann ohne Attributswürfe schwierige Oberflächen erklimmen und sich kopfüber an Decken entlang bewegen."
+    ],
+    "Web Sense": [
+      "Netzsinn",
+      "Bei Kontakt mit einem Netz kennt der Schwarm den genauen Standort jeder anderen Kreatur im Kontakt mit demselben Netz."
+    ],
+    "Web Walker": [
+      "Netzwandler",
+      "Der Schwarm ignoriert Bewegungseinschränkungen, die durch Netze verursacht werden."
+    ]
+  },
+  "giant-rat-diseased": {
+    "Bite": [
+      "Biss",
+      "*Nahkampfwaffenangriff:* +4 auf Treffer, Reichweite 1,5 m, ein Ziel. *Treffer:* 4 (1W4+2) Stichschaden. Wenn das Ziel eine Kreatur ist, muss es einen SG-10-Konstitutionsrettungswurf bestehen, oder es wird krank. Bis die Krankheit geheilt ist, kann das Ziel nur mit magischen Methoden Trefferpunkte zurückerhalten, und das Trefferpunktemaximum des Ziels wird alle 24 Stunden um 3 (1W6) verringert. Wenn das Trefferpunktemaximum des Ziels durch die Krankheit auf 0 sinkt, stirbt das Ziel."
+    ]
+  },
+  "troll": {
+    "Variant: Loathsome Limbs": [
+      "Variante: Widerwärtige Gliedmaßen",
+      "Wenn der Troll auf einmal mindestens 15 Hiebschaden erleidet, bestimmt ein W20, was außerdem mit ihm geschieht:\n\n**1–10:** Nichts weiter geschieht.\n**11–14:** Dem Troll wird ein Bein abgetrennt, sofern er noch eins hat.\n**15–18:** Dem Troll wird ein Arm abgetrennt, sofern er noch einen hat.\n**19–20:** Der Troll wird enthauptet, stirbt aber nur, wenn er sich nicht regenerieren kann. Stirbt er, so stirbt auch der abgetrennte Kopf.\n\nBeendet der Troll eine kurze oder lange Rast, ohne ein abgetrenntes Körperteil oder den Kopf wieder anzufügen, wächst der Teil nach. In diesem Moment stirbt der abgetrennte Teil. Bis dahin handelt er in der Initiative des Trolls und hat eine eigene Aktion und Bewegung. Ein abgetrennter Teil hat RK 13, 10 Trefferpunkte und das Merkmal Regeneration des Trolls.\nEin **abgetrenntes Bein** kann nicht angreifen und hat eine Bewegungsrate von 1,5 Metern.\nEin **abgetrennter Arm** hat eine Bewegungsrate von 1,5 Metern und kann in seinem Zug einen Klauenangriff ausführen. Der Angriffswurf ist im Nachteil, sofern der Troll nicht den Arm und dessen Ziel sehen kann. Mit jedem verlorenen Arm verliert der Troll einen Klauenangriff.\nWird sein Kopf abgetrennt, verliert der Troll seinen Bissangriff, und sein Körper ist blind, sofern der Kopf ihn nicht sehen kann. Der **abgetrennte Kopf** hat eine Bewegungsrate von 0 Metern und das Merkmal Scharfer Geruchssinn des Trolls. Er kann einen Bissangriff ausführen, aber nur gegen ein Ziel in seinem Bereich.\nFehlt dem Troll ein Bein, ist seine Bewegungsrate halbiert. Verliert er beide Beine, ist er liegend. Mit beiden Armen kann er kriechen. Mit nur einem Arm kann er ebenfalls kriechen, aber nur mit halber Bewegungsrate. Ohne Arme und Beine beträgt seine Bewegungsrate 0, und er kann nicht von Boni auf die Bewegungsrate profitieren."
+    ]
+  }
+}

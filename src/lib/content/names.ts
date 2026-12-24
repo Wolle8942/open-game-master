@@ -209,7 +209,7 @@ function swappedKeysFor(table: FrNamesTable, row: NamedRow): string[] {
 // Chinese, Turkish and Russian read it through the catalog: French, Spanish and German showed
 // these English names here before Chinese came, and still do.
 export function trainingLanguageLabel(language: string, locale: Locale): string {
-  if (locale !== "zh" && locale !== "tr" && locale !== "ru") {
+  if (locale !== "de" && locale !== "zh" && locale !== "tr" && locale !== "ru") {
     return language;
   }
   const canonical = language.trim().replace(/(^|\s)([a-z])/g, (_, prefix: string, letter: string) => prefix + letter.toUpperCase());

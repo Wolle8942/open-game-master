@@ -69,8 +69,13 @@ test("the complete GM tour has German copy without replacing English or French",
     title: "Du leitest den Spieltisch",
     body: "Du erzählst in deinen eigenen Worten. Die App verwaltet Charakterbögen, Würfel, Karten und den Spielverlauf. Dieser Rundgang zeigt dir die Werkzeuge der Spielleitung. Du kannst ihn jederzeit über „Hilfe“ wiederholen.",
   });
-  const first = PLAYER_TOUR[0];
-  assert.deepEqual(tourCopy(first, "de", say("de")), { title: first.title, body: first.body });
+  // The players' tour reads German too, and Spanish has none of it yet.
+  for (const step of PLAYER_TOUR) {
+    const german = tourCopy(step, "de", say("de"));
+    assert.notEqual(german.title, step.title, `missing German player-tour title: ${step.id}`);
+    assert.notEqual(german.body, step.body, `missing German player-tour text: ${step.id}`);
+    assert.deepEqual(tourCopy(step, "es", say("es")), { title: step.title, body: step.body });
+  }
   assert.doesNotMatch(readFileSync(new URL("../src/lib/tours/table.ts", import.meta.url), "utf8"), /titleDe|bodyDe/, "no language but French has fields in the tour");
 });
 

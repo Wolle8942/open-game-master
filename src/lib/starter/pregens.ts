@@ -225,6 +225,28 @@ const PREGEN_TEXT_FR: Record<string, { tagline: string; blurb: string; backstory
 
 const PREGEN_TEXT: Partial<Record<Locale, typeof PREGEN_TEXT_FR>> = {
   fr: PREGEN_TEXT_FR,
+  de: {
+    brakk: {
+      tagline: "Brakk, menschlicher Barbar",
+      blurb: "Schlägt erst zu und fragt später. Schwing die Zweihandaxt, steck Treffer weg und halte die anderen am Leben, indem du vor ihnen stehst.",
+      backstory: "Auf den hohen Pässen aufgewachsen, kam Brakk ins Tiefland herunter, als die Herden starben, und hat seither keinen Grund gefunden zurückzugehen.",
+    },
+    kara: {
+      tagline: "Kara, menschliche Kämpferin",
+      blurb: "Schild, Schwert und Kettenpanzer. Die ruhigste Hand am Tisch: schwer zu treffen, noch schwerer zu bewegen und immer mit einem Plan für die Tür.",
+      backstory: "Zehn Jahre in der Wache eines Flussbarons, entlassen, als dem Baron das Geld ausging. Salutiert noch immer aus Gewohnheit.",
+    },
+    vex: {
+      tagline: "Vex, Mensch und Schurke",
+      blurb: "Schlösser, Schatten und ein Rapier. Kundschafte voraus, finde die Falle, bevor sie dich findet, und triff dort, wo es wehtut.",
+      backstory: "Hat eine Stadtgilde verlassen, einen Schritt vor einer Schuld. Führt eine Liste der Leute, denen etwas zusteht, und eine kürzere derer, denen Vex etwas schuldet.",
+    },
+    sera: {
+      tagline: "Sera, menschliche Klerikerin des Lebens",
+      blurb: "Streitkolben, Schild und heilende Hände. Hält die Gruppe mit Wunden heilen und Segnen auf den Beinen und kann selbst die Stellung halten.",
+      backstory: "Ein Waisenkind der Kapelle, das gelernt hat, dass eine ruhige Stimme und eine noch ruhigere Hand mehr bewirken als eine Predigt.",
+    },
+  },
   tr: {
     brakk: {
       tagline: "Brakk, insan barbar",

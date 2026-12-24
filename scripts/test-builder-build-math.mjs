@@ -498,10 +498,10 @@ test("only Chinese reads the builder's new names; the other languages keep their
       if (english.has(id)) assert.equal(rows.get(id).value, english.get(id).value, `${locale} ${id}`);
     }
     assert.equal(rows.get("hit-die").working, "Bard", locale);
-    assert.equal(trainingLanguageLabel("Elvish", locale), "Elvish", locale);
-    assert.equal(trainingLanguageLabel("deep speech", locale), "deep speech", locale);
-    assert.equal(genderLabel("Female", locale), locale === "fr" ? "Féminin" : "Female", locale);
-    if (locale !== "fr") assert.equal(speciesTraitName("dragonborn", "Natural Armor", locale), "Natural Armor", locale);
+    assert.equal(trainingLanguageLabel("Elvish", locale), locale === "de" ? "Elfisch" : "Elvish", locale);
+    assert.equal(trainingLanguageLabel("deep speech", locale), locale === "de" ? "Tiefensprache" : "deep speech", locale);
+    assert.equal(genderLabel("Female", locale), { fr: "Féminin", de: "Weiblich" }[locale] ?? "Female", locale);
+    if (locale !== "fr") assert.equal(speciesTraitName("dragonborn", "Natural Armor", locale), locale === "de" ? "Natürliche Rüstung" : "Natural Armor", locale);
   }
   assert.equal(skillLabel("stealth", "es"), "Stealth", "Spanish has no skills table and keeps the English name");
   // Chinese does read them.
