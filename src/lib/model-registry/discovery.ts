@@ -6,6 +6,7 @@
 // readers are pure (discovery-logic.ts); this file does the fetching, with
 // short timeouts and no retries, so a listing never holds a page.
 
+import { endpointKind } from "@/lib/dm/sampling-logic";
 import { listModels, type ModelListing } from "@/lib/setup/discovery";
 import { modelsUrl, normalizeBaseUrl } from "@/lib/setup/discovery-logic";
 import { replyTimeout } from "@/lib/reply-timeout";
@@ -103,8 +104,12 @@ export function listImageModels(baseUrl: string, apiKey: string, paints: (id: st
 // /v1/audio/speech and 404s on /v1/models (issue 1434). That is a server
 // that answers with nothing to list, so the model the admin typed is used
 // as it is, never an error that calls the server down.
-export function listSpeechModels(baseUrl: string, apiKey: string): Promise<ModelIdListing> {
-  return listModelIds(baseUrl, apiKey, (json) => readModelIdList(json, () => true), speechServerAnswered);
+//
+// OpenRouter lists its speech models only when asked for them, so a list for
+// narration asks (dictation's models are none of those).
+export function listSpeechModels(baseUrl: string, apiKey: string, narrates = false): Promise<ModelIdListing> {
+  const output = narrates && endpointKind(baseUrl) === "openrouter" ? "speech" : undefined;
+  return listModelIds(baseUrl, apiKey, (json) => readModelIdList(json, () => true), speechServerAnswered, output);
 }
 
 // Whether a speech server's answer to /models means it is up: a list, or a
@@ -118,6 +123,7 @@ async function listModelIds(
   apiKey: string,
   read: (json: unknown) => string[],
   answered: (status: number) => boolean = (status) => status >= 200 && status < 300,
+  output?: "speech",
 ): Promise<ModelIdListing> {
   const baseUrl = normalizeBaseUrl(baseUrlInput);
   if (!baseUrl) {
@@ -130,7 +136,7 @@ async function listModelIds(
     return { ok: false, baseUrl, error: "That address is not a web address." };
   }
   try {
-    const response = await fetch(modelsUrl(baseUrl), {
+    const response = await fetch(modelsUrl(baseUrl, output), {
       cache: "no-store",
       headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
       signal: replyTimeout(LIST_TIMEOUT_MS * 2),

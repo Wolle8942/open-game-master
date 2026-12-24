@@ -306,7 +306,10 @@ export function SetupWizard({ config: initialConfig, env, info }: { config: Mask
           : draft.story === "agent" && !draft.agent.id
             ? t("Choose a program.")
             : null;
-  const agentPaints = draft.story === "agent" && draft.agent.id !== "" && PAINTING_AGENTS.includes(draft.agent.id);
+  // A painter chosen apart from the storyteller (Admin > Agent program) stays
+  // the painter whoever tells the story.
+  const painter = config.harness.picturesId || (draft.story === "agent" ? draft.agent.id : "");
+  const agentPaints = painter !== "" && PAINTING_AGENTS.includes(painter);
   const picturesBlocker = picturesStepBlocker(t, draft, {
     agentVerified: Boolean(config.harness.imagesVerifiedAt),
     storyIsOpenAi,
@@ -389,7 +392,7 @@ export function SetupWizard({ config: initialConfig, env, info }: { config: Mask
           storyIsOpenAi={storyIsOpenAi}
           agentPaints={agentPaints}
           agentVerified={Boolean(config.harness.imagesVerifiedAt)}
-          agentLabel={draft.agent.id === "grok" ? t("Grok Build") : t("Codex")}
+          agentLabel={painter === "grok" ? t("Grok Build") : t("Codex")}
           onAgentVerified={() => void refreshConfig()}
           openaiKeySaved={config.images.hasOpenaiApiKey}
           env={env}

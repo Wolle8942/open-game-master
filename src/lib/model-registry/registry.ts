@@ -214,7 +214,7 @@ export async function modelChoices(
     const baseUrl = input.baseUrl?.trim() ?? "";
     const hint = providerForBaseUrl(baseUrl, modelCatalog().providers);
     const make = (found: Found, listed: boolean | null) => row(t, { ...input, providerHint: hint, selected, baseUrl }, found, listed);
-    const listing = await listSpeechModels(baseUrl, input.apiKey ?? "");
+    const listing = await listSpeechModels(baseUrl, input.apiKey ?? "", input.role === "narration");
     if (!listing.ok) {
       return {
         ...base,

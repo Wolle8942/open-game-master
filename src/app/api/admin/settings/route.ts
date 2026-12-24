@@ -9,6 +9,7 @@ import { isComfyPreset } from "@/lib/image-models/catalog";
 import { resolveSignupMode, type GlobalConfig } from "@/lib/schemas/global-config";
 import { announcedAddressFor, isUnroutableAddress, voiceConfig } from "@/lib/voice/config";
 import { forgetHarnessStatus } from "@/lib/harness/status";
+import { painterMoved } from "@/lib/harness/painter-logic";
 import { HARNESS_EFFORTS } from "@/lib/harness/types";
 import { rescueStrandedCampaigns, type RescueMove } from "@/lib/image-backend-rescue";
 import { TABLE_LANGUAGES } from "@/lib/schemas/game-settings-options";
@@ -244,6 +245,7 @@ const patchSchema = z.object({
       utilityEffort: z.enum(["", ...HARNESS_EFFORTS]).optional(),
       speed: z.enum(["", "fast"]).optional(),
       utilitySpeed: z.enum(["", "fast"]).optional(),
+      picturesId: z.enum(["", "claude", "codex", "opencode", "grok", "pi", "antigravity"]).optional(),
       images: z.enum(["off", "native"]).optional(),
       campaigns: z.enum(["all", "admins"]).optional(),
       maxConcurrent: z.number().int().min(1).max(8).optional(),
@@ -267,12 +269,14 @@ export async function PATCH(request: Request) {
   }
   const before = getGlobalConfig().harness;
   const harnessPatch = parsed.data.harness;
-  // A different program, or the same one somewhere else, has not painted a
-  // test picture yet.
   const moved =
     harnessPatch &&
     ((harnessPatch.id !== undefined && harnessPatch.id !== before.id) ||
       (harnessPatch.binaryPath !== undefined && harnessPatch.binaryPath !== before.binaryPath));
+  // A different painter, or the same one somewhere else, has not painted a
+  // test picture yet. A new storyteller beside a painter of its own changes
+  // nothing about the pictures.
+  const repainted = Boolean(harnessPatch && painterMoved(before, harnessPatch));
   // A save that names a checkpoint and no workflow means that checkpoint:
   // the desktop app's local AI installer sends only the file it installed,
   // and a catalog model left standing would paint every picture without it.
@@ -283,9 +287,9 @@ export async function PATCH(request: Request) {
   const saved = saveGlobalConfig({
     ...parsed.data,
     ...(images ? { images } : {}),
-    ...(harnessPatch ? { harness: { ...harnessPatch, ...(moved ? { imagesVerifiedAt: "", images: "off" as const } : {}) } } : {}),
+    ...(harnessPatch ? { harness: { ...harnessPatch, ...(repainted ? { imagesVerifiedAt: "", images: "off" as const } : {}) } } : {}),
   });
-  if (moved) {
+  if (moved || repainted) {
     forgetHarnessStatus();
   }
   // A language that reads with another model switches the GM's memory to

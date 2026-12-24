@@ -109,6 +109,8 @@ export type HarnessConfig = {
   utilityEffort: "" | HarnessEffort;
   speed: "" | "fast";
   utilitySpeed: "" | "fast";
+  // The program that paints the pictures. Blank = the storyteller's own (id).
+  picturesId: HarnessId | "";
   images: "off" | "native";
   imagesVerifiedAt: string;
   campaigns: "all" | "admins";
