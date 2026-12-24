@@ -169,6 +169,13 @@ links to the source and license. The Turkish interface catalog
 (`src/lib/i18n/tr.json`) began as the same contributor's translation, was
 completed by a machine pass, and follows this project's license.
 
+The German readings of the SRD's own entries in the content pack
+(`src/lib/content/reading-de/`) and their names
+(`src/lib/content/names-de-srd.json`) are taken from that same German SRD 5.1
+under CC-BY-4.0, with a few numbers corrected to the English edition. The
+entries the SRD does not print (`scripts/lib/reading-de-own.json`) are machine
+translations of this project's own texts, under the project's license.
+
 The Russian edition (`src/lib/rulebook/srd-5.1-ru.json`) translates the
 bundled English SRD 5.1 (Wizards of the Coast publishes no Russian SRD 5.1).
 A Russian-speaking contributor supplied the whole book, and corrections come

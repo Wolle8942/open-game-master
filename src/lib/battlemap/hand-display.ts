@@ -249,7 +249,10 @@ export function cardDisplayName(card: HandCard, locale: Locale): string {
   if (id.startsWith("rider:")) {
     return contentName("feats", card.name, locale);
   }
-  if (id.startsWith("attack:") || id.startsWith("offhand:")) {
+  if (id.startsWith("offhand:") && card.intent?.card === "attack") {
+    return translate(locale, "Off-hand {name}", { name: contentName("items", card.intent.weapon, locale) });
+  }
+  if (id.startsWith("attack:")) {
     return contentName("items", card.name, locale);
   }
   // The reaction and option cards wear the feature's, spell's or maneuver's

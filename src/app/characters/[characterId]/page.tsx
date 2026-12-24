@@ -17,7 +17,7 @@ import { useShare } from "@/components/share/useShare";
 import { characterCard } from "@/lib/share/specs-logic";
 import { characterPlaceholder } from "@/lib/placeholders";
 import { useLocale, useT } from "@/lib/locale";
-import { contentName } from "@/lib/content/names";
+import { contentName, subclassName } from "@/lib/content/names";
 import type { CreateSheetInput } from "@/lib/schemas/sheet";
 import { CharacterPortrait, ui } from "@/lib/ui";
 import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
@@ -323,7 +323,7 @@ export default function CharacterDetailPage({
           species: contentName("species", character.raceLabel ?? titleCase(character.race), locale),
           className: `${classWordsAfterLevel({ ...character, classes: character.sheet?.classes }, (id) =>
             workshopClassName(id) ?? contentName("classes", titleCase(id), locale),
-          )}${character.subclass ? ` (${character.subclass})` : ""}`,
+          )}${character.subclass ? ` (${subclassName(character.class, character.subclass, locale)})` : ""}`,
           background: character.background ? contentName("backgrounds", character.backgroundLabel ?? titleCase(character.background), locale) : undefined,
           portraitUrl,
           hook: sheet.persona?.trait || sheet.backstory || "",
@@ -487,7 +487,7 @@ export default function CharacterDetailPage({
               {classWordsAfterLevel({ ...character, classes: character.sheet?.classes }, (id) =>
                 workshopClassName(id) ?? contentName("classes", titleCase(id), locale),
               )}
-              {character.subclass ? ` (${character.subclass})` : ""}
+              {character.subclass ? ` (${subclassName(character.class, character.subclass, locale)})` : ""}
               {character.background
                 ? ` · ${contentName("backgrounds", character.backgroundLabel ?? titleCase(character.background), locale)}`
                 : ""}

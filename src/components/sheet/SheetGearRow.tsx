@@ -136,7 +136,7 @@ export function SheetGearRow({
     >
       <GameIcon icon={inventoryItemIcon(item)} size="size-6" className="tone-rim" />
       <span className="min-w-0 grow truncate">
-        <span className="sr-only">{ITEM_CATEGORY_LABEL[category]}: </span>
+        <span className="sr-only">{t(ITEM_CATEGORY_LABEL[category])}: </span>
         {shownName}
       </span>
       {idle ? (

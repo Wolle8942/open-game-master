@@ -220,7 +220,7 @@ await test("a healing spell sent by its official French name is cast, and one by
   const { listRecentRolls } = await import("../src/lib/db/rolls.ts");
   const rolls = () => listRecentRolls(world.campaignId, 500).length;
 
-  for (const spell of ["Curar heridas", "Wunden heilen"]) {
+  for (const spell of ["Curar heridas", "Cura ferite"]) {
     const before = rolls();
     for (const extra of [{}, { amount: 9 }, { dice: "1d8+4" }]) {
       const out = await asks(sefa, "I heal Brom.", "heal", { characterId: brom.id, casterId: sefa.id, spell, level: 1, ...extra });

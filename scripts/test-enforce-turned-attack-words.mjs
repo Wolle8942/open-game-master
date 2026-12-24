@@ -712,7 +712,7 @@ await test("Runic Shield on a spell attack of a character fighting the party (pc
     turn: out.turnId,
     french: "Trait de feu à nouveau (Runic Shield) c/ Borin",
     spanish: "Fire Bolt otra vez (Runic Shield) contra Borin",
-    german: "Fire Bolt erneut (Runic Shield) gegen Borin",
+    german: "Feuerpfeil erneut (Runic Shield) gegen Borin",
   });
 });
 

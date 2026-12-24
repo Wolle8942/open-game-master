@@ -2,6 +2,8 @@
 
 import { hasPublicationCatalog } from "@/lib/content/publication-locales";
 import { readingField, contentReadingData } from "@/lib/content/published-reading-logic";
+import { speciesTraitName } from "@/lib/content/names";
+import type { Locale } from "@/lib/i18n/translate";
 import { scopeQuery, useContentScope } from "@/lib/content-scope";
 import { MakeItYours, useCopyOffer } from "@/components/MakeItYours";
 import { Info, Loader2 } from "lucide-react";
@@ -30,6 +32,11 @@ import { textKey } from "@/lib/language/text-logic";
 // slugified name (third-party documents pick their own), by falling back to
 // a search.
 export type ContentRef = { kind: string; slug: string; name?: string };
+
+// A translated species prints its traits under their translated names, so the
+// one asked for is looked up by that name too.
+const translatedTrait = (reading: unknown, slug: string, name: string | undefined, locale: Locale) =>
+  reading && name ? speciesTraitName(slug, name, locale) : name;
 
 // Content-pack descriptions are markdown-ish: headings, bold, italics, tables.
 // The block structure comes from src/lib/help/rules-text.ts, which knows the
@@ -142,7 +149,7 @@ function ContentBody({ reference, fallbackText }: { reference: ContentRef; fallb
           const data = await response.json();
           // A background's feature asked by name opens that feature, and a
           // species' trait asked by name opens that trait (issue 1540).
-          const focus = reference.kind === "backgrounds" && reference.name ? readingField(data?.entry?.reading, "feature", reference.name) : reference.kind === "races" ? reference.name : undefined;
+          const focus = reference.kind === "backgrounds" && reference.name ? readingField(data?.entry?.reading, "feature", reference.name) : reference.kind === "races" ? translatedTrait(data?.entry?.reading, reference.slug, reference.name, t.locale) : undefined;
           const text = withNote(data?.entry, describeContentEntry(contentReadingData(data?.entry), focus, t));
           if (text) {
             if (!cancelled) {

@@ -84,7 +84,7 @@ const equipment = [
 ];
 const firstFive = equipment.slice(0, 5);
 const inventory = await render("de", createElement(EquipmentChips, { equipment: firstFive }));
-for (const name of ["Handaxt", "Handaxt +1", "Hanfseil (50 Fuß) x2", "Lederrüstung", "Named Blade"]) {
+for (const name of ["Beil", "Beil +1", "Hanfseil (15 Meter) x2", "Lederrüstung", "Named Blade"]) {
   assert.ok(inventory.includes(`>${name}</`), name);
 }
 assert.equal(carriedItemLabel(equipment.at(-1), "de"), "Handaxe");

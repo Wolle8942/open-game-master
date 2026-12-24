@@ -66,7 +66,10 @@ const DAMAGE_TYPE_WORD_RE =
   /\b(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\b/g;
 
 export function damageWords(damage: string, locale: DamageLocale): string {
-  if (hasContext(locale, "damage.type")) return damage.replace(DAMAGE_TYPE_WORD_RE, word => damageTypeWord(word, locale).toLowerCase());
+  if (hasContext(locale, "damage.type")) {
+    // German writes the type as a noun ("1W6 Hieb"), capital and all.
+    return damage.replace(DAMAGE_TYPE_WORD_RE, (word) => (locale === "de" ? damageTypeWord(word, locale) : damageTypeWord(word, locale).toLowerCase()));
+  }
   if (locale !== "fr") {
     return damage;
   }
