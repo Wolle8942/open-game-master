@@ -17065,7 +17065,10 @@
     "Vestments": "Gewänder",
     "Chain Mail": "Kettenpanzer",
     "Scale Mail": "Schuppenpanzer",
-    "Holy Symbol": "Heiliges Symbol"
+    "Holy Symbol": "Heiliges Symbol",
+    "Add a pin, place the party, move a place, paint terrain, claim land for a kingdom, draw a road, river or border, write a label, or erase. Pick a mode, then tap the map.": "Setze einen Pin, platziere die Gruppe, verschiebe einen Ort, male Gelände, beanspruche Land für ein Königreich, zeichne eine Straße, einen Fluss oder eine Grenze, schreibe eine Beschriftung oder radiere. Wähle einen Modus und tippe dann auf die Karte.",
+    "Pick a mode (Add pin, Paint terrain, Kingdoms, Draw a line, Write a label) and tap the map.": "Wähle einen Modus (Pin hinzufügen, Gelände malen, Königreiche, Eine Linie zeichnen, Beschriftung schreiben) und tippe auf die Karte.",
+    "The overworld: the land, kingdoms, roads, rivers, borders, labels and the places on it.": "Die Oberwelt: das Land, Königreiche, Straßen, Flüsse, Grenzen, Beschriftungen und die Orte darauf."
   },
   "contexts": {
     "Transcript": {
