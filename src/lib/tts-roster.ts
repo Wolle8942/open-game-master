@@ -7,7 +7,10 @@ import type { NpcVoice } from "@/lib/npcs/forge";
 import { castingPool, pickVoice, type VoiceGender } from "@/lib/tts-cast";
 import { genderMark } from "@/lib/gender";
 import { baseCreatureName } from "@/lib/tts-segments";
-import { effectiveVoice, serverVoices, speechVoice, ttsBackend, type TtsBackend } from "@/lib/tts-backend";
+import { effectiveVoice, serverVoices, speechVoice, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
+import { isElevenModelId } from "@/lib/model-registry/catalog-logic";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
+import { libraryPool, pickLibraryVoice, voiceHints } from "@/lib/voice-library";
 import { textKey } from "@/lib/language/text-logic";
 
 // Everyone at a table who may be given a voice (issue 97): the characters
@@ -29,6 +32,8 @@ export type RosterEntry = {
   ownerUserId: string;
   // What their own record says, for casting; "" when it says nothing.
   gender: VoiceGender;
+  // The table's words for them, for casting by age and manner; "" for none.
+  description: string;
   voice: NpcVoice | null;
 };
 
@@ -53,6 +58,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       portraitUrl: sheet.portrait?.url ?? "",
       ownerUserId: sheet.isCompanion ? "" : sheet.userId,
       gender: genderMark(sheet.gender),
+      description: sheet.appearance ?? "",
       voice: saved.get(key)?.voice ?? null,
     });
   }
@@ -69,6 +75,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       portraitUrl: npc.portraitUrl,
       ownerUserId: "",
       gender: genderMark(npc.gender),
+      description: `${npc.role}. ${npc.trait}`,
       voice: npc.voice,
     });
   }
@@ -88,7 +95,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
     }
   }
   for (const [key, name] of monsters) {
-    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", voice: saved.get(key)?.voice ?? null });
+    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", description: name, voice: saved.get(key)?.voice ?? null });
   }
   return roster;
 }
@@ -111,25 +118,31 @@ export async function castUnvoiced(
   campaignId: string,
   roster: RosterEntry[],
   narratorVoice: string,
-  options: { only?: Set<string>; backend?: TtsBackend } = {},
+  options: { only?: Set<string>; backend?: TtsBackend; language?: TableLanguage } = {},
 ): Promise<number> {
   const waiting = roster.filter((entry) => !entry.voice && (!options.only || options.only.has(entry.key)));
   if (!waiting.length) {
     return 0;
   }
-  const backend = options.backend ?? ttsBackend();
+  const backend = await withNarrationModel(options.backend ?? ttsBackend());
   const { ids } = await serverVoices(backend);
   // Voices as they are heard: a server without the voice asked for reads it
   // in its default (synthesizeSpeech), so a narrator saved as "nova" speaks
   // as an OpenAI Realtime model's default, and that voice is the narrator's.
   const fallback = { ...backend, defaultVoice: backend.defaultVoice || ids[0] || "" };
   const heard = (voice: string) => effectiveVoice(speechVoice(voice, backend), fallback, ids);
-  const pool = castingPool(ids, heard(narratorVoice || backend.defaultVoice));
+  const narrator = heard(narratorVoice || backend.defaultVoice);
+  const pool = castingPool(ids, narrator);
+  // An ElevenLabs model reads with any voice of its library, and the stock
+  // ones a server lists are English speakers.
+  const library = backend.provider === "openai" && isElevenModelId(backend.model) ? libraryPool(options.language, narrator) : [];
   const taken = roster.flatMap((entry) => (entry.voice ? [heard(entry.voice.voiceId)] : []));
   let cast = 0;
   let npcChanged = false;
   for (const entry of waiting) {
-    const voiceId = pickVoice(entry.name, entry.gender, pool, taken);
+    const voiceId = library.length
+      ? pickLibraryVoice({ name: entry.name, gender: entry.gender, monster: entry.kind === "monster", ...voiceHints(entry.description) }, library, taken)
+      : pickVoice(entry.name, entry.gender, pool, taken);
     if (!voiceId) {
       break;
     }

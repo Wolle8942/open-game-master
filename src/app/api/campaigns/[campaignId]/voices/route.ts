@@ -18,7 +18,7 @@ function runsTheTable(context: MemberContext): boolean {
   return steersStory(context) || (isDm(context) && !isShielded(capsFor(context)));
 }
 
-function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "aliases" | "ownerUserId"> & { mine: boolean }> {
+function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "description" | "aliases" | "ownerUserId"> & { mine: boolean }> {
   const all = runsTheTable(context);
   return voiceRoster(context.campaign.id)
     .filter((entry) => all || entry.ownerUserId === context.user.id)
@@ -93,6 +93,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ca
   if (!runsTheTable(context)) {
     return Response.json({ error: "Only the Game Master can cast the table." }, { status: 403 });
   }
-  const cast = await castUnvoiced(campaignId, voiceRoster(campaignId), context.campaign.gameSettings.ttsVoice);
+  const cast = await castUnvoiced(campaignId, voiceRoster(campaignId), context.campaign.gameSettings.ttsVoice, {
+    language: context.campaign.gameSettings.tableLanguage,
+  });
   return Response.json({ roster: visibleRoster(context), cast });
 }

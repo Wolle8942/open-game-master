@@ -1,5 +1,6 @@
 import { TTS_VOICES } from "@/lib/tts-voices";
 import { textKey } from "@/lib/language/text-logic";
+import { hash, libraryVoice } from "@/lib/voice-library";
 
 // Casting voices (issue 97): which of the server's voices suits a speaker
 // nobody has chosen one for. Pure and deterministic, so the same table is
@@ -24,6 +25,13 @@ const OPENAI_GENDER: Record<string, VoiceGender> = {
   verse: "m",
 };
 
+// Nor do ElevenLabs' stock voices, which servers list by first name in either
+// case. "River" is neither.
+const ELEVEN_GENDER: Record<string, VoiceGender> = Object.fromEntries([
+  ...["alice", "bella", "jessica", "laura", "lily", "matilda", "sarah"].map((name) => [name, "f"]),
+  ...["adam", "bill", "brian", "callum", "charlie", "chris", "daniel", "eric", "george", "harry", "liam", "roger", "will"].map((name) => [name, "m"]),
+]);
+
 // Kokoro ids are <language><f|m>_<name>: af_heart, bm_george.
 const KOKORO_ID = /^([a-z])([fm])_[a-z0-9]+$/;
 
@@ -32,7 +40,7 @@ export function voiceGender(voiceId: string): VoiceGender {
   if (kokoro) {
     return kokoro[2] as VoiceGender;
   }
-  return OPENAI_GENDER[voiceId] ?? "";
+  return libraryVoice(voiceId)?.gender ?? OPENAI_GENDER[voiceId] ?? ELEVEN_GENDER[voiceId.toLowerCase()] ?? "";
 }
 
 const ENGLISH = new Set(["a", "b"]);
@@ -61,14 +69,6 @@ export function castingPool(serverVoices: string[], narratorVoice: string): stri
   const curated = TTS_VOICES.map((voice) => voice.id as string);
   const rank = (id: string) => (curated.includes(id) ? curated.indexOf(id) : curated.length);
   return [...pool].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-}
-
-function hash(text: string): number {
-  let value = 2166136261;
-  for (let index = 0; index < text.length; index += 1) {
-    value = Math.imul(value ^ text.charCodeAt(index), 16777619);
-  }
-  return value >>> 0;
 }
 
 // One voice for one speaker: of the right sort when that is known, the one

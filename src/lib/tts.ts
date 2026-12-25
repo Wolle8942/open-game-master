@@ -152,7 +152,7 @@ export function enqueueNarrationAudio(
         if (settings.ttsAutoCast && roster.length) {
           const keys = unvoicedSpeakers(lines, roster, speaker);
           if (keys.size) {
-            await castUnvoiced(campaignId, roster, settings.ttsVoice, { only: keys, backend });
+            await castUnvoiced(campaignId, roster, settings.ttsVoice, { only: keys, backend, language: settings.tableLanguage });
           }
         }
         // OpenAI speech runs on the host's key; the shared-host policy

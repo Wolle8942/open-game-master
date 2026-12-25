@@ -3,10 +3,12 @@ import { configValue, getGlobalConfig } from "@/lib/app-config";
 import { endpointKind } from "@/lib/dm/sampling-logic";
 import { DELIVERY_DIRECTIONS, DELIVERY_TAGS, type Delivery } from "@/lib/dm/delivery-logic";
 import { barestSpeechText, plainSpeechMarks } from "@/lib/dm/quote-logic";
-import { isKokoroModelId, isRealtimeNarrationModel, performsAudioTags, takesSpeechPace } from "@/lib/model-registry/catalog-logic";
+import { isElevenModelId, isKokoroModelId, isRealtimeNarrationModel, performsAudioTags, takesSpeechPace } from "@/lib/model-registry/catalog-logic";
 import { soleListedModel } from "@/lib/model-registry/discovery";
 import { openAiSpeechConfig } from "@/lib/openai-images";
 import { VOICES } from "@/lib/kokoro-assets";
+import { voiceGender } from "@/lib/tts-cast";
+import { libraryLabel, standInVoices, VOICE_LIBRARY } from "@/lib/voice-library";
 import { builtinVoice, HUSHED_VOICE, hushedVoice } from "@/lib/kokoro-logic";
 import { kokoroInstalled } from "@/lib/kokoro-install";
 import { KOKORO_RATE, speakKokoro } from "@/lib/kokoro";
@@ -197,6 +199,14 @@ export function labelVoices(ids: string[]): TtsVoice[] {
   const curated: TtsVoice[] = TTS_VOICES.filter((voice) => ids.includes(voice.id)).map((voice) => ({ id: voice.id, label: voice.label }));
   const known = new Set(curated.map((voice) => voice.id));
   return [...curated, ...ids.filter((id) => !known.has(id)).map((id) => ({ id, label: id }))];
+}
+
+// The library voices known by name here, for the picker beside the server's own
+// list: an ElevenLabs model takes any of them by id, and lists none.
+export function libraryVoices(backend: Pick<TtsBackend, "provider" | "model">, listed: string[]): TtsVoice[] {
+  return backend.provider === "openai" && isElevenModelId(backend.model)
+    ? VOICE_LIBRARY.filter((voice) => !listed.includes(voice.id)).map((voice) => ({ id: voice.id, label: libraryLabel(voice) }))
+    : [];
 }
 
 // What a server offers when it will not say: Kokoro's shipped voices, or
@@ -467,6 +477,49 @@ async function requestSpeech(ask: SpeechAsk): Promise<Buffer> {
   }
 }
 
+// Voices an ElevenLabs model would not read with, by when they were refused.
+// Asked for again after an hour, in case the voice is back.
+declare global {
+  var __odmLostVoices: Map<string, number> | undefined;
+}
+const LOST_VOICE_MS = 60 * 60_000;
+
+// The answers a voice the server no longer has may come back as. A gateway
+// (OpenRouter) passes its provider's refusal on as a 502 too.
+const REFUSED_VOICE = new Set([400, 404, 422, 502]);
+
+// ElevenLabs' voices come and go: an owner takes one out of the library, and
+// the stock voices have an end date. One missing voice would fail the whole
+// passage (renderSpeech stops at the first failure), so another reads for it.
+// Never once a listener has heard part of the line in the first voice. When
+// no voice will do, the trouble was not the voice, and the first answer is
+// the one the table is told.
+async function requestSpeechInSomeVoice(ask: SpeechAsk): Promise<Buffer> {
+  const lost = (globalThis.__odmLostVoices ??= new Map());
+  const keyOf = (voice: string) => `${ask.backend.v1}|${ask.backend.model}|${voice}`;
+  const isLost = (voice: string) => Date.now() - (lost.get(keyOf(voice)) ?? -Infinity) < LOST_VOICE_MS;
+  const standIns = standInVoices(ask.voice, voiceGender(ask.voice), ask.backend.defaultVoice, isLost);
+  let first: unknown;
+  for (const voice of isLost(ask.voice) ? [...standIns, ask.voice] : [ask.voice, ...standIns]) {
+    try {
+      const audio = await requestSpeech({ ...ask, voice });
+      // Only now is it known that the voice was at fault, and not the words.
+      // A 502 may have been the gateway's own trouble, over in a moment.
+      if (first instanceof SpeechHttpError && first.status !== 502) {
+        console.warn(`[tts] the speech server would not read with the voice ${ask.voice} (HTTP ${first.status}); ${voice} stands in`);
+        lost.set(keyOf(ask.voice), Date.now());
+      }
+      return audio;
+    } catch (error) {
+      if (!(error instanceof SpeechHttpError) || !REFUSED_VOICE.has(error.status) || ask.heard.bytes > 0) {
+        throw first ?? error;
+      }
+      first ??= error;
+    }
+  }
+  throw first;
+}
+
 // A whisper or a shout for a Kokoro voice, which takes no direction: its raw
 // samples, shaped here (src/lib/speech-shape.ts). Null when it could not be
 // shaped (no encoder on an offline host, a server that sends no raw samples),
@@ -569,6 +622,12 @@ export async function synthesizeSpeech(text: string, voice: string, speed = 1, c
     onAudio,
     heard: { bytes: 0 },
   };
+  if (isElevenModelId(backend.model)) {
+    // ElevenLabs has no field for a direction in words, so a model that
+    // performs no tags is sent one all the same and reads the line plainly.
+    const directed = !how ? {} : performsAudioTags(backend.model) ? { tag: DELIVERY_TAGS[how] } : { instructions: directionFor(how) };
+    return requestSpeechInSomeVoice({ ...ask, ...directed });
+  }
   if (!how) {
     return requestSpeech(ask);
   }
@@ -582,11 +641,11 @@ export async function synthesizeSpeech(text: string, voice: string, speed = 1, c
     const raw: SpeechAsk = { ...ask, voice: hushed ? hushedVoice(ask.voice) : ask.voice, speed: Math.round(speed * pace * 100) / 100, format: "pcm", onAudio: undefined };
     return (await shapedSpeech(how, () => requestSpeech(raw))) ?? requestSpeech(ask);
   }
-  // ElevenLabs has no field for a direction in words.
-  if (performsAudioTags(backend.model)) {
-    return requestSpeech({ ...ask, tag: DELIVERY_TAGS[how] });
-  }
-  return requestSpeech({ ...ask, instructions: `Read this line ${DELIVERY_DIRECTIONS[how]}.` });
+  return requestSpeech({ ...ask, instructions: directionFor(how) });
+}
+
+function directionFor(how: Delivery): string {
+  return `Read this line ${DELIVERY_DIRECTIONS[how]}.`;
 }
 
 type VoiceCacheEntry = { at: number; ids: string[]; listed: boolean };
