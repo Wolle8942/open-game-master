@@ -161,11 +161,12 @@ await test("every stock voice has a lasting one, German for a German table, and 
   assert.equal(voiceGender(germanNarrator("sarah")), "f");
   // Any other Kokoro voice: of the right gender, and the same one every time.
   for (const [saved, gender] of [["am_onyx", "m"], ["bm_fable", "m"], ["af_heart", "f"], ["bf_emma", "f"], ["am_onyx(60)+af_nicole(40)", "m"]]) {
-    for (const name of ["Pike", "Mara", "Alte Fischerin", "Goblin"]) {
+    for (const name of Array.from({ length: 80 }, (_, index) => `Figur ${index}`)) {
       const heard = germanCharacterVoice(saved, { name, gender: "" }, STEFAN);
       assert.equal(voiceGender(heard), gender, `${saved} ${name}`);
       assert.equal(germanCharacterVoice(saved, { name, gender: "" }, STEFAN), heard);
       assert.notEqual(heard, STEFAN);
+      assert.ok(!libraryVoice(heard).creature, "a person never sounds like a monster or a machine");
     }
     assert.equal(voiceGender(germanCharacterVoice(saved, { name: "Mara", gender: "f" }, STEFAN)), "f", "who they are comes first");
   }

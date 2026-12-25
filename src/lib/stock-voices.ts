@@ -83,6 +83,6 @@ export function germanCharacterVoice(voice: string, speaker: { name: string; gen
   if (own && own.id !== narrator && (!gender || own.gender === gender)) {
     return own.id;
   }
-  const pool = libraryPool("german", narrator).filter((entry) => entry.age === "middle" && (!gender || entry.gender === gender));
+  const pool = libraryPool("german", narrator).filter((entry) => !entry.creature && entry.age === "middle" && (!gender || entry.gender === gender));
   return pool[hash(textKey(speaker.name)) % pool.length].id;
 }
