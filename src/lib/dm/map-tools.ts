@@ -41,6 +41,7 @@ import { planTeleportFx } from "@/lib/battlemap/fx-plan";
 import { placeTeleported } from "@/lib/dm/teleport-place";
 import { publishFx } from "@/lib/dm/fx";
 import { buildingSkin, drawBuilding, holdsBuilding, type BuildingPlan } from "@/lib/battlemap/building";
+import { sceneSkin } from "@/lib/battlemap/skins";
 import { generateBattleMap, fnv1a, spotsBesideParty, spotsForTokens, tilesBetweenSides } from "@/lib/battlemap/generate";
 import { findPath, squeezedAt, walkPathWithBudget } from "@/lib/battlemap/movement";
 import { coverBetweenSpaces, hasLineOfSightBetween } from "@/lib/battlemap/los";
@@ -215,7 +216,7 @@ export function createBattleMapForEncounter(
       theme: generated.theme,
       lights: generated.lights,
       seed: fnv1a(encounter.id),
-      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme) : undefined,
+      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme) : sceneSkin(campaign.gameSettings.genre, ground),
     });
     placeTokens(created.id, campaign.id, [
       ...sheets.map((sheet) => ({
