@@ -2756,7 +2756,7 @@
     "lib/dm/delivery-german-logic.ts#str-alt": [["english-extra",64,"the German words of a tag that say how its line is spoken (an extra beside the claims reader, which hears a delivery in any language): a miss reads the line in the voice's ordinary manner"]],
     "lib/dm/delivery-german-logic.ts#str-key": [["english-extra",1,"the German words of a tag that say how its line is spoken (an extra beside the claims reader, which hears a delivery in any language): a miss reads the line in the voice's ordinary manner"]],
     "lib/dm/delivery-german-logic.ts#toLowerCase": [["english-extra",1,"the German words of a tag that say how its line is spoken (an extra beside the claims reader, which hears a delivery in any language): a miss reads the line in the voice's ordinary manner"]],
-    "lib/stock-voices.ts#[a-z]": [["key",2,"voice ids"]],
+    "lib/stock-voices.ts#[a-z]": [["key",4,"voice ids"]],
     "lib/stock-voices.ts#toLowerCase": [["key",2,"voice ids and stock voice names"]],
     "lib/voice-library.ts#RegExp i": [["english-extra",1,"the words of a description that tell age and manner, to cast a voice alone: a miss costs only the hint"]],
     "lib/voice-library.ts#re-word": [["english-extra",1,"the words of a description that tell age and manner, to cast a voice alone: a miss costs only the hint"]],
