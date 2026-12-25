@@ -19,7 +19,7 @@ process.chdir(dir);
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { deliveryInTag } = await import("../src/lib/dm/delivery-logic.ts");
+const { DELIVERIES, DELIVERY_DIRECTIONS, DELIVERY_TAGS, deliveryInTag } = await import("../src/lib/dm/delivery-logic.ts");
 const { planSpeech, speechRequests, speechText } = await import("../src/lib/tts-segments.ts");
 const { encodeSpeech, shapedPace } = await import("../src/lib/speech-shape.ts");
 const { resolveTtsBackend, synthesizeSpeech } = await import("../src/lib/tts-backend.ts");
@@ -36,9 +36,9 @@ async function test(name, fn) {
 }
 
 // The delivery of a passage's one quoted line.
-function tagged(text, language = "english") {
+function tagged(text, language = "english", manners = false) {
   const [quote] = text.matchAll(/["«„”][^"«»„“”]+["»“”]/g);
-  return deliveryInTag(text, quote.index, quote.index + quote[0].length, language);
+  return deliveryInTag(text, quote.index, quote.index + quote[0].length, language, manners);
 }
 
 await test("a tag that whispers or shouts says so in every table language", () => {
@@ -88,6 +88,95 @@ await test("a whisper or a shout that is not the line's own is not read into it"
   }
   assert.equal(tagged('"Go on," she whispers.', "german"), undefined, "a table's own language is the one read");
   assert.equal(tagged('"Go on," she whispers.', null), undefined, "a caller that names no language reads no tag");
+});
+
+await test("a German tag says every other manner too: by its verb, its adverb or its voice", () => {
+  const lines = {
+    soft: ["„Komm“, murmelt sie.", "„Komm“, sagt der Wirt leise.", "„Komm“, sagt sie mit sanfter Stimme.", "„Komm“, fügt sie leiser hinzu."],
+    laugh: ["„Komm“, lacht Marla.", "„Komm“, sagt sie lachend.", "„Komm.“ Marla lacht."],
+    cry: ["„Komm“, schluchzte er.", "„Komm“, sagt sie unter Tränen.", "„Komm“, sagt sie mit brechender Stimme."],
+    angry: ["„Komm“, faucht sie.", "„Komm“, erwidert der alte Wirt wütend.", "„Komm“, sagt er in zornigem Ton."],
+    afraid: ["„Komm“, sagt sie mit zitternder Stimme.", "„Komm“, fragt er ängstlich.", "„Komm“, sagt sie voller Angst."],
+    sad: ["„Komm“, sagt sie traurig.", "Traurig sagt sie: „Komm.“", "Marla antwortet traurig: „Komm.“"],
+    tired: ["„Komm“, sagt er müde.", "„Komm“, gähnt Marla.", "„Komm“, sagt sie, müde vom langen Weg."],
+    sigh: ["„Komm“, seufzt sie.", "„Komm“, sagt sie mit einem tiefen Seufzen.", "Marla seufzt: „Komm.“"],
+    mocking: ["„Komm“, spottet er.", "„Komm“, sagt sie spöttisch."],
+    excited: ["„Komm“, ruft das Mädchen aufgeregt."],
+    happy: ["„Komm“, sagt sie fröhlich.", "„Komm“, sagt er mit einem Lächeln."],
+    hesitant: ["„Komm“, stammelt er.", "„Komm“, sagt sie zögernd."],
+    breathless: ["„Komm“, keucht sie.", "„Komm“, sagt er außer Atem."],
+    growl: ["„Komm“, knurrt der Ork.", "„Komm“, sagt er mit rauer Stimme."],
+    threatening: ["„Komm“, zischt sie.", "„Komm“, sagt er drohend."],
+    worried: ["„Komm“, fragt sie besorgt."],
+    surprised: ["„Komm“, fragt sie überrascht."],
+    annoyed: ["„Komm“, stöhnt er.", "„Komm“, sagt sie genervt."],
+    furious: ["„Komm“, tobt er.", "„Komm“, ruft sie außer sich vor Wut."],
+    terrified: ["„Komm“, ruft er panisch.", "„Komm“, sagt sie voller Entsetzen."],
+    alarmed: ["„Komm“, ruft sie erschrocken."],
+    tense: ["„Komm“, sagt sie misstrauisch.", "„Komm“, sagt er mit gepresster Stimme."],
+    curious: ["„Komm“, fragt das Kind neugierig."],
+    mischievous: ["„Komm“, grinst sie.", "„Komm“, sagt er mit einem breiten Grinsen."],
+    giggle: ["„Komm“, kichert der Goblin."],
+    chuckle: ["„Komm“, schmunzelt er."],
+    snort: ["„Komm“, schnaubt sie."],
+    throat: ["Der Wirt räuspert sich: „Komm.“", "„Komm“, räuspert er sich."],
+    wheeze: ["„Komm“, krächzt die Alte."],
+    sing: ["„Komm“, singt der Barde."],
+    ecstatic: ["„Komm“, jubelt sie."],
+    dismissive: ["„Komm“, sagt sie herablassend."],
+    casual: ["„Komm“, sagt er beiläufig."],
+    thoughtful: ["„Komm“, sagt sie nachdenklich."],
+    measured: ["„Komm“, sagt sie mit ruhiger Stimme."],
+    dry: ["„Komm“, bemerkt er trocken."],
+    cold: ["„Komm“, sagt sie eisig."],
+    commanding: ["„Komm“, befiehlt sie.", "„Komm“, sagt er mit fester Stimme."],
+    pleading: ["„Komm“, fleht er.", "„Komm“, sagt sie verzweifelt."],
+    proud: ["„Komm“, sagt sie stolz."],
+    warm: ["„Komm“, sagt er freundlich."],
+    bored: ["„Komm“, sagt sie gelangweilt."],
+    drunk: ["„Komm“, lallt er."],
+    relieved: ["„Komm“, sagt sie erleichtert."],
+    disappointed: ["„Komm“, sagt er enttäuscht."],
+    hurried: ["„Komm“, sagt sie hastig."],
+    solemn: ["„Komm“, sagt er feierlich."],
+  };
+  const told = new Set([...Object.keys(lines), "whisper", "shout"]);
+  assert.deepEqual([...told].sort(), [...DELIVERIES].sort(), "every delivery can be told by a German tag");
+  for (const [how, texts] of Object.entries(lines)) {
+    for (const text of texts) {
+      assert.equal(tagged(text, "german", true), how, text);
+    }
+  }
+  assert.equal(tagged("„Komm“, flüstert sie traurig.", "german", true), "whisper", "the whisper is what a listener would miss");
+  assert.equal(tagged("„Komm“, flüstert sie, ohne aufzusehen.", "german", true), "whisper");
+});
+
+await test("a German manner that is denied, or not the line's own, is not read into it", () => {
+  for (const text of [
+    "„Komm“, sagt sie.",
+    "„Komm“, sagt sie, ohne zu lachen.",
+    "„Komm“, sagt sie, ohne zu flüstern.",
+    "„Komm“, sagt sie ohne zu schreien.",
+    "„Komm“, sagt sie nicht wütend.",
+    "„Komm.“ Marla lacht nicht.",
+    "Ohne zu lachen sagt sie: „Komm.“",
+    "„Komm“, sagt der müde Wirt.",
+    "Der müde Wirt sagt: „Komm.“",
+    "„Komm“, sagt sie zu dem traurigen Mann.",
+    "„Komm“, sagt sie, während er traurig nickt.",
+    "„Komm“, sagt sie und sieht ihn traurig an.",
+    "„Komm.“ Der Wind seufzt in den Bäumen.",
+    "„Komm.“ Sie geht. Er lacht.",
+    "Er lacht. „Komm.“",
+    "„Komm“, sagt sie mit ihrer kalten Hand an der Klinke.",
+    "„Komm“, sagt eine freundliche Frau.",
+    "Das Schild „Zum Löwen“ hängt traurig im Wind.",
+    "„Komm“, sagt sie. „Geh“, seufzt er.",
+    "„Ich bin so müde und traurig“, sagt sie.",
+  ]) {
+    assert.equal(tagged(text, "german", true), undefined, text);
+  }
+  assert.equal(tagged("„Komm“, sagt sie traurig.", "english", true), undefined, "a table's own language is the one read");
 });
 
 const cast = [{ name: "Marla", voiceId: "bf_emma", speed: 1.1 }, { name: "Pike", voiceId: "", speed: 1 }];
@@ -356,6 +445,30 @@ await test("an ElevenLabs model that performs audio tags is sent one, and no oth
     assert.match(asked[0].instructions, /in a whisper/, model);
     assert.equal(asked[0].speed, 1.1, model);
   }
+});
+
+await test("each manner has a tag of its own, sent for its line alone and never seen in the story", async () => {
+  answer = speak;
+  assert.equal(new Set(Object.values(DELIVERY_TAGS)).size, DELIVERIES.length);
+  const backend = { ...compatible, model: "eleven_v4_turbo" };
+  for (const how of DELIVERIES) {
+    assert.match(DELIVERY_TAGS[how], /^\[[a-z, ]+\]$/);
+    assert.ok(DELIVERY_DIRECTIONS[how]);
+    asked.length = 0;
+    await synthesizeSpeech("Komm.", "narrator", 1, backend, { how });
+    assert.deepEqual(asked.map((wanted) => wanted.input), [`${DELIVERY_TAGS[how]} Komm.`]);
+  }
+  const told = "Marla sieht auf. „Es ist vorbei“, sagt sie traurig. „Schon wieder?“, fragt der Wirt. „Schon wieder“, knurrt sie. Es regnet.";
+  const options = { narratorVoice: "narrator", cast: [], lines: [], language: "german" };
+  assert.equal(planSpeech(speechText(told), options).length, 1, "for any other model the passage is cut as it always was");
+  const plan = planSpeech(speechText(told), { ...options, manners: true });
+  assert.deepEqual(plan.map((part) => [part.how, part.text]), [
+    [undefined, "Marla sieht auf."],
+    ["sad", "Es ist vorbei"],
+    [undefined, ", sagt sie traurig. „Schon wieder?“, fragt der Wirt."],
+    ["growl", "Schon wieder"],
+    [undefined, ", knurrt sie. Es regnet."],
+  ]);
 });
 
 await test("a refused tag is left out, never read aloud as a word", async () => {

@@ -1,3 +1,4 @@
+import type { CreatureKind } from "./creature-kind-logic.ts";
 import { textKey } from "./language/text-logic.ts";
 import type { TableLanguage } from "./schemas/game-settings-options.ts";
 import type { VoiceGender } from "./tts-cast.ts";
@@ -25,7 +26,8 @@ export type LibraryVoice = {
   id: string;
   name: string;
   language: TableLanguage;
-  gender: "f" | "m";
+  // "" for a creature's that is neither.
+  gender: VoiceGender;
   age: VoiceAge;
   tone: VoiceTone;
   // How it sounds, for the picker, in the voice's own language.
@@ -33,6 +35,13 @@ export type LibraryVoice = {
   rank: number;
   // Kept for whoever tells the story, never cast as a character.
   narrator?: true;
+  // The creatures this voice was made for, or suits.
+  kinds?: readonly CreatureKind[];
+  // Made for them alone: no person is cast with it.
+  creature?: true;
+  // The speaker's own language where it is not the table's. The voice reads
+  // any language, with an accent; `rank` is then its place in that language.
+  accent?: "english";
 };
 
 type Row = [id: string, name: string, tone: VoiceTone, note: string, rank: number, narrator?: true];
@@ -40,7 +49,55 @@ type Row = [id: string, name: string, tone: VoiceTone, note: string, rank: numbe
 const german = (gender: "f" | "m", age: VoiceAge, rows: Row[]): LibraryVoice[] =>
   rows.map(([id, name, tone, note, rank, narrator]) => ({ id, name, language: "german", gender, age, tone, note, rank, ...(narrator ? { narrator } : {}) }));
 
-export const VOICE_LIBRARY: readonly LibraryVoice[] = [
+// Voices of creatures, found by searching the library for each kind. Few are
+// German, so English ones of the same use fill in: an ogre may have an accent.
+const creature = (id: string, name: string, gender: "f" | "m" | "", tone: VoiceTone, kinds: CreatureKind[], note: string, rank: number, accent?: "english"): LibraryVoice => ({
+  id,
+  name,
+  language: "german",
+  gender,
+  age: "middle",
+  tone,
+  note,
+  rank,
+  kinds,
+  creature: true,
+  ...(accent ? { accent } : {}),
+});
+
+const CREATURES: readonly LibraryVoice[] = [
+  creature("j9qIyycr9PcZ7d4yj21f", "Grimble", "", "eerie", ["goblin"], "zappelig und hinterhältig", 497),
+  creature("Z7RrOqZFTyLpIlzCgfsp", "Toby", "m", "lively", ["goblin"], "hoher, kleiner Goblin", 1498, "english"),
+  creature("kWMPlWxejKeWQl1yXPc7", "Tibble Tink", "m", "lively", ["goblin", "fey"], "schrullig und flink", 845),
+  creature("Vs5CmVCVJwW4odQS2pVf", "Branok", "m", "rough", ["brute", "fiend"], "wuchtig und böse", 1655, "english"),
+  creature("wXvR48IpOq9HACltTmt7", "Dante", "m", "rough", ["brute"], "knurrendes Ungeheuer", 2292, "english"),
+  creature("QzD8JR9v8A4kqCDL8XD4", "Gorex", "m", "rough", ["brute"], "bösartig und hungrig", 2758, "english"),
+  creature("507tTFX0IPtqFzGd1CAL", "Rusty Malone", "m", "rough", ["brute"], "tief, kratzig, brummend", 2598, "english"),
+  creature("cPoqAvGWCPfCfyPMwe4z", "Victor (uralt)", "m", "eerie", ["dragon", "fiend"], "sehr tief, uralt und bösartig", 346, "english"),
+  creature("HAvvFKatz0uu0Fv55Riy", "Matthew Schmitz", "m", "noble", ["dragon"], "uralter, weiser Drache", 1158, "english"),
+  creature("sssn4wp3AspuK2kvy3Ym", "Vivien", "f", "eerie", ["dragon", "fey"], "geheimnisvolle Hexe oder Drachin", 2329, "english"),
+  creature("xWY1l40tqoiPeKEuBpJV", "Viktor", "m", "eerie", ["fiend"], "böse und hinterlistig", 557),
+  creature("VvmLPzhPQHSqLOL9D1R7", "Tyrax", "m", "eerie", ["fiend"], "spöttisch und gefährlich", 559),
+  creature("Qbw4VpyUrHEG7NigKzty", "Kristen", "f", "eerie", ["fiend", "undead"], "eiskalte Königin", 1615, "english"),
+  creature("AocjYzHzWRalprWmBG9m", "Greg", "m", "eerie", ["undead", "ghost"], "geisterhaft und kratzig", 2735, "english"),
+  creature("xYWUvKNK6zWCgsdAK7Wi", "Matthew Schmitz (zischend)", "m", "eerie", ["serpent", "undead"], "zischend und finster", 2123, "english"),
+  creature("AVYJxaX5Uon5HKPfdVo9", "Lumi", "", "lively", ["fey"], "winzig und süß", 511),
+  creature("DDpANZ8PLYsm2RvgHVlV", "Dibsy", "", "lively", ["fey"], "frech und kindlich", 606),
+  creature("ee2pDOfqzj2pBerZvUCH", "Rocco", "", "calm", ["construct"], "mechanisch, blechern", 555),
+  creature("LAVBpjk22aEukDt0B9AD", "Dieter", "m", "stern", ["construct"], "streng und roboterhaft", 396),
+];
+
+// People's voices that suit a creature as well.
+const ALSO: Record<string, readonly CreatureKind[]> = {
+  Lx8FLpMdqPr5gyGNDtNf: ["ghost", "undead"],
+  "18X2yBovneA0q06wd8E9": ["ghost", "undead"],
+  t7VaN65ClS2VrEUwk1nR: ["fiend", "serpent"],
+  cwXXmRbp4lGQdqLfbcKH: ["ghost", "undead"],
+  "2HmIg4yvRgcH2ZDgiwGz": ["brute", "construct"],
+  lJsTszeSyrYhIQNECkbn: ["goblin"],
+};
+
+const PEOPLE: readonly LibraryVoice[] = [
   ...german("m", "old", [
     ["5KvpaGteYkNayiswuX2h", "Helmut", "rough", "markant und tief", 37],
     ["oae6GCCzwoEbfc5FHdEu", "William", "calm", "beruhigend", 45],
@@ -128,6 +185,8 @@ export const VOICE_LIBRARY: readonly LibraryVoice[] = [
   ]),
 ];
 
+export const VOICE_LIBRARY: readonly LibraryVoice[] = [...PEOPLE.map((voice) => (ALSO[voice.id] ? { ...voice, kinds: ALSO[voice.id] } : voice)), ...CREATURES];
+
 const BY_ID = new Map(VOICE_LIBRARY.map((voice) => [voice.id, voice]));
 
 export function libraryVoice(id: string): LibraryVoice | undefined {
@@ -139,7 +198,8 @@ const AGE_WORDS: Record<VoiceAge, string> = { young: "jung", middle: "mittleres 
 // The picker's line for a library voice, by which a person tells it from the
 // stock names: "Lucius (Mann, alt: tief und dramatisch)".
 export function libraryLabel(voice: LibraryVoice): string {
-  return `${voice.name} (${voice.gender === "f" ? "Frau" : "Mann"}, ${AGE_WORDS[voice.age]}: ${voice.note})`;
+  const who = voice.creature ? "Kreatur" : `${voice.gender === "f" ? "Frau" : "Mann"}, ${AGE_WORDS[voice.age]}`;
+  return `${voice.name} (${who}: ${voice.note}${voice.accent ? ", englischer Akzent" : ""})`;
 }
 
 // ---- what a character's description asks of a voice ----
@@ -203,7 +263,7 @@ export function libraryPool(language: TableLanguage | undefined, narratorVoice: 
   return VOICE_LIBRARY.filter((voice) => voice.language === language && !voice.narrator && voice.id !== narratorVoice);
 }
 
-export type LibrarySpeaker = { name: string; gender: VoiceGender; monster?: boolean } & VoiceHints;
+export type LibrarySpeaker = { name: string; gender: VoiceGender; monster?: boolean; kind?: CreatureKind | "" } & VoiceHints;
 
 // One library voice for one speaker, narrowed step by step and never to
 // nothing: their gender, then the voices fewest at the table have, then their
@@ -216,7 +276,18 @@ export function pickLibraryVoice(speaker: LibrarySpeaker, pool: readonly Library
     return kept.length ? kept : from;
   };
   const uses = (voice: LibraryVoice) => taken.filter((id) => id === voice.id).length;
-  let from = narrowed(pool, (voice) => !speaker.gender || voice.gender === speaker.gender);
+  const kind = speaker.kind;
+  const made = kind ? pool.filter((voice) => voice.kinds?.includes(kind)) : [];
+  if (made.length) {
+    // A creature sounds like its kind before anything else, and a second
+    // goblin may well sound like the first.
+    const suited = narrowed(made, (voice) => !speaker.gender || !voice.gender || voice.gender === speaker.gender);
+    const least = Math.min(...suited.map(uses));
+    const free = suited.filter((voice) => uses(voice) === least);
+    return free[hash(textKey(speaker.name)) % free.length].id;
+  }
+  const people = pool.filter((voice) => !voice.creature);
+  let from = narrowed(people, (voice) => !speaker.gender || voice.gender === speaker.gender);
   const fewest = Math.min(...from.map(uses));
   from = narrowed(from, (voice) => uses(voice) === fewest);
   const age = speaker.age || (speaker.monster ? "" : "middle");
@@ -232,8 +303,8 @@ export function pickLibraryVoice(speaker: LibrarySpeaker, pool: readonly Library
 export function standInVoices(voice: string, gender: VoiceGender, defaultVoice: string, refused: (id: string) => boolean): string[] {
   const lost = libraryVoice(voice);
   const wanted = lost?.gender ?? gender;
-  const alike = VOICE_LIBRARY.filter((entry) => !entry.narrator && entry.id !== voice && !refused(entry.id) && (!wanted || entry.gender === wanted))
-    .map((entry) => ({ id: entry.id, rank: entry.rank, off: lost ? (entry.age === lost.age ? 0 : 2) + (entry.tone === lost.tone ? 0 : 1) : 0 }))
+  const alike = VOICE_LIBRARY.filter((entry) => !entry.narrator && Boolean(entry.creature) === Boolean(lost?.creature) && entry.id !== voice && !refused(entry.id) && (!wanted || entry.gender === wanted))
+    .map((entry) => ({ id: entry.id, rank: entry.rank, off: lost ? (entry.age === lost.age ? 0 : 2) + (entry.tone === lost.tone ? 0 : 1) + (lost.creature && !entry.kinds?.some((kind) => lost.kinds?.includes(kind)) ? 4 : 0) : 0 }))
     .sort((a, b) => a.off - b.off || a.rank - b.rank)
     .map((entry) => entry.id);
   const usual = defaultVoice && defaultVoice !== voice && !refused(defaultVoice) ? [defaultVoice] : [];

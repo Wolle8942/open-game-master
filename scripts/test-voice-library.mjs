@@ -21,9 +21,13 @@ process.chdir(dir);
 register("./lib/register-alias.mjs", import.meta.url);
 
 const { VOICE_LIBRARY, libraryLabel, libraryPool, libraryVoice, pickLibraryVoice, standInVoices, voiceHints } = await import("../src/lib/voice-library.ts");
+const { STOCK_VOICES, germanCharacterVoice, germanNarrator, replacedVoice } = await import("../src/lib/stock-voices.ts");
+const { creatureKind } = await import("../src/lib/creature-kind-logic.ts");
+const { enqueueNarrationAudio } = await import("../src/lib/tts.ts");
+const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { voiceGender } = await import("../src/lib/tts-cast.ts");
-const { libraryVoices, resolveTtsBackend, synthesizeSpeech } = await import("../src/lib/tts-backend.ts");
-const { castUnvoiced, setRosterVoice, voiceRoster } = await import("../src/lib/tts-roster.ts");
+const { pickerVoices, resolveTtsBackend, synthesizeSpeech } = await import("../src/lib/tts-backend.ts");
+const { castUnvoiced, lastingVoices, setRosterVoice, voiceRoster } = await import("../src/lib/tts-roster.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign } = await import("../src/lib/db/campaigns.ts");
 const { upsertNpc } = await import("../src/lib/db/npcs.ts");
@@ -51,9 +55,6 @@ await test("every voice is named once, and each gender and age has some", () => 
       assert.ok(VOICE_LIBRARY.filter((voice) => voice.gender === gender && voice.age === age).length >= 5, `${gender} ${age}`);
     }
   }
-  assert.equal(voiceGender("Sarah"), "f", "the stock voices, whichever case a server lists them in");
-  assert.equal(voiceGender("george"), "m");
-  assert.equal(voiceGender("river"), "");
 });
 
 await test("the narrator's voices are never cast, and another language has no library", () => {
@@ -88,9 +89,9 @@ await test("a character gets a voice that fits, nobody else has, and stays the s
   assert.equal(cast(pike).id, cast(pike).id);
   const plain = cast(speaker("Anna", "f"));
   assert.deepEqual([plain.gender, plain.age], ["f", "middle"], "no age given: neither a child nor a grandmother");
-  assert.ok(["rough", "eerie"].includes(cast(speaker("Goblin", "", "Goblin", true)).tone));
+  assert.ok(["rough", "eerie"].includes(cast(speaker("Räuber", "", "", true)).tone));
   // Every woman has a voice of her own while there are any, then they repeat.
-  const women = pool.filter((voice) => voice.gender === "f").length;
+  const women = pool.filter((voice) => voice.gender === "f" && !voice.creature).length;
   const taken = [];
   for (let count = 0; count < women; count += 1) {
     taken.push(pickLibraryVoice(speaker(`Frau ${count}`, "f", "Eine alte Frau."), pool, taken));
@@ -104,11 +105,66 @@ await test("a character gets a voice that fits, nobody else has, and stays the s
 await test("a lost voice is stood in for by one like it, never by the narrator's or a refused one", () => {
   const [first, second] = standInVoices(LUCIUS, "m", "george", () => false);
   assert.deepEqual([libraryVoice(first).gender, libraryVoice(first).age], ["m", "old"]);
-  assert.equal(second, "george");
+  assert.equal(second, "george", "the server's default");
   assert.ok(!standInVoices(LUCIUS, "m", "", (id) => id === first).includes(first));
   assert.equal(standInVoices("typed-by-hand", "", "george", () => false)[0], "george");
   assert.ok(!standInVoices(STEFAN, "m", STEFAN, () => false).includes(STEFAN));
   assert.equal(voiceGender(standInVoices("sarah", "f", "", () => false)[0]), "f");
+});
+
+await test("a creature is told by its name, a German compound by its last noun", () => {
+  for (const [name, kind] of [
+    ["Goblin Boss", "goblin"], ["Kobold", "goblin"], ["Hobgoblin", "brute"], ["Halbork", "brute"], ["Ork-Kriegsherr", "brute"], ["Feuerriese", "brute"], ["Hill Giant", "brute"], ["Oger", "brute"],
+    ["Junger roter Drache", "dragon"], ["Schattendämon", "fiend"], ["Teufel", "fiend"], ["Skelett", "undead"], ["Vampirbrut", ""], ["Vampir", "undead"], ["Lich", "undead"], ["Ghost", "ghost"], ["Poltergeist", "ghost"], ["Todesfee", "ghost"],
+    ["Pixie", "fey"], ["Riesenschlange", "serpent"], ["Steingolem", "construct"],
+    ["Giant Rat", ""], ["Räuber", ""], ["Freundliche Wirtin", ""], ["Kaffeehändler", ""], ["Mann aus York", ""], ["human Wache", ""], ["Dragonborn", ""], ["", ""],
+  ]) {
+    assert.equal(creatureKind(name), kind, name);
+  }
+});
+
+await test("creatures are cast from the voices of their kind, and people never from those", () => {
+  const pool = libraryPool("german", STEFAN);
+  for (const kind of ["goblin", "brute", "dragon", "fiend", "undead", "ghost", "fey", "serpent", "construct"]) {
+    const taken = [];
+    for (let count = 0; count < 12; count += 1) {
+      const id = pickLibraryVoice({ ...speaker(`${kind} ${count}`, "", "", true), kind }, pool, taken);
+      assert.ok(libraryVoice(id).kinds.includes(kind), kind);
+      taken.push(id);
+    }
+    assert.ok(new Set(taken).size >= 2, `${kind} has more than one voice`);
+  }
+  const taken = [];
+  for (let count = 0; count < 150; count += 1) {
+    taken.push(pickLibraryVoice(speaker(`Person ${count}`, count % 2 ? "f" : "m"), pool, taken));
+  }
+  assert.ok(taken.every((id) => !libraryVoice(id).creature));
+});
+
+await test("every stock voice has a lasting one, German for a German table, and a character keeps theirs", () => {
+  const stock = new Set(STOCK_VOICES.flatMap((voice) => [voice.name, voice.id]));
+  assert.equal(STOCK_VOICES.length, 21);
+  assert.equal(new Set(STOCK_VOICES.map((voice) => voice.german)).size, 21, "two characters with two voices still have two");
+  for (const voice of STOCK_VOICES) {
+    assert.ok(libraryVoice(voice.german) && !libraryVoice(voice.german).narrator && !libraryVoice(voice.german).creature, voice.name);
+    if (voice.gender) assert.equal(libraryVoice(voice.german).gender, voice.gender, voice.name);
+    for (const saved of [voice.name, voice.name.toUpperCase(), voice.id]) {
+      assert.ok(!stock.has(replacedVoice(saved)) && replacedVoice(saved).length === 20);
+      assert.equal(germanCharacterVoice(saved, { name: "Pike", gender: voice.gender }, STEFAN), voice.german);
+      assert.ok(!stock.has(germanNarrator(saved)));
+    }
+  }
+  for (const saved of ["george", "", "af_heart", "af_nicole(60)+am_onyx(40)"]) {
+    assert.equal(germanNarrator(saved), STEFAN, saved);
+  }
+  assert.equal(germanNarrator(LUCIUS), LUCIUS, "a narrator somebody picked is kept");
+  assert.equal(voiceGender(germanNarrator("sarah")), "f");
+  // A woman saved with a man's voice, from when nobody asked.
+  const mara = germanCharacterVoice("george", { name: "Mara", gender: "f" }, STEFAN);
+  assert.equal(voiceGender(mara), "f");
+  assert.equal(germanCharacterVoice("george", { name: "Mara", gender: "f" }, STEFAN), mara);
+  assert.equal(germanCharacterVoice(LUCIUS, { name: "Mara", gender: "f" }, STEFAN), LUCIUS, "a voice that lasts is left alone");
+  assert.notEqual(germanCharacterVoice("george", { name: "Pike", gender: "m" }, germanCharacterVoice("george", { name: "Pike", gender: "m" }, "")), germanCharacterVoice("george", { name: "Pike", gender: "m" }, ""), "never the narrator's own");
 });
 
 // ---- against a server ----
@@ -194,16 +250,45 @@ await test("a German table on ElevenLabs is cast from the library; any other as 
   for (const [title, backend, language] of [["English", eleven, "english"], ["Other", backendFor("gpt-4o-mini-tts"), "german"]]) {
     const id = table(title);
     await castUnvoiced(id, voiceRoster(id), "nova", { backend, language });
-    assert.deepEqual(voices(id), { Pike: "george", Mara: "sarah" }, `${title}: the server's own voices, by gender`);
+    const own = voices(id);
+    assert.deepEqual(Object.values(own).sort(), ["george", "sarah"], `${title}: the server's own voices`);
+    if (title === "English") assert.equal(own.Pike, "george", "by gender, which the stock names tell");
   }
 });
 
+await test("a German table saved with stock voices is read in lasting ones, and keeps what it saved", async () => {
+  const owner = createUser("stock-host", "x", { isAdmin: true });
+  const id = createCampaign(owner.id, { title: "Alt", description: "", theme: "high-fantasy", maxPlayers: 4, startingLevel: 1, difficulty: "normal" }).id;
+  upsertNpc({ campaignId: id, name: "Pike", trait: "Fischer.", gender: "Male" });
+  setRosterVoice(id, voiceRoster(id)[0], { voiceId: "brian", speed: 1 });
+  const text = "Es regnet. „Komm“, sagt Pike traurig. Er geht.";
+  const lines = [{ line: "Komm", speaker: { kind: "npc", id: "", name: "Pike" } }];
+  const read = async (message, model, tableLanguage) => {
+    fresh((sent) => (["george", "brian", "af_heart"].includes(sent.voice) && /eleven/.test(model) ? 404 : 0));
+    globalThis.__odmSpeechClips = undefined;
+    saveGlobalConfig({ speech: { ttsProvider: "openai", ttsBaseUrl: eleven.v1, ttsModel: model, ttsApiKey: "", ttsVoice: "george" } });
+    await enqueueNarrationAudio(id, message, text, lines, { ttsVoice: "af_heart", ttsAutoCast: true, tableLanguage });
+    return new Set(asked.map((sent) => `${sent.voice}: ${sent.input}`));
+  };
+  const german = await read("m1", eleven.model, "german");
+  assert.deepEqual(german, new Set([`${STEFAN}: Es regnet.`, "re2r5d74PqDzicySNW0I: [sad] Komm", `${STEFAN}: , sagt Pike traurig.`, `${STEFAN}: Er geht.`]));
+  assert.equal(voiceRoster(id)[0].voice.voiceId, "brian", "what the table saved is not rewritten");
+  const english = await read("m2", eleven.model, "english");
+  assert.ok([...english].some((line) => line.startsWith("8dEUmyPMdDdK91vboYih:")), "elsewhere, the one ElevenLabs names");
+  // Any other model: what was saved, no tag, no direction, as before.
+  assert.deepEqual(await read("m3", "gpt-4o-mini-tts", "german"), new Set(["george: Es regnet.", "brian: Komm", "george: , sagt Pike traurig.", "george: Er geht."]));
+  assert.ok(asked.every((sent) => !sent.instructions));
+  assert.equal(lastingVoices(backendFor("gpt-4o-mini-tts"), "german", ""), null);
+});
+
 await test("the picker offers the library beside an ElevenLabs server's own voices, and nowhere else", () => {
-  const offered = libraryVoices(eleven, ["george", LUCIUS]);
-  assert.equal(offered.length, VOICE_LIBRARY.length - 1, "a voice the server lists itself is not offered twice");
+  const offered = pickerVoices(eleven, ["george", LUCIUS, "house-voice"]);
+  assert.equal(offered.length, VOICE_LIBRARY.length + 2, "a voice the server lists itself is not offered twice");
+  assert.deepEqual(offered.at(-1), { id: "george", label: "george (bis 31.12.2026)" });
   assert.ok(offered.some((voice) => voice.id === STEFAN), "the narrator's too: the same list picks the narrator");
   assert.equal(libraryLabel(libraryVoice(LUCIUS)), "Lucius (Mann, alt: tief und dramatisch)");
-  assert.deepEqual(libraryVoices(backendFor("gpt-4o-mini-tts"), []), []);
+  assert.equal(libraryLabel(libraryVoice("Z7RrOqZFTyLpIlzCgfsp")), "Toby (Kreatur: hoher, kleiner Goblin, englischer Akzent)");
+  assert.deepEqual(pickerVoices(backendFor("gpt-4o-mini-tts"), ["george"]), [{ id: "george", label: "george" }]);
 });
 
 await new Promise((resolve) => server.close(resolve));

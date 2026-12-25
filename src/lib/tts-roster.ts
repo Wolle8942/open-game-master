@@ -4,12 +4,14 @@ import { listSheets } from "@/lib/db/sheets";
 import { listCampaignVoices, setCampaignVoice } from "@/lib/db/voices";
 import { publishCast } from "@/lib/dm/cast";
 import type { NpcVoice } from "@/lib/npcs/forge";
-import { castingPool, pickVoice, type VoiceGender } from "@/lib/tts-cast";
+import { castingPool, pickVoice, voiceGender, type VoiceGender } from "@/lib/tts-cast";
 import { genderMark } from "@/lib/gender";
 import { baseCreatureName } from "@/lib/tts-segments";
 import { effectiveVoice, serverVoices, speechVoice, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import { isElevenModelId } from "@/lib/model-registry/catalog-logic";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
+import { creatureKind } from "@/lib/creature-kind-logic";
+import { germanCharacterVoice, germanNarrator, stockVoice } from "@/lib/stock-voices";
 import { libraryPool, pickLibraryVoice, voiceHints } from "@/lib/voice-library";
 import { textKey } from "@/lib/language/text-logic";
 
@@ -34,6 +36,8 @@ export type RosterEntry = {
   gender: VoiceGender;
   // The table's words for them, for casting by age and manner; "" for none.
   description: string;
+  // What they are, for a creature's voice; "" for a character at the table.
+  creature: string;
   voice: NpcVoice | null;
 };
 
@@ -59,6 +63,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       ownerUserId: sheet.isCompanion ? "" : sheet.userId,
       gender: genderMark(sheet.gender),
       description: sheet.appearance ?? "",
+      creature: "",
       voice: saved.get(key)?.voice ?? null,
     });
   }
@@ -76,6 +81,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       ownerUserId: "",
       gender: genderMark(npc.gender),
       description: `${npc.role}. ${npc.trait}`,
+      creature: `${npc.race} ${npc.role}`,
       voice: npc.voice,
     });
   }
@@ -95,7 +101,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
     }
   }
   for (const [key, name] of monsters) {
-    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", description: name, voice: saved.get(key)?.voice ?? null });
+    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", description: name, creature: name, voice: saved.get(key)?.voice ?? null });
   }
   return roster;
 }
@@ -108,6 +114,22 @@ export function setRosterVoice(campaignId: string, entry: Pick<RosterEntry, "key
   }
   setCampaignVoice(campaignId, entry.key, entry.name, voice);
   return true;
+}
+
+// The voices a German table on an ElevenLabs model is read in, in place of
+// the ones it has saved: every stock voice, and one left from a Kokoro
+// server, is heard as a lasting German one (src/lib/stock-voices.ts). Null at
+// any other table, which hears what it saved. Nothing saved is changed.
+export function lastingVoices(backend: TtsBackend, language: TableLanguage | undefined, narratorVoice: string) {
+  if (language !== "german" || backend.provider !== "openai" || !isElevenModelId(backend.model)) {
+    return null;
+  }
+  const narrator = germanNarrator(narratorVoice.trim() || backend.defaultVoice);
+  return {
+    narrator,
+    of: (entry: Pick<RosterEntry, "name" | "gender" | "voice">): NpcVoice | null =>
+      entry.voice?.voiceId ? { ...entry.voice, voiceId: germanCharacterVoice(entry.voice.voiceId, entry, narrator) } : entry.voice,
+  };
 }
 
 // Gives every listed speaker without a voice one of the server's, each as
@@ -131,18 +153,20 @@ export async function castUnvoiced(
   // as an OpenAI Realtime model's default, and that voice is the narrator's.
   const fallback = { ...backend, defaultVoice: backend.defaultVoice || ids[0] || "" };
   const heard = (voice: string) => effectiveVoice(speechVoice(voice, backend), fallback, ids);
-  const narrator = heard(narratorVoice || backend.defaultVoice);
+  const lasting = lastingVoices(backend, options.language, narratorVoice);
+  const narrator = lasting?.narrator ?? heard(narratorVoice || backend.defaultVoice);
   const pool = castingPool(ids, narrator);
   // An ElevenLabs model reads with any voice of its library, and the stock
   // ones a server lists are English speakers.
-  const library = backend.provider === "openai" && isElevenModelId(backend.model) ? libraryPool(options.language, narrator) : [];
-  const taken = roster.flatMap((entry) => (entry.voice ? [heard(entry.voice.voiceId)] : []));
+  const library = lasting ? libraryPool(options.language, narrator) : [];
+  const taken = roster.flatMap((entry) => (entry.voice ? [lasting?.of(entry)?.voiceId ?? heard(entry.voice.voiceId)] : []));
+  const genderOf = isElevenModelId(backend.model) ? (id: string) => stockVoice(id)?.gender ?? voiceGender(id) : voiceGender;
   let cast = 0;
   let npcChanged = false;
   for (const entry of waiting) {
     const voiceId = library.length
-      ? pickLibraryVoice({ name: entry.name, gender: entry.gender, monster: entry.kind === "monster", ...voiceHints(entry.description) }, library, taken)
-      : pickVoice(entry.name, entry.gender, pool, taken);
+      ? pickLibraryVoice({ name: entry.name, gender: entry.gender, monster: entry.kind === "monster", kind: creatureKind(entry.creature), ...voiceHints(entry.description) }, library, taken)
+      : pickVoice(entry.name, entry.gender, pool, taken, genderOf);
     if (!voiceId) {
       break;
     }

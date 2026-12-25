@@ -10,7 +10,8 @@ import { enqueueMediaJob } from "@/lib/media-queue";
 import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
 import { closeLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
-import { castUnvoiced, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
+import { performsAudioTags } from "@/lib/model-registry/catalog-logic";
+import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
@@ -162,13 +163,15 @@ export function enqueueNarrationAudio(
         }
         // Prose in the narrator's voice, each attributed line in its
         // speaker's own, concatenated into the one file the transcript keys.
+        const lasting = lastingVoices(backend, settings.tableLanguage, settings.ttsVoice);
         const plan = planSpeech(speech, {
-          narratorVoice: settings.ttsVoice,
+          narratorVoice: lasting?.narrator ?? settings.ttsVoice,
           narratorSpeed: settings.ttsSpeed,
-          cast: castOf(roster),
+          cast: castOf(lasting ? roster.map((entry) => ({ ...entry, voice: lasting.of(entry) })) : roster),
           speaker,
           lines,
           language: settings.tableLanguage,
+          manners: performsAudioTags(backend.model),
         });
         clips = await renderSpeech(speechRequests(plan), backend, (audio) => {
           const first = !live.chunks.length;

@@ -25,13 +25,6 @@ const OPENAI_GENDER: Record<string, VoiceGender> = {
   verse: "m",
 };
 
-// Nor do ElevenLabs' stock voices, which servers list by first name in either
-// case. "River" is neither.
-const ELEVEN_GENDER: Record<string, VoiceGender> = Object.fromEntries([
-  ...["alice", "bella", "jessica", "laura", "lily", "matilda", "sarah"].map((name) => [name, "f"]),
-  ...["adam", "bill", "brian", "callum", "charlie", "chris", "daniel", "eric", "george", "harry", "liam", "roger", "will"].map((name) => [name, "m"]),
-]);
-
 // Kokoro ids are <language><f|m>_<name>: af_heart, bm_george.
 const KOKORO_ID = /^([a-z])([fm])_[a-z0-9]+$/;
 
@@ -40,7 +33,7 @@ export function voiceGender(voiceId: string): VoiceGender {
   if (kokoro) {
     return kokoro[2] as VoiceGender;
   }
-  return libraryVoice(voiceId)?.gender ?? OPENAI_GENDER[voiceId] ?? ELEVEN_GENDER[voiceId.toLowerCase()] ?? "";
+  return libraryVoice(voiceId)?.gender ?? OPENAI_GENDER[voiceId] ?? "";
 }
 
 const ENGLISH = new Set(["a", "b"]);
@@ -75,11 +68,11 @@ export function castingPool(serverVoices: string[], narratorVoice: string): stri
 // fewest others at the table already have, a named voice before an unnamed
 // one, and among equals the speaker's own name decides, so two tables do not
 // cast everyone in the same order. "" when the server offers nothing.
-export function pickVoice(name: string, gender: VoiceGender, pool: string[], taken: string[]): string {
+export function pickVoice(name: string, gender: VoiceGender, pool: string[], taken: string[], genderOf: (id: string) => VoiceGender = voiceGender): string {
   if (!pool.length) {
     return "";
   }
-  const suited = gender ? pool.filter((id) => voiceGender(id) === gender) : [];
+  const suited = gender ? pool.filter((id) => genderOf(id) === gender) : [];
   const candidates = suited.length ? suited : pool;
   const uses = (id: string) => taken.filter((entry) => entry === id).length;
   const fewest = Math.min(...candidates.map(uses));

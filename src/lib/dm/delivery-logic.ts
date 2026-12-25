@@ -13,10 +13,59 @@
 // translation and the prompt that reads the story back, and a direction
 // inside a line's quotation marks hides the line from its speaker. Pure.
 
+import { germanAffirmed, germanMannerAfter, germanMannerBefore } from "./delivery-german-logic.ts";
 import { QUOTE_OPEN } from "./quote-logic.ts";
 import type { TableLanguage } from "../schemas/game-settings-options.ts";
 
-export const DELIVERIES = ["whisper", "soft", "shout", "laugh", "cry", "angry", "afraid"] as const;
+// The ones the claims reader is asked for (claims-logic.ts), measured with its
+// instructions as they stand.
+export const READER_DELIVERIES = ["whisper", "soft", "shout", "laugh", "cry", "angry", "afraid"] as const;
+
+export const DELIVERIES = [
+  ...READER_DELIVERIES,
+  "sad",
+  "tired",
+  "sigh",
+  "mocking",
+  "excited",
+  "happy",
+  "hesitant",
+  "breathless",
+  "growl",
+  "threatening",
+  "worried",
+  "surprised",
+  "annoyed",
+  "furious",
+  "terrified",
+  "alarmed",
+  "tense",
+  "curious",
+  "mischievous",
+  "giggle",
+  "chuckle",
+  "snort",
+  "throat",
+  "wheeze",
+  "sing",
+  "ecstatic",
+  "dismissive",
+  "casual",
+  "thoughtful",
+  "measured",
+  "dry",
+  "cold",
+  "commanding",
+  "pleading",
+  "proud",
+  "warm",
+  "bored",
+  "drunk",
+  "relieved",
+  "disappointed",
+  "hurried",
+  "solemn",
+] as const;
 export type Delivery = (typeof DELIVERIES)[number];
 
 export function normalizeDelivery(raw: unknown): Delivery | undefined {
@@ -33,12 +82,57 @@ export const DELIVERY_DIRECTIONS: Record<Delivery, string> = {
   cry: "through tears, the voice breaking",
   angry: "in anger",
   afraid: "in fear, the voice trembling",
+  sad: "sadly, with a heavy heart",
+  tired: "wearily, worn out",
+  sigh: "with a sigh",
+  mocking: "mockingly, with an edge of sarcasm",
+  excited: "excitedly, full of eagerness",
+  happy: "cheerfully, with a smile in the voice",
+  hesitant: "hesitantly, unsure of the words",
+  breathless: "out of breath, between gasps",
+  growl: "in a low growl",
+  threatening: "low and threatening",
+  worried: "with worry in the voice",
+  surprised: "in surprise",
+  annoyed: "with annoyance",
+  furious: "beside oneself with rage",
+  terrified: "in sheer terror",
+  alarmed: "alarmed, all at once",
+  tense: "tense and wary",
+  curious: "with curiosity",
+  mischievous: "with sly mischief",
+  giggle: "giggling",
+  chuckle: "with a quiet chuckle",
+  snort: "with a snort",
+  throat: "after clearing the throat",
+  wheeze: "wheezing for breath",
+  sing: "singing the words",
+  ecstatic: "overjoyed",
+  dismissive: "dismissively, looking down on the listener",
+  casual: "casually, as if in passing",
+  thoughtful: "slowly, deep in thought",
+  measured: "calmly, in a measured voice",
+  dry: "dryly, barely amused",
+  cold: "coldly, without feeling",
+  commanding: "firmly, as an order",
+  pleading: "pleading, in despair",
+  proud: "proudly",
+  warm: "warmly",
+  bored: "bored",
+  drunk: "drunk, slurring the words",
+  relieved: "with relief",
+  disappointed: "with disappointment",
+  hurried: "in a hurry, words tumbling out",
+  solemn: "solemnly",
 };
 
 // The same delivery as an ElevenLabs audio tag, for a model that performs them
 // (performsAudioTags). Written ahead of the line in the request alone, so it
 // is never in the story, and it ends with the line: every directed line is a
-// request of its own (src/lib/tts-segments.ts planSpeech).
+// request of its own (src/lib/tts-segments.ts planSpeech). The tags are free
+// words, not a fixed set. Most of these ElevenLabs shows in its own guides;
+// the rest describe a voice the way those do, so none is taken for a noise to
+// play ("[growls]"). Its sound effects and accents are left out.
 export const DELIVERY_TAGS: Record<Delivery, string> = {
   whisper: "[whispers]",
   soft: "[softly]",
@@ -46,12 +140,56 @@ export const DELIVERY_TAGS: Record<Delivery, string> = {
   laugh: "[laughing]",
   cry: "[crying]",
   angry: "[angry]",
-  afraid: "[fearful]",
+  afraid: "[scared]",
+  sad: "[sad]",
+  tired: "[tired]",
+  sigh: "[sighs]",
+  mocking: "[sarcastic]",
+  excited: "[excited]",
+  happy: "[happy]",
+  hesitant: "[hesitant]",
+  breathless: "[breathless]",
+  growl: "[low, gravelly voice]",
+  threatening: "[low, threatening]",
+  worried: "[worried]",
+  surprised: "[surprised]",
+  annoyed: "[annoyed]",
+  furious: "[furious]",
+  terrified: "[terrified]",
+  alarmed: "[alarmed]",
+  tense: "[tense, cautious]",
+  curious: "[curious]",
+  mischievous: "[mischievously]",
+  giggle: "[giggles]",
+  chuckle: "[soft chuckle]",
+  snort: "[snorts]",
+  throat: "[clears throat]",
+  wheeze: "[wheezing]",
+  sing: "[sings]",
+  ecstatic: "[ecstatic]",
+  dismissive: "[dismissive]",
+  casual: "[casual]",
+  thoughtful: "[lower, thoughtful]",
+  measured: "[measured]",
+  dry: "[dry amusement]",
+  cold: "[cold]",
+  commanding: "[firm, commanding]",
+  pleading: "[desperate, pleading]",
+  proud: "[proud]",
+  warm: "[warm, friendly]",
+  bored: "[bored]",
+  drunk: "[drunk, slurring]",
+  relieved: "[relieved]",
+  disappointed: "[disappointed]",
+  hurried: "[hurried]",
+  solemn: "[solemn]",
 };
 
 // The verbs of a tag that whispers or shouts, by their stems, in every table
 // language. Only these two: they are the ones a listener misses, and a tag
-// says them outright. The rest is the reader's to tell.
+// says them outright. The rest is the reader's to tell, except in German for
+// a model that acts out all of them (deliveryInTag's `manners`), where the tag
+// is read for each (delivery-german-logic.ts).
 const VERBS: Record<TableLanguage, { whisper: string; shout: string }> = {
   // "...," she says over the shouting crowd: a shout with an article is
   // something she hears, not how she says it.
@@ -89,17 +227,22 @@ const firstWords = (text: string, count: number) => text.trim().split(/\s+/).sli
 // ("...," says Marla over the shouting crowd), so only a tag's first words
 // count, and fewer of them when the words after the line open a sentence of
 // their own ("Run!" Marla yells. / "Run." Marla hears a scream.).
-export function deliveryInTag(text: string, start: number, end: number, language: TableLanguage | undefined): Delivery | undefined {
+export function deliveryInTag(text: string, start: number, end: number, language: TableLanguage | undefined, manners = false): Delivery | undefined {
   const patterns = language ? PATTERNS[language] : undefined;
   if (!patterns) {
     return undefined;
   }
   const said = (words: string) => (patterns.whisper.test(words) ? "whisper" : patterns.shout.test(words) ? "shout" : undefined);
+  const german = manners && language === "german";
+  const affirmed = (words: string) => (german ? germanAffirmed(words) : words);
   const after = text.slice(end).split(/[.!?…\n]/)[0].split(QUOTE_OPEN)[0].replace(/^[\s,–—-]+/, "");
-  const tag = said(firstWords(after, /^\p{Lu}/u.test(after) ? 3 : 5));
+  const tag = said(firstWords(affirmed(after), /^\p{Lu}/u.test(after) ? 3 : 5)) ?? (german ? germanMannerAfter(after) : undefined);
   if (tag) {
     return tag;
   }
   const before = text.slice(0, start).split(/[.!?…\n]/).at(-1)?.split(QUOTE_OPEN).at(-1)?.trimEnd() ?? "";
-  return /[,:]$/.test(before) ? said(before.trim().split(/\s+/).slice(-4).join(" ")) : undefined;
+  if (!/[,:]$/.test(before)) {
+    return undefined;
+  }
+  return said(affirmed(before).trim().split(/\s+/).slice(-4).join(" ")) ?? (german ? germanMannerBefore(before) : undefined);
 }

@@ -1,5 +1,5 @@
 import { currentUser, unauthorized } from "@/lib/auth";
-import { labelVoices, libraryVoices, serverVoices, ttsBackend, withNarrationModel } from "@/lib/tts-backend";
+import { pickerVoices, serverVoices, ttsBackend, withNarrationModel } from "@/lib/tts-backend";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET() {
   const { ids, listed } = await serverVoices(backend);
   return Response.json({
     provider: backend.provider,
-    voices: [...labelVoices(ids), ...libraryVoices(backend, ids)],
+    voices: pickerVoices(backend, ids),
     listed,
     defaultVoice: backend.defaultVoice,
   });

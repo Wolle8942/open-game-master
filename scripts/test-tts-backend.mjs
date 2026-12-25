@@ -353,13 +353,14 @@ await test("OpenRouter's speech models and the picked model's voices are read fr
     assert.deepEqual(await serverVoices(eleven), { ids: ["george", "jessica"], listed: true });
     assert.deepEqual((await serverVoices(at("openai/gpt-tts"))).ids, ["alloy"], "another model is another list, not the kept one");
     assert.equal(asked[0].url, "https://openrouter.ai/api/v1/models?output_modalities=speech");
-    // A campaign's saved voice is sent as it is; a Kokoro one it lacks is not.
+    // A campaign's saved stock voice is sent as the one that replaces it; a
+    // Kokoro one the server lacks is read in the default.
     await synthesizeSpeech("Hi.", "jessica", 1, eleven);
     assert.equal(asked.at(-1).url, "https://openrouter.ai/api/v1/audio/speech");
     assert.equal(asked.at(-1).auth, "Bearer sk-or");
-    assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v3", voice: "jessica", input: "Hi.", response_format: "mp3" });
+    assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v3", voice: "g7LVvkPWALzPxOQbF6OE", input: "Hi.", response_format: "mp3" });
     await synthesizeSpeech("Hi.", "af_heart", 1, eleven);
-    assert.equal(asked.at(-1).body.voice, "george");
+    assert.equal(asked.at(-1).body.voice, "6WwXjDDEMyNmFG95zycZ", "the default, george");
     // The admin's pickers: speech models for narration, the plain list for dictation.
     assert.equal((await listSpeechModels("https://openrouter.ai/api/v1", "sk-or", true)).models.length, 3);
     assert.match(asked.at(-1).url, /output_modalities=speech$/);

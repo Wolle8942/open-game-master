@@ -9,7 +9,7 @@
 
 import { z } from "zod";
 import { replyJsonObject } from "../reply-json-logic.ts";
-import { DELIVERIES, type Delivery } from "./delivery-logic.ts";
+import { READER_DELIVERIES, type Delivery } from "./delivery-logic.ts";
 import type { Speaker } from "./speech.ts";
 import { QUOTE, QUOTE_OPEN, quotedText, speakerMatchers } from "./speech-prose.ts";
 import { namesPattern, textKey, WORD_CHAR, words } from "../language/text-logic.ts";
@@ -538,7 +538,7 @@ const claimSchema = z.discriminatedUnion("kind", [
   // yet (issue 1027). "plain", which the reader answers for most lines, and any
   // word that is no delivery cost the line its manner, never its speaker.
   z
-    .object({ kind: z.literal("speaker"), ref: z.string().min(1).max(120).optional(), name: z.string().trim().min(1).max(60).optional(), quote: quoteField, how: z.enum(DELIVERIES).optional().catch(undefined) })
+    .object({ kind: z.literal("speaker"), ref: z.string().min(1).max(120).optional(), name: z.string().trim().min(1).max(60).optional(), quote: quoteField, how: z.enum(READER_DELIVERIES).optional().catch(undefined) })
     .refine((claim) => Boolean(claim.ref || claim.name)),
   z.object({ kind: z.literal("deed"), actor: z.string().min(1).max(120), deed: z.enum(DEED_KINDS), quote: quoteField }),
   z.object({ kind: z.literal("bond"), move: z.enum(BOND_MOVES), by: z.string().min(1).max(120), to: z.string().min(1).max(120), quote: quoteField }),

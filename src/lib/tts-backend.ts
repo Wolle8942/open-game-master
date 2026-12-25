@@ -8,6 +8,7 @@ import { soleListedModel } from "@/lib/model-registry/discovery";
 import { openAiSpeechConfig } from "@/lib/openai-images";
 import { VOICES } from "@/lib/kokoro-assets";
 import { voiceGender } from "@/lib/tts-cast";
+import { replacedVoice, stockVoice } from "@/lib/stock-voices";
 import { libraryLabel, standInVoices, VOICE_LIBRARY } from "@/lib/voice-library";
 import { builtinVoice, HUSHED_VOICE, hushedVoice } from "@/lib/kokoro-logic";
 import { kokoroInstalled } from "@/lib/kokoro-install";
@@ -201,12 +202,20 @@ export function labelVoices(ids: string[]): TtsVoice[] {
   return [...curated, ...ids.filter((id) => !known.has(id)).map((id) => ({ id, label: id }))];
 }
 
-// The library voices known by name here, for the picker beside the server's own
-// list: an ElevenLabs model takes any of them by id, and lists none.
-export function libraryVoices(backend: Pick<TtsBackend, "provider" | "model">, listed: string[]): TtsVoice[] {
-  return backend.provider === "openai" && isElevenModelId(backend.model)
-    ? VOICE_LIBRARY.filter((voice) => !listed.includes(voice.id)).map((voice) => ({ id: voice.id, label: libraryLabel(voice) }))
-    : [];
+// The picker's list for an ElevenLabs model, which takes any library voice by
+// id and lists none: the ones known by name here, then the server's own, the
+// stock voices last and marked as ending.
+export function pickerVoices(backend: Pick<TtsBackend, "provider" | "model">, ids: string[]): TtsVoice[] {
+  if (backend.provider !== "openai" || !isElevenModelId(backend.model)) {
+    return labelVoices(ids);
+  }
+  const library = VOICE_LIBRARY.map((voice) => ({ id: voice.id, label: libraryLabel(voice) }));
+  const own = ids.filter((id) => !library.some((voice) => voice.id === id));
+  return [
+    ...library,
+    ...labelVoices(own.filter((id) => !stockVoice(id))),
+    ...own.filter((id) => stockVoice(id)).map((id) => ({ id, label: `${id} (bis 31.12.2026)` })),
+  ];
 }
 
 // What a server offers when it will not say: Kokoro's shipped voices, or
@@ -498,7 +507,7 @@ async function requestSpeechInSomeVoice(ask: SpeechAsk): Promise<Buffer> {
   const lost = (globalThis.__odmLostVoices ??= new Map());
   const keyOf = (voice: string) => `${ask.backend.v1}|${ask.backend.model}|${voice}`;
   const isLost = (voice: string) => Date.now() - (lost.get(keyOf(voice)) ?? -Infinity) < LOST_VOICE_MS;
-  const standIns = standInVoices(ask.voice, voiceGender(ask.voice), ask.backend.defaultVoice, isLost);
+  const standIns = standInVoices(ask.voice, voiceGender(ask.voice), replacedVoice(ask.backend.defaultVoice), isLost);
   let first: unknown;
   for (const voice of isLost(ask.voice) ? [...standIns, ask.voice] : [ask.voice, ...standIns]) {
     try {
@@ -626,7 +635,7 @@ export async function synthesizeSpeech(text: string, voice: string, speed = 1, c
     // ElevenLabs has no field for a direction in words, so a model that
     // performs no tags is sent one all the same and reads the line plainly.
     const directed = !how ? {} : performsAudioTags(backend.model) ? { tag: DELIVERY_TAGS[how] } : { instructions: directionFor(how) };
-    return requestSpeechInSomeVoice({ ...ask, ...directed });
+    return requestSpeechInSomeVoice({ ...ask, voice: replacedVoice(ask.voice), ...directed });
   }
   if (!how) {
     return requestSpeech(ask);

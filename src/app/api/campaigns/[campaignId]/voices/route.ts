@@ -18,7 +18,7 @@ function runsTheTable(context: MemberContext): boolean {
   return steersStory(context) || (isDm(context) && !isShielded(capsFor(context)));
 }
 
-function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "description" | "aliases" | "ownerUserId"> & { mine: boolean }> {
+function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "description" | "creature" | "aliases" | "ownerUserId"> & { mine: boolean }> {
   const all = runsTheTable(context);
   return voiceRoster(context.campaign.id)
     .filter((entry) => all || entry.ownerUserId === context.user.id)

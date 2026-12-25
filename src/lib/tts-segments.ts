@@ -60,6 +60,9 @@ export function planSpeech(
     lines: readonly SpokenLine[];
     // The table's language, for a tag that says how its line is said.
     language?: TableLanguage;
+    // The model can act out every manner a tag names, not only what the
+    // others are asked for (src/lib/dm/delivery-logic.ts).
+    manners?: boolean;
   },
 ): SpeechPlan {
   const byName = new Map<string, CastVoice>();
@@ -108,7 +111,7 @@ export function planSpeech(
     const chosen = spoken ? voiceFor(spoken.speaker.name) : narrator;
     // A tag that says it outright is surer than the reader's ear, and a line
     // nobody known speaks has only its tag ("a hooded figure whispers").
-    const how = deliveryInTag(text, start, end, options.language) ?? spoken?.how;
+    const how = deliveryInTag(text, start, end, options.language, options.manners) ?? spoken?.how;
     // Only a voice of their own, or a line said in no ordinary way, is worth
     // a cut in the audio.
     if (chosen === narrator && !how) {
