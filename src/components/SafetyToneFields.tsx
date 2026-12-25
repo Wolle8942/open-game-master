@@ -196,7 +196,7 @@ export function SafetyToneFields({
                 </button>
               );
             })}
-            {ttsVoice ? <VoicePreviewButton voice={ttsVoice} /> : null}
+            {ttsVoice ? <VoicePreviewButton voice={ttsVoice} narrates={tableLanguage} /> : null}
           </div>
           {/* The chosen personality says what it is without a hover, which a
               finger never makes. */}

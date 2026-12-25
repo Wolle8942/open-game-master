@@ -43,8 +43,10 @@ export const STOCK_VOICES: readonly StockVoice[] = [
 
 const KNOWN = new Map(STOCK_VOICES.flatMap((voice) => [[voice.name, voice], [voice.id.toLowerCase(), voice]]));
 
+// A bridge between a table and ElevenLabs may have listed them under Kokoro's
+// kind of name ("am_brian"), and a table saved them so.
 export function stockVoice(voice: string): StockVoice | undefined {
-  return KNOWN.get(voice.trim().toLowerCase());
+  return KNOWN.get(voice.trim().toLowerCase().replace(/^[a-z][fm]_(?=[a-z]+$)/, ""));
 }
 
 // A stock voice as ElevenLabs replaces it; any other as it is.
@@ -81,6 +83,6 @@ export function germanCharacterVoice(voice: string, speaker: { name: string; gen
   if (own && own.id !== narrator && (!gender || own.gender === gender)) {
     return own.id;
   }
-  const pool = libraryPool("german", narrator).filter((entry) => entry.age === "middle" && (!gender || entry.gender === gender));
+  const pool = libraryPool("german", narrator).filter((entry) => !entry.creature && entry.age === "middle" && (!gender || entry.gender === gender));
   return pool[hash(textKey(speaker.name)) % pool.length].id;
 }

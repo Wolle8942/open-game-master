@@ -22,7 +22,7 @@ import { PanelError, SettingToggle } from "./PanelKit";
 
 type Voice = { voiceId: string; speed: number };
 type Kind = "pc" | "companion" | "npc" | "monster";
-type Entry = { key: string; kind: Kind; name: string; portraitUrl: string; voice: Voice | null; mine: boolean };
+type Entry = { key: string; kind: Kind; name: string; portraitUrl: string; voice: Voice | null; mine: boolean; heard?: string };
 
 const GROUPS: Array<{ kinds: Kind[]; titleKey: string; glyph: string }> = [
   { kinds: ["pc", "companion"], titleKey: "The party", glyph: "system-party" },
@@ -67,7 +67,7 @@ function VoiceRow({ entry, language, genre, onVoice }: {
       </span>
       {entry.voice ? (
         <span className="reveal flex items-center gap-1.5 text-stone-400">
-          <VoicePreviewButton voice={entry.voice.voiceId} />
+          <VoicePreviewButton voice={entry.heard || entry.voice.voiceId} />
           {t("Pace", { context: "voice.voices.pace" })}
           <span className="w-24">
             <Slider
@@ -167,7 +167,7 @@ export function CharacterVoices({
   }
 
   function setVoice(entry: Entry, voice: Voice | null, settle: boolean) {
-    setRoster((current) => current?.map((candidate) => (candidate.key === entry.key ? { ...candidate, voice } : candidate)) ?? current);
+    setRoster((current) => current?.map((candidate) => (candidate.key === entry.key ? { ...candidate, voice, heard: voice?.voiceId === candidate.voice?.voiceId ? candidate.heard : "" } : candidate)) ?? current);
     const save = () => void send("PUT", { key: entry.key, voice });
     if (settle) {
       clearTimeout(timers.current.get(entry.key));
