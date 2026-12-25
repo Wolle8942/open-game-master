@@ -360,6 +360,25 @@ export function isKokoroModelId(id: string): boolean {
   return /kokoro/i.test(id);
 }
 
+// ElevenLabs by any server's name for it ("elevenlabs/eleven-v4-turbo",
+// "eleven_v4"). Its voices are the same ones whichever model reads.
+export function isElevenModelId(id: string): boolean {
+  return /(?:^|[/_-])eleven[_-]/i.test(id);
+}
+
+// The ElevenLabs generations that act out an audio tag ("[whispers]") written
+// ahead of a line: v3 and every one since. The ones before it take the tag
+// for words, or drop it.
+export function performsAudioTags(id: string): boolean {
+  return isElevenModelId(id) && /eleven[_-]v(?:[3-9]|\d\d)/i.test(id);
+}
+
+// Whether a speech model reads at the pace it is asked for. ElevenLabs' v4
+// has none to set, and a server may refuse the request that names one.
+export function takesSpeechPace(id: string): boolean {
+  return !(isElevenModelId(id) && /eleven[_-]v(?:[4-9]|\d\d)/i.test(id));
+}
+
 // A speech model by its name, for the speech pickers: only what is shown
 // first, with every listed model one click away, and never what is sent.
 export function isSpeechModelId(id: string, role: "narration" | "dictation"): boolean {

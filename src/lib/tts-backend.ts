@@ -1,9 +1,9 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { configValue, getGlobalConfig } from "@/lib/app-config";
 import { endpointKind } from "@/lib/dm/sampling-logic";
-import { DELIVERY_DIRECTIONS, type Delivery } from "@/lib/dm/delivery-logic";
+import { DELIVERY_DIRECTIONS, DELIVERY_TAGS, type Delivery } from "@/lib/dm/delivery-logic";
 import { barestSpeechText, plainSpeechMarks } from "@/lib/dm/quote-logic";
-import { isKokoroModelId, isRealtimeNarrationModel } from "@/lib/model-registry/catalog-logic";
+import { isKokoroModelId, isRealtimeNarrationModel, performsAudioTags, takesSpeechPace } from "@/lib/model-registry/catalog-logic";
 import { soleListedModel } from "@/lib/model-registry/discovery";
 import { openAiSpeechConfig } from "@/lib/openai-images";
 import { VOICES } from "@/lib/kokoro-assets";
@@ -365,6 +365,8 @@ type SpeechAsk = {
   format?: "pcm";
   // A direction in words, in the field OpenAI's speech endpoint has for one.
   instructions?: string;
+  // The same as an audio tag ahead of the words, for a model that performs it.
+  tag?: string;
   onAudio?: (part: Buffer) => void;
   // The bytes a listener has had of this clip, over every try.
   heard: { bytes: number };
@@ -381,7 +383,7 @@ async function requestSpeechOnce(ask: SpeechAsk): Promise<Buffer> {
     body: JSON.stringify({
       model: backend.model,
       voice,
-      input,
+      input: ask.tag ? `${ask.tag} ${input}` : input,
       response_format: ask.format ?? "mp3",
       ...(speed !== 1 ? { speed } : {}),
       ...(instructions ? { instructions } : {}),
@@ -452,9 +454,9 @@ async function requestSpeech(ask: SpeechAsk): Promise<Buffer> {
     if (!refusedContent(error)) {
       throw error;
     }
-    if (ask.instructions) {
+    if (ask.instructions || ask.tag) {
       console.warn(`[tts] the speech server refused a directed line (HTTP ${error.status}); asking for it plainly`);
-      return requestSpeech({ ...ask, instructions: undefined });
+      return requestSpeech({ ...ask, instructions: undefined, tag: undefined });
     }
     const barest = barestSpeechText(ask.input);
     if (!barest || barest === ask.input) {
@@ -521,7 +523,8 @@ export async function withNarrationModel(backend: TtsBackend): Promise<TtsBacken
 //
 // A line said in some manner of its own (options.how) is said that way by
 // every kind of server, each in the one way it has: a Realtime model and an
-// OpenAI-compatible server are told in words, and a Kokoro voice, which takes
+// OpenAI-compatible server are told in words, an ElevenLabs model that
+// performs audio tags is sent one, and a Kokoro voice, which takes
 // no direction, has its whispers and shouts made here. Kokoro cannot act the
 // rest, and a poor imitation is worse than the line in its ordinary voice.
 export async function synthesizeSpeech(text: string, voice: string, speed = 1, configured: TtsBackend = ttsBackend(), options: SpeechRequestOptions = {}): Promise<Buffer> {
@@ -561,7 +564,7 @@ export async function synthesizeSpeech(text: string, voice: string, speed = 1, c
     backend,
     input,
     voice: effectiveVoice(voice, { ...backend, defaultVoice }, voices),
-    speed,
+    speed: takesSpeechPace(backend.model) ? speed : 1,
     timeoutMs: options.timeoutMs ?? speechTimeoutMs(input.length),
     onAudio,
     heard: { bytes: 0 },
@@ -578,6 +581,10 @@ export async function synthesizeSpeech(text: string, voice: string, speed = 1, c
     const hushed = how === "whisper" && (await serverVoiceIds(backend)).includes(HUSHED_VOICE);
     const raw: SpeechAsk = { ...ask, voice: hushed ? hushedVoice(ask.voice) : ask.voice, speed: Math.round(speed * pace * 100) / 100, format: "pcm", onAudio: undefined };
     return (await shapedSpeech(how, () => requestSpeech(raw))) ?? requestSpeech(ask);
+  }
+  // ElevenLabs has no field for a direction in words.
+  if (performsAudioTags(backend.model)) {
+    return requestSpeech({ ...ask, tag: DELIVERY_TAGS[how] });
   }
   return requestSpeech({ ...ask, instructions: `Read this line ${DELIVERY_DIRECTIONS[how]}.` });
 }

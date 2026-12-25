@@ -35,6 +35,20 @@ export const DELIVERY_DIRECTIONS: Record<Delivery, string> = {
   afraid: "in fear, the voice trembling",
 };
 
+// The same delivery as an ElevenLabs audio tag, for a model that performs them
+// (performsAudioTags). Written ahead of the line in the request alone, so it
+// is never in the story, and it ends with the line: every directed line is a
+// request of its own (src/lib/tts-segments.ts planSpeech).
+export const DELIVERY_TAGS: Record<Delivery, string> = {
+  whisper: "[whispers]",
+  soft: "[softly]",
+  shout: "[shouting]",
+  laugh: "[laughing]",
+  cry: "[crying]",
+  angry: "[angry]",
+  afraid: "[fearful]",
+};
+
 // The verbs of a tag that whispers or shouts, by their stems, in every table
 // language. Only these two: they are the ones a listener misses, and a tag
 // says them outright. The rest is the reader's to tell.

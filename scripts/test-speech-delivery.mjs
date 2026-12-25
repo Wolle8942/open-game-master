@@ -20,9 +20,10 @@ process.chdir(dir);
 register("./lib/register-alias.mjs", import.meta.url);
 
 const { deliveryInTag } = await import("../src/lib/dm/delivery-logic.ts");
-const { planSpeech, speechRequests } = await import("../src/lib/tts-segments.ts");
+const { planSpeech, speechRequests, speechText } = await import("../src/lib/tts-segments.ts");
 const { encodeSpeech, shapedPace } = await import("../src/lib/speech-shape.ts");
 const { resolveTtsBackend, synthesizeSpeech } = await import("../src/lib/tts-backend.ts");
+const { renderSpeech } = await import("../src/lib/tts-render.ts");
 const { hushedVoice } = await import("../src/lib/kokoro-logic.ts");
 const { kokoroDirectory } = await import("../src/lib/kokoro-install.ts");
 const { TABLE_LANGUAGES } = await import("../src/lib/schemas/game-settings-options.ts");
@@ -337,6 +338,51 @@ await test("another speech server is told in words, and asked plainly when it re
   asked.length = 0;
   assert.equal((await synthesizeSpeech("Behind you.", "narrator", 1, compatible, { how: "shout" })).toString(), "mp3");
   assert.deepEqual(asked.map((wanted) => Boolean(wanted.instructions)), [true, false]);
+});
+
+await test("an ElevenLabs model that performs audio tags is sent one, and no other server ever is", async () => {
+  answer = speak;
+  for (const model of ["elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-v4", "eleven_v3", "elevenlabs/eleven-v3-conversational"]) {
+    asked.length = 0;
+    await synthesizeSpeech("Behind you.", "narrator", 1.1, { ...compatible, model }, { how: "whisper" });
+    assert.deepEqual(asked, [{ model, voice: "narrator", input: "[whispers] Behind you.", response_format: "mp3", ...(/v3/.test(model) ? { speed: 1.1 } : {}) }], "a tag, with no direction in words, and no pace for v4, which has none");
+    await synthesizeSpeech("Behind you.", "narrator", 1, { ...compatible, model });
+    assert.equal(asked[1].input, "Behind you.", "an ordinary line has no tag");
+  }
+  for (const model of ["elevenlabs/eleven-turbo-v2.5", "eleven_multilingual_v2", "elevenlabs/eleven-flash-v2.5", "gpt-4o-mini-tts", "some-v4-tts"]) {
+    asked.length = 0;
+    await synthesizeSpeech("Behind you.", "narrator", 1.1, { ...compatible, model }, { how: "whisper" });
+    assert.equal(asked[0].input, "Behind you.", model);
+    assert.match(asked[0].instructions, /in a whisper/, model);
+    assert.equal(asked[0].speed, 1.1, model);
+  }
+});
+
+await test("a refused tag is left out, never read aloud as a word", async () => {
+  answer = (wanted, response) => (wanted.input.includes("[") ? refuse(response, 422) : speak(wanted, response));
+  asked.length = 0;
+  await synthesizeSpeech("Behind you.", "narrator", 1, { ...compatible, model: "eleven_v4" }, { how: "shout" });
+  assert.deepEqual(asked.map((wanted) => wanted.input), ["[shouting] Behind you.", "Behind you."]);
+});
+
+await test("a tag reaches the whispered line alone, whoever reads it", async () => {
+  answer = speak;
+  const told = "Der Regen fällt. „Setzt euch“, sagt der Wirt. „Kein Wort mehr. Es steht hinter der Tür.“, flüstert Mara. Draußen knackt ein Ast. „Wohin denn?“, fragt Mara. Es ist still.";
+  const lines = [{ line: "Kein Wort mehr. Es steht hinter der Tür.", speaker: { kind: "npc", id: "mara", name: "Mara" } }];
+  for (const cast of [[], [{ name: "Mara", voiceId: "mara", speed: 1 }]]) {
+    asked.length = 0;
+    globalThis.__odmSpeechClips = undefined;
+    const plan = speechRequests(planSpeech(speechText(told), { narratorVoice: "narrator", cast, lines, language: "german" }));
+    await renderSpeech(plan, { ...compatible, model: "eleven_v4" }, undefined, { concurrency: 1 });
+    const tagged = asked.filter((wanted) => wanted.input.includes("["));
+    assert.deepEqual(tagged.map((wanted) => wanted.input), ["[whispers] Kein Wort mehr. Es steht hinter der Tür."]);
+    assert.ok(asked.length >= 3 && asked[0] !== tagged[0] && asked.at(-1) !== tagged[0], "the words around it are requests of their own");
+  }
+  // A long whisper cut into several requests is whispered to its end.
+  const long = `„${"Geht jetzt leise weiter. ".repeat(20).trim()}“, flüstert Mara. Es ist still.`;
+  const plan = speechRequests(planSpeech(speechText(long), { narratorVoice: "narrator", cast: [], lines: [], language: "german" }));
+  assert.ok(plan.length > 2, "the line is more than one request long");
+  assert.deepEqual(plan.map((request) => request.how), [...plan.slice(1).map(() => "whisper"), undefined]);
 });
 
 // ---- early audio ----
