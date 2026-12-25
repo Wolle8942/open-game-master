@@ -43,8 +43,10 @@ export const STOCK_VOICES: readonly StockVoice[] = [
 
 const KNOWN = new Map(STOCK_VOICES.flatMap((voice) => [[voice.name, voice], [voice.id.toLowerCase(), voice]]));
 
+// A bridge between a table and ElevenLabs may have listed them under Kokoro's
+// kind of name ("am_brian"), and a table saved them so.
 export function stockVoice(voice: string): StockVoice | undefined {
-  return KNOWN.get(voice.trim().toLowerCase());
+  return KNOWN.get(voice.trim().toLowerCase().replace(/^[a-z][fm]_(?=[a-z]+$)/, ""));
 }
 
 // A stock voice as ElevenLabs replaces it; any other as it is.

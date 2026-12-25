@@ -304,7 +304,7 @@ export function NarrationGroup({
         {narrating ? (
           <>
             <VoicePicker genre={settings.genre} size="sm" label={t("Narration voice")} value={settings.ttsVoice} onChange={(ttsVoice) => patch({ ttsVoice })} language={settings.tableLanguage} />
-            <VoicePreviewButton voice={settings.ttsVoice} />
+            <VoicePreviewButton voice={settings.ttsVoice} narrates={settings.tableLanguage} />
           </>
         ) : null}
       </div>

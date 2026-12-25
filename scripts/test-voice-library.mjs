@@ -23,11 +23,11 @@ register("./lib/register-alias.mjs", import.meta.url);
 const { VOICE_LIBRARY, libraryLabel, libraryPool, libraryVoice, pickLibraryVoice, standInVoices, voiceHints } = await import("../src/lib/voice-library.ts");
 const { STOCK_VOICES, germanCharacterVoice, germanNarrator, replacedVoice } = await import("../src/lib/stock-voices.ts");
 const { creatureKind } = await import("../src/lib/creature-kind-logic.ts");
-const { enqueueNarrationAudio } = await import("../src/lib/tts.ts");
+const { enqueueNarrationAudio, voicePreviewName } = await import("../src/lib/tts.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { voiceGender } = await import("../src/lib/tts-cast.ts");
 const { pickerVoices, resolveTtsBackend, synthesizeSpeech } = await import("../src/lib/tts-backend.ts");
-const { castUnvoiced, lastingVoices, setRosterVoice, voiceRoster } = await import("../src/lib/tts-roster.ts");
+const { castUnvoiced, heardVoices, lastingVoices, setRosterVoice, voiceRoster } = await import("../src/lib/tts-roster.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign } = await import("../src/lib/db/campaigns.ts");
 const { upsertNpc } = await import("../src/lib/db/npcs.ts");
@@ -148,7 +148,7 @@ await test("every stock voice has a lasting one, German for a German table, and 
   for (const voice of STOCK_VOICES) {
     assert.ok(libraryVoice(voice.german) && !libraryVoice(voice.german).narrator && !libraryVoice(voice.german).creature, voice.name);
     if (voice.gender) assert.equal(libraryVoice(voice.german).gender, voice.gender, voice.name);
-    for (const saved of [voice.name, voice.name.toUpperCase(), voice.id]) {
+    for (const saved of [voice.name, voice.name.toUpperCase(), voice.id, `am_${voice.name}`, `bf_${voice.name}`]) {
       assert.ok(!stock.has(replacedVoice(saved)) && replacedVoice(saved).length === 20);
       assert.equal(germanCharacterVoice(saved, { name: "Pike", gender: voice.gender }, STEFAN), voice.german);
       assert.ok(!stock.has(germanNarrator(saved)));
@@ -159,6 +159,16 @@ await test("every stock voice has a lasting one, German for a German table, and 
   }
   assert.equal(germanNarrator(LUCIUS), LUCIUS, "a narrator somebody picked is kept");
   assert.equal(voiceGender(germanNarrator("sarah")), "f");
+  // Any other Kokoro voice: of the right gender, and the same one every time.
+  for (const [saved, gender] of [["am_onyx", "m"], ["bm_fable", "m"], ["af_heart", "f"], ["bf_emma", "f"], ["am_onyx(60)+af_nicole(40)", "m"]]) {
+    for (const name of ["Pike", "Mara", "Alte Fischerin", "Goblin"]) {
+      const heard = germanCharacterVoice(saved, { name, gender: "" }, STEFAN);
+      assert.equal(voiceGender(heard), gender, `${saved} ${name}`);
+      assert.equal(germanCharacterVoice(saved, { name, gender: "" }, STEFAN), heard);
+      assert.notEqual(heard, STEFAN);
+    }
+    assert.equal(voiceGender(germanCharacterVoice(saved, { name: "Mara", gender: "f" }, STEFAN)), "f", "who they are comes first");
+  }
   // A woman saved with a man's voice, from when nobody asked.
   const mara = germanCharacterVoice("george", { name: "Mara", gender: "f" }, STEFAN);
   assert.equal(voiceGender(mara), "f");
@@ -273,6 +283,11 @@ await test("a German table saved with stock voices is read in lasting ones, and 
   const german = await read("m1", eleven.model, "german");
   assert.deepEqual(german, new Set([`${STEFAN}: Es regnet.`, "re2r5d74PqDzicySNW0I: [sad] Komm", `${STEFAN}: , sagt Pike traurig.`, `${STEFAN}: Er geht.`]));
   assert.equal(voiceRoster(id)[0].voice.voiceId, "brian", "what the table saved is not rewritten");
+  const heard = (backend, language) => heardVoices(voiceRoster(id), backend, language, "").get(voiceRoster(id)[0].key);
+  assert.equal(heard(eleven, "german"), "re2r5d74PqDzicySNW0I", "the sample beside the name is the voice heard at the table");
+  assert.equal(heard(backendFor("gpt-4o-mini-tts"), "german"), "brian");
+  assert.equal(voicePreviewName("am_brian", eleven), voicePreviewName("8dEUmyPMdDdK91vboYih", eleven), "a sample made of the old voice is not played for the new");
+  assert.notEqual(voicePreviewName("am_brian", backendFor("gpt-4o-mini-tts")), voicePreviewName("8dEUmyPMdDdK91vboYih", backendFor("gpt-4o-mini-tts")));
   const english = await read("m2", eleven.model, "english");
   assert.ok([...english].some((line) => line.startsWith("8dEUmyPMdDdK91vboYih:")), "elsewhere, the one ElevenLabs names");
   // Any other model: what was saved, no tag, no direction, as before.

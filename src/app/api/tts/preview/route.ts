@@ -2,7 +2,9 @@ import { currentUser, unauthorized } from "@/lib/auth";
 import { requestT } from "@/lib/request-locale";
 import { serveGeneratedFile } from "@/lib/serve-file";
 import { isPreviewableVoice, PREVIEW_LINE, renderVoicePreview, voicePreviewCached } from "@/lib/tts";
-import { describeSpeechFailure, ttsBackend } from "@/lib/tts-backend";
+import { describeSpeechFailure, ttsBackend, withNarrationModel } from "@/lib/tts-backend";
+import { lastingVoices } from "@/lib/tts-roster";
+import { TABLE_LANGUAGES } from "@/lib/schemas/game-settings-options";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,14 +38,18 @@ export async function GET(request: Request) {
   }
   const t = requestT(request);
 
-  const voice = (new URL(request.url).searchParams.get("voice") ?? "").trim();
-  if (!isPreviewableVoice(voice)) {
+  const query = new URL(request.url).searchParams;
+  const asked = (query.get("voice") ?? "").trim();
+  if (!isPreviewableVoice(asked)) {
     return Response.json({ error: t("Unknown voice.") }, { status: 400 });
   }
   const backend = ttsBackend();
   if (backend.provider === "off") {
     return Response.json({ error: t("Narration is switched off on this server.") }, { status: 409 });
   }
+  // Picked to narrate a table in this language, and heard as that table would.
+  const language = TABLE_LANGUAGES.find((known) => known === query.get("narrates"));
+  const voice = (language && lastingVoices(await withNarrationModel(backend), language, asked)?.narrator) || asked;
   const previewLine = t(PREVIEW_LINE);
   if (!voicePreviewCached(voice, previewLine) && !mayRender(user.id)) {
     return Response.json({ error: t("That is a lot of new voices at once. Try again in a few minutes.") }, { status: 429 });

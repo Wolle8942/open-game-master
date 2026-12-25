@@ -132,6 +132,13 @@ export function lastingVoices(backend: TtsBackend, language: TableLanguage | und
   };
 }
 
+// The voice each member of a roster is heard in, for the sample beside their
+// name: the saved one, or the lasting one read in its place.
+export function heardVoices(roster: RosterEntry[], backend: TtsBackend, language: TableLanguage | undefined, narratorVoice: string): Map<string, string> {
+  const lasting = lastingVoices(backend, language, narratorVoice);
+  return new Map(roster.flatMap((entry) => (entry.voice ? [[entry.key, (lasting?.of(entry) ?? entry.voice).voiceId] as const] : [])));
+}
+
 // Gives every listed speaker without a voice one of the server's, each as
 // different from the rest of the table as the server allows, and saves the
 // choices. `only` narrows it to the speakers of one passage. Returns how

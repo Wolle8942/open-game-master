@@ -3,7 +3,8 @@ import { z } from "zod";
 import { capsFor, isDm, isErrorResponse, requireMember, steersStory, type MemberContext } from "@/lib/campaign-api";
 import { publishCast } from "@/lib/dm/cast";
 import { normalizeNpcVoice } from "@/lib/npcs/forge";
-import { castUnvoiced, setRosterVoice, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
+import { castUnvoiced, heardVoices, setRosterVoice, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
+import { ttsBackend, withNarrationModel } from "@/lib/tts-backend";
 import { baseCreatureName } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
 
@@ -18,9 +19,18 @@ function runsTheTable(context: MemberContext): boolean {
   return steersStory(context) || (isDm(context) && !isShielded(capsFor(context)));
 }
 
-function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender" | "description" | "creature" | "aliases" | "ownerUserId"> & { mine: boolean }> {
+type VisibleEntry = Omit<RosterEntry, "gender" | "description" | "creature" | "aliases" | "ownerUserId"> & {
+  mine: boolean;
+  // The voice their lines are read in, which a sample plays; "" for none.
+  heard: string;
+};
+
+async function visibleRoster(context: MemberContext): Promise<VisibleEntry[]> {
   const all = runsTheTable(context);
-  return voiceRoster(context.campaign.id)
+  const roster = voiceRoster(context.campaign.id);
+  const { tableLanguage, ttsVoice } = context.campaign.gameSettings;
+  const heard = heardVoices(roster, await withNarrationModel(ttsBackend()), tableLanguage, ttsVoice);
+  return roster
     .filter((entry) => all || entry.ownerUserId === context.user.id)
     .map(({ key, kind, name, portraitUrl, voice, ownerUserId }) => ({
       key,
@@ -29,6 +39,7 @@ function visibleRoster(context: MemberContext): Array<Omit<RosterEntry, "gender"
       portraitUrl,
       voice,
       mine: ownerUserId === context.user.id,
+      heard: heard.get(key) ?? "",
     }));
 }
 
@@ -38,7 +49,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cam
   if (isErrorResponse(context)) {
     return context;
   }
-  return Response.json({ roster: visibleRoster(context), canCast: runsTheTable(context) });
+  return Response.json({ roster: await visibleRoster(context), canCast: runsTheTable(context) });
 }
 
 const putSchema = z.object({
@@ -80,7 +91,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ camp
   if (entry.kind === "npc") {
     publishCast(campaignId);
   }
-  return Response.json({ roster: visibleRoster(context) });
+  return Response.json({ roster: await visibleRoster(context) });
 }
 
 // Cast everyone who has no voice yet, in one go.
@@ -96,5 +107,5 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ca
   const cast = await castUnvoiced(campaignId, voiceRoster(campaignId), context.campaign.gameSettings.ttsVoice, {
     language: context.campaign.gameSettings.tableLanguage,
   });
-  return Response.json({ roster: visibleRoster(context), cast });
+  return Response.json({ roster: await visibleRoster(context), cast });
 }

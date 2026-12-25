@@ -10,7 +10,8 @@ import { enqueueMediaJob } from "@/lib/media-queue";
 import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
 import { closeLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
-import { performsAudioTags } from "@/lib/model-registry/catalog-logic";
+import { isElevenModelId, performsAudioTags } from "@/lib/model-registry/catalog-logic";
+import { replacedVoice } from "@/lib/stock-voices";
 import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
@@ -305,7 +306,10 @@ export function voicePreviewName(
   backend: Pick<TtsBackend, "v1" | "model"> & Partial<Pick<TtsBackend, "provider" | "defaultVoice">>,
   text = PREVIEW_LINE,
 ): string {
-  const voice = speechVoice(requested, backend);
+  // Under the voice that is really heard, so a clip of a stock voice made
+  // before it was replaced is not played as its sample.
+  const asked = speechVoice(requested, backend);
+  const voice = isElevenModelId(backend.model) ? replacedVoice(asked) : asked;
   const key = text === PREVIEW_LINE
     ? `${backend.v1}\n${backend.model}\n${voice}`
     : `${backend.v1}\n${backend.model}\n${voice}\n${text}`;

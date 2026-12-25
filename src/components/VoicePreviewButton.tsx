@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { registerOutput, releaseOutput } from "@/lib/audio-devices";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
+import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 import { ui } from "@/lib/ui";
 import { Tooltip } from "@/components/ui/Tooltip";
 
@@ -13,7 +14,14 @@ import { Tooltip } from "@/components/ui/Tooltip";
 // second); after that the clip is cached server-side and starts immediately.
 // A sample that cannot be made says why, where it can be read without a
 // hover (issue 88).
-export function VoicePreviewButton({ voice, className, label }: { voice: string; className?: string; label?: string }) {
+export function VoicePreviewButton({ voice, narrates, className, label }: {
+  voice: string;
+  // The language of the table this voice narrates: the server may read it in
+  // another one there (src/lib/stock-voices.ts), and the sample is that one.
+  narrates?: TableLanguage;
+  className?: string;
+  label?: string;
+}) {
   const t = useT();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,7 +43,7 @@ export function VoicePreviewButton({ voice, className, label }: { voice: string;
   }
 
   // Switching voices (or unmounting) must not leave the old clip talking.
-  useEffect(() => stop, [voice]);
+  useEffect(() => stop, [voice, narrates]);
 
   async function toggle() {
     if (playing || loading) {
@@ -44,7 +52,7 @@ export function VoicePreviewButton({ voice, className, label }: { voice: string;
     }
     setFailed("");
     setLoading(true);
-    const source = `/api/tts/preview?voice=${encodeURIComponent(voice)}`;
+    const source = `/api/tts/preview?voice=${encodeURIComponent(voice)}${narrates ? `&narrates=${narrates}` : ""}`;
     // Built and configured before it reaches the ref: the clip element is
     // never mutated after the component holds on to it.
     const audio = registerOutput(new Audio(source));
