@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { isErrorResponse, requireMember, requireStoryAuthority, seesStorytellerSecrets, steersStory } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember, requireStoryAuthority, runsTable, seesStorytellerSecrets, steersStory } from "@/lib/campaign-api";
 import { readCodexEntry } from "@/lib/codex/codex";
+import { latestMerge } from "@/lib/codex/merge";
 import { setCodexMark } from "@/lib/db/codex";
 import { getLocation } from "@/lib/db/locations";
 import { getNpcById, markNpcHeard } from "@/lib/db/npcs";
@@ -30,7 +31,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
     parsedKind.data,
     entryId,
   );
-  return entry ? Response.json({ entry }) : Response.json({ error: "There is no such entry." }, { status: 404 });
+  const merged = entry?.kind === "person" && runsTable(context) ? latestMerge(campaignId, entry.id) : null;
+  return entry ? Response.json({ entry, ...(merged ? { merged } : {}) }) : Response.json({ error: "There is no such entry." }, { status: 404 });
 }
 
 const markSchema = z

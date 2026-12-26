@@ -8,7 +8,7 @@
 
 import type { Campaign } from "@/lib/db/campaigns";
 import { listRecentMessages } from "@/lib/db/messages";
-import { getNpcByName, standsBehindLiveCompanion } from "@/lib/db/npcs";
+import { getNpcByName, nearestNpcName, standsBehindLiveCompanion } from "@/lib/db/npcs";
 import { registerSpeakingNpc } from "@/lib/dm/social-tools";
 import { listSheets } from "@/lib/db/sheets";
 import { guardOutcomes } from "@/lib/dm/engine-boundary";
@@ -66,6 +66,13 @@ export function seated(campaign: Table, lines: readonly SpokenLine[]): SpokenLin
     const planned = campaign.storyArc?.cast.some((cast) => cast.status !== "gone" && textKey(cast.name) === textKey(speaker.name));
     if (!planned && !speaker.proposed) {
       return entry;
+    }
+    // A name that could be another name of somebody tracked ("Theo", with
+    // Theodoric Lamb on the roster) starts no second person: the line keeps
+    // the name alone, and the narrator is asked who it is
+    // (near-names.ts), after which the line is read again.
+    if (nearestNpcName(campaign.id, speaker.name)) {
+      return { line: entry.line, speaker: storedSpeaker(speaker) };
     }
     const npc = registerSpeakingNpc({ id: campaign.id, storyArc: campaign.storyArc ?? null }, speaker.name);
     return { line: entry.line, speaker: { kind: "npc", id: npc.id, name: npc.name } };

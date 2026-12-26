@@ -1,4 +1,4 @@
-import { normalizeName } from "./entity-logic.ts";
+import { matchEntity, normalizeName, numberedApart } from "./entity-logic.ts";
 import { textKey } from "../language/text-logic.ts";
 
 // The review queue for the matches entity-logic.ts deliberately refuses to
@@ -89,7 +89,27 @@ export function planMerge(
     seen.add(normalized);
     aliases.push(clamped);
   }
-  return { keepName, mergeName, aliases: aliases.slice(0, 12) };
+  // A keeper with a full list makes room: the absorbed name is the one the
+  // story goes on using, and without it the next mention starts a second row.
+  const kept = aliases.slice(0, 12);
+  if (aliases.length > 12 && !kept.includes(mergeName) && aliases.includes(mergeName)) {
+    kept[11] = mergeName;
+  }
+  return { keepName, mergeName, aliases: kept };
+}
+
+// Every two people of a roster whose names could be one person's, for whoever
+// runs the story to settle. Each pair stands alone, so dismissing one never
+// hides another. `aliases` off reads the names alone, for a reader who may not
+// be told what else somebody is called.
+export function closePairs<Person extends { name: string; aliases: string[] }>(roster: readonly Person[], options: { aliases: boolean }): Array<[Person, Person]> {
+  const namesOf = (person: Person) => (options.aliases ? [person.name, ...person.aliases] : [person.name]);
+  return roster.flatMap((person, index) =>
+    roster.slice(index + 1).flatMap((other): Array<[Person, Person]> => {
+      const others = namesOf(other).filter((name) => !numberedApart(person.name, name));
+      return namesOf(person).some((name) => matchEntity(name, others)) ? [[person, other]] : [];
+    }),
+  );
 }
 
 // A rename keeps the old spelling as an alias for exactly the same reason a

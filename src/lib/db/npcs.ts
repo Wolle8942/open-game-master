@@ -2,7 +2,8 @@ import { moveRelationshipsToSubject } from "@/lib/db/relationships";
 import { publishEphemeral } from "@/lib/events";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { byName } from "@/lib/language/text-logic";
-import { matchEntity, mergeAliases, normalizeName, type EntityMatch } from "@/lib/dm/entity-logic";
+import { matchEntity, mergeAliases, normalizeName, numberedApart, type EntityMatch } from "@/lib/dm/entity-logic";
+import { closePairs } from "@/lib/dm/entity-review-logic";
 import { namesHeard } from "@/lib/dm/cast-logic";
 import { normalizeNpcVoice, type NpcDraft, type NpcVoice } from "@/lib/npcs/forge";
 import { isUploadedImagePath } from "@/lib/uploads";
@@ -285,24 +286,16 @@ function matchRosterIn(npcs: Npc[], name: string): { npc: Npc; match: EntityMatc
 // known name is used instead of a duplicate being registered.
 export function nearestNpcName(campaignId: string, name: string): string | null {
   const found = matchRoster(campaignId, name.trim());
-  return found && !sameNpc(found.match) ? found.npc.name : null;
+  return found && !sameNpc(found.match) && !numberedApart(name, found.match.name) ? found.npc.name : null;
 }
 
-// Near-misses across the roster (one name inside another, or a typo away),
-// for the party lead to confirm or dismiss. Never applied automatically.
+// Near-misses across the roster (one name inside another, a short form, or a
+// typo away), for the party lead to confirm or dismiss. Never applied
+// automatically.
 export function suggestNpcMerges(
   campaignId: string,
 ): Array<{ name: string; matches: string }> {
-  const roster = listNpcs(campaignId);
-  const suggestions: Array<{ name: string; matches: string }> = [];
-  for (let index = 0; index < roster.length; index += 1) {
-    const others = roster.slice(index + 1).map((npc) => npc.name);
-    const match = matchEntity(roster[index].name, others);
-    if (match?.needsConfirmation) {
-      suggestions.push({ name: roster[index].name, matches: match.name });
-    }
-  }
-  return suggestions;
+  return closePairs(listNpcs(campaignId), { aliases: true }).map(([npc, other]) => ({ name: npc.name, matches: other.name }));
 }
 
 // Registers an NPC or updates the mutable descriptive fields of an existing
@@ -677,19 +670,48 @@ function followBonds(npc: Npc, name: string, keeperId = npc.id) {
   }
 }
 
-// Party lead: fold one NPC row into another. The keeper's attitude, trait,
-// agency and history all survive untouched; only the absorbed row's spellings
-// carry over, and its own row is deleted.
+// Another name somebody tracked answers to (set_npc's sameAs), so the story
+// may use either. The caller has checked that nobody else holds it.
+export function addNpcAlias(npcId: string, alias: string): Npc | null {
+  const npc = getNpcById(npcId);
+  if (!npc) {
+    return null;
+  }
+  const known = npc.aliases.some((name) => normalizeName(name) === normalizeName(alias));
+  if (normalizeName(alias) === normalizeName(npc.name) || known) {
+    return npc;
+  }
+  getDatabase()
+    .prepare(`UPDATE npcs SET aliases_json = ?, updated_at = ? WHERE id = ?`)
+    .run(JSON.stringify(mergeAliases(npc.aliases.slice(-11), alias)), nowIso(), npcId);
+  return touchedRow(npcId);
+}
+
+// Whether the row holds a companion's inner life (src/lib/db/companion-npcs.ts),
+// which no other row can take over: such a row is kept, never folded away.
+export function mayBeAbsorbed(npc: Pick<Npc, "companionSheetId">): boolean {
+  return !npc.companionSheetId;
+}
+
+// Party lead: fold one NPC row into another. What the keeper has survives
+// untouched; what it has nothing of (a face, a voice, a trade, a goal) comes
+// from the absorbed row, whose spellings carry over and whose row is deleted.
 //
-// Deliberately does NOT merge attitudes or agency. There is no defensible
-// rule for combining two grudges, and silently averaging them would be worse
-// than the duplicate the lead is fixing. The lead keeps the row they judged
-// to be the real one.
+// Deliberately does NOT merge attitudes or agency the keeper already has.
+// There is no defensible rule for combining two grudges, and silently
+// averaging them would be worse than the duplicate the lead is fixing. The
+// lead keeps the row they judged to be the real one. Only a keeper the party
+// never dealt with takes the attitude play gave the other.
+//
+// `picture` says whose portrait stays where both have one. Whatever else at
+// the table points at the absorbed row by its id is
+// src/lib/codex/merge.ts's to move.
 export function mergeNpcs(
   campaignId: string,
   keepId: string,
   mergeId: string,
   aliases: string[],
+  picture: "keep" | "merge" = "keep",
 ): Npc | null {
   const db = getDatabase();
   const keep = getNpcById(keepId);
@@ -697,7 +719,7 @@ export function mergeNpcs(
   if (!keep || !merge || keep.campaignId !== campaignId || merge.campaignId !== campaignId) {
     return null;
   }
-  if (keep.id === merge.id) {
+  if (keep.id === merge.id || !mayBeAbsorbed(merge)) {
     return null;
   }
   const now = nowIso();
@@ -707,10 +729,41 @@ export function mergeNpcs(
     const metAt = [keep.metAt, merge.metAt].filter(Boolean).sort()[0] ?? "";
     // So did it hear of them when it heard either name.
     const heardAt = [keep.heardAt, merge.heardAt].filter(Boolean).sort()[0] ?? "";
-    db.prepare(`UPDATE npcs SET aliases_json = ?, met_at = ?, heard_at = ?, updated_at = ? WHERE id = ?`).run(
+    const row = db.prepare(`SELECT * FROM npcs WHERE id = ?`).get(keepId) as NpcRow;
+    const other = db.prepare(`SELECT * FROM npcs WHERE id = ?`).get(mergeId) as NpcRow;
+    const goals = { ...merge.agency.goals, ...keep.agency.goals };
+    const about = new Set(keep.agency.relations.map((relation) => normalizeName(relation.npcName)));
+    const self = new Set([keep.name, ...aliases].map(normalizeName));
+    const relations = [...keep.agency.relations, ...merge.agency.relations.filter((relation) => !about.has(normalizeName(relation.npcName)))].filter(
+      (relation) => !self.has(normalizeName(relation.npcName)),
+    );
+    const faces = picture === "merge" ? [merge.portraitUrl, keep.portraitUrl] : [keep.portraitUrl, merge.portraitUrl];
+    db.prepare(
+      `UPDATE npcs SET aliases_json = ?, met_at = ?, heard_at = ?, archived = ?, attitude = ?, portrait_url = ?, voice_json = ?,
+         trait = ?, location = ?, role = ?, gender = ?, race = ?, attraction_json = ?, faction_id = ?, stat_block = ?, arc_cast_id = ?,
+         personality_json = ?, goals_json = ?, relations_json = ?, known_before_json = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(
       JSON.stringify(aliases),
       metAt,
       heardAt,
+      keep.archived && merge.archived ? 1 : 0,
+      !keep.metAt && merge.metAt && keep.attitude === "indifferent" ? merge.attitude : keep.attitude,
+      faces.find(Boolean) ?? "",
+      keep.voice ? row.voice_json : other.voice_json,
+      bothNotes(keep.trait, merge.trait),
+      keep.location || merge.location,
+      keep.role || merge.role,
+      keep.gender || merge.gender,
+      row.race || other.race || "",
+      attractionJson(keptAttraction(keep.attraction, merge.attraction)),
+      keep.factionId || merge.factionId,
+      keep.statBlock || merge.statBlock,
+      keep.arcCastId || merge.arcCastId,
+      row.personality_json || other.personality_json,
+      JSON.stringify(goals),
+      JSON.stringify(relations),
+      row.known_before_json || other.known_before_json || "",
       now,
       keepId,
     );
@@ -725,6 +778,15 @@ export function mergeNpcs(
   });
   apply();
   return touchedRow(keepId);
+}
+
+// Both rows' notes on one person, the keeper's first, unless one says it all.
+function bothNotes(keep: string, merge: string): string {
+  const [mine, theirs] = [keep.trim(), merge.trim()];
+  if (!theirs || mine.includes(theirs)) {
+    return keep;
+  }
+  return !mine || theirs.includes(mine) ? merge : `${mine}${/[.!?]$/.test(mine) ? "" : "."} ${theirs}`;
 }
 
 // Pairs the lead has already looked at and rejected.

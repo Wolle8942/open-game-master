@@ -4842,6 +4842,33 @@ const codexTables = {};
   }
 }
 
+// One person the story listed twice, by a short name and by the full one, at
+// an AI table whose lead plays behind the spoiler shield
+// (scenarios/174-codex-merge.mjs). One per viewport, since it merges them.
+const twinTables = {};
+{
+  const npcs = await import("../../src/lib/db/npcs.ts");
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `Two Names (${viewport})`,
+      description: "One guide, two names.",
+      theme: "high-fantasy",
+      maxPlayers: 4,
+      startingLevel: 2,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false },
+    });
+    campaigns.setCampaignStatus(table.id, "active");
+    sheets.createSheet(table.id, world.owner.id, 2, heroInput({ name: "Wren Ashby", class: "ranger", level: 2 }));
+    const full = npcs.upsertNpc({ campaignId: table.id, name: "Bartholomew Finch", gender: "Male" });
+    const brief = npcs.upsertNpc({ campaignId: table.id, name: "Bart", gender: "Male" });
+    npcs.upsertNpc({ campaignId: table.id, name: "Bartholomea Unmet", gender: "Female" });
+    messages.insertCampaignMessage({ campaignId: table.id, seq: campaigns.allocateSeq(table.id), authorType: "dm", speech: [], content: "Bartholomew Finch bows. Later, Bart buys a round." });
+    for (const npc of [full, brief]) npcs.markNpcHeard(npc.id);
+    twinTables[viewport] = { id: table.id, title: `Two Names (${viewport})` };
+  }
+}
+
 // The party stash (issue 1593): the lead's hero carries a stack, a wand and
 // coin, the shared pack and the common purse already hold something, and the
 // other player's hero is down, so their window is only to be looked at. One
@@ -6794,6 +6821,7 @@ const ids = {
   fromPlay,
   transcriptTables,
   codexTables,
+  twinTables,
   stashTables,
   elsewhere,
   sharedIn,
@@ -6968,6 +6996,7 @@ const ids = {
     ...Object.fromEntries(Object.values(fromPlay).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.values(transcriptTables).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.values(codexTables).map((table) => [table.id, table.title])),
+    ...Object.fromEntries(Object.values(twinTables).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.values(elsewhere).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.values(sharedIn).map((table) => [table.id, table.title])),
     ...Object.fromEntries(Object.values(talliesTables).map((table) => [table.id, table.title])),

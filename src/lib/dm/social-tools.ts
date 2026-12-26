@@ -55,6 +55,7 @@ import {
 import { resolvedAdvantage, resolveRollExpression, resolveSheetRef, unknownSheetRef } from "@/lib/dm/rolls";
 import { heldDieWaits, rollExtrasFor, spendRollCarriers } from "@/lib/dm/forced-save";
 import { rollCharacterD20 } from "@/lib/dm/character-roll";
+import { askNearName, takeSameAs } from "@/lib/dm/near-names";
 import { npcCreature } from "@/lib/dm/npc-creature";
 import type { RollArgs } from "@/lib/dm/rolls";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -96,6 +97,10 @@ export const socialTools: ToolDef[] = [
         properties: {
           ...waypointProperty,
           name: { type: "string", description: "The NPC's name, unique within the campaign." },
+          sameAs: {
+            type: "string",
+            description: "Tracked NPC this is another name of",
+          },
           attitude: {
             type: "string",
             enum: [...ATTITUDE_ENUM],
@@ -104,7 +109,7 @@ export const socialTools: ToolDef[] = [
           },
           trait: {
             type: "string",
-            description: "A short note on their personality or bond, for your own recall.",
+            description: "Short note on their personality or bond.",
           },
           location: { type: "string", description: "Where they are usually found." },
           gender: {
@@ -121,7 +126,7 @@ export const socialTools: ToolDef[] = [
           goal: {
             type: "string",
             description:
-              "What they are working toward right now (a scheme, an errand, a hunt). The server advances it between chapters.",
+              "What they are working toward right now. The server advances it between chapters.",
           },
           ambition: {
             type: "string",
@@ -248,6 +253,7 @@ export function registerSpeakingNpc(campaign: Pick<Campaign, "id" | "storyArc">,
 
 const setNpcSchema = z.object({
   name: z.string().min(1).max(80),
+  sameAs: z.string().max(80).optional(),
   attitude: z.enum(["hostile", "indifferent", "friendly"]).optional(),
   trait: fittedText(300).optional(),
   location: z.string().max(120).optional(),
@@ -264,6 +270,13 @@ export function handleSetNpc(campaign: Campaign, rawArguments: string): ToolResu
     args = setNpcSchema.parse(JSON.parse(rawArguments || "{}"));
   } catch (error) {
     return badArguments("Invalid arguments: set_npc needs at least a name.", error, rawArguments);
+  }
+  // One person under two names is one row (src/lib/dm/near-names.ts): told
+  // so, the name joins theirs; not told, a close name is asked about first.
+  const sameAs = args.sameAs?.trim() ?? "";
+  const settled = sameAs && textKey(sameAs) !== textKey(args.name) ? takeSameAs(campaign.id, args.name, sameAs) : askNearName(campaign.id, args.name);
+  if (settled && "error" in settled) {
+    return settled;
   }
   // gender is optional so an update need not restate it, which leaves a
   // registration free to forget it: the result then asks, never refuses.
@@ -399,6 +412,10 @@ export function handleNpcReaction(
         ? `${npc.name} already knows the party and is ${npc.attitude}; a first impression is not rolled twice. Narrate them true to it: a social_check, or set_npc when the story itself changes how they feel, moves it.`
         : `${npc.name}'s attitude was already set before this meeting: ${npc.attitude}. Narrate the greeting in that light: a social_check, or set_npc when the story itself changes how they feel, moves it.`,
     };
+  }
+  const close = askNearName(campaign.id, args.name);
+  if (close) {
+    return close;
   }
   const modifier = args.modifier ?? 0;
   // A penalty is written as 2d6-3, never 2d6+-3, which no dice parser reads.

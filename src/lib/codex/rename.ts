@@ -348,7 +348,7 @@ function touchRecaps(changes: readonly RenameChange[]): number[] {
 
 // Every seat hears that the record changed: the snapshot is read again, and
 // the panels that read their own lists read them again.
-function announce(campaignId: string, recaps: readonly number[] = [], world = false) {
+export function announce(campaignId: string, recaps: readonly number[] = [], world = false) {
   forgetCodexScan(campaignId);
   // An open World tab or WorldForge reads its document again.
   if (world) {
