@@ -10,6 +10,9 @@ import { suite } from "./lib/enforce-harness.mjs";
 const { test, finish } = suite("test-spoiler-shield");
 const campaigns = await import("../src/lib/db/campaigns.ts");
 const locations = await import("../src/lib/db/locations.ts");
+const notes = await import("../src/lib/db/notes.ts");
+const { patchSheet } = await import("../src/lib/db/sheets.ts");
+const events = await import("../src/lib/events.ts");
 const { capsForRole, isShielded, shieldCaps } = await import("../src/lib/dm/viewer.ts");
 const { payloadForViewer, viewerFor } = await import("../src/lib/table-delivery.ts");
 const { openWorld } = await import("./lib/enforce-world.mjs");
@@ -88,6 +91,51 @@ await test("behind it only places the party has been to are sent, a module's unm
   assert.ok(event(locations.getLocationByName(id, "Saltmere")));
   locations.upsertCurrentLocation({ campaignId: id, name: "Greywatch" });
   assert.deepEqual(await names(TABLE), ["Saltmere", "Greywatch"], "once they get there it shows");
+  world.close();
+});
+
+await test("the TV is sent only what the room may read, however the shield of whoever opened it stands", async () => {
+  const world = await openWorld({ gameSettings: { ttsEnabled: false } });
+  const call = caller(world);
+  const id = world.campaignId;
+  const lead = world.addHero({ name: "Lead" });
+  const pat = world.addUser("pat");
+  world.addHero({ user: pat, name: "Pat" });
+  patchSheet(lead.id, { notes: "ZQSHEETNOTE" });
+  notes.insertNote({ campaignId: id, characterId: null, authorUserId: world.owner.id, title: "ZQPRIVATE", body: "mine", visibility: "private", status: "active", seq: 1 });
+  locations.upsertCurrentLocation({ campaignId: id, name: "Saltmere", layoutDescription: "A harbour." });
+  const far = locations.insertKnownLocation({ campaignId: id, name: "Greywatch", layoutDescription: "A keep." });
+  const own = (await call(world.owner, "GET", TABLE)).text;
+  const SECRETS = ["ZQSHEETNOTE", "ZQPRIVATE", "Greywatch"];
+  assert.deepEqual(SECRETS.filter((mark) => own.includes(mark)), SECRETS, "their own screen has them all");
+
+  const heard = [];
+  const leave = events.subscribe(id, (chunk) => heard.push(chunk), world.owner.id, { tableScreen: true });
+  const replayed = async (from) => {
+    const seen = [];
+    await events.replayEventsSince(id, from, { each: (event) => seen.push(JSON.stringify(event)), stopped: () => false, viewerUserId: world.owner.id, tableScreen: true });
+    return seen.join("\n");
+  };
+  for (const on of [null, true, false]) {
+    const label = on === null ? "never raised" : on ? "raised" : "lifted again";
+    if (on !== null) await call(world.owner, "PUT", SHIELD, { body: { on } });
+    const tv = await call(world.owner, "GET", TABLE, { query: "?table=1" });
+    assert.deepEqual(SECRETS.filter((mark) => tv.text.includes(mark)), [], `the snapshot, shield ${label}`);
+    const body = tv.json();
+    assert.deepEqual(body.locations.map((place) => place.name), ["Saltmere"]);
+    assert.ok(!body.caps.runsTable && !body.caps.adjudicates && !body.caps.fullMap);
+    const from = campaigns.latestSeq(id);
+    events.publishPersisted(id, "location_updated", { location: locations.getLocation(far.id) });
+    assert.ok(!heard.join("").includes("Greywatch"), `live, shield ${label}`);
+    assert.ok(!(await replayed(from)).includes("Greywatch"), `replayed, shield ${label}`);
+  }
+  assert.ok(!heard.join("").includes("spoiler_shield_changed"), "the switch is nothing to the TV");
+  events.publishPersisted(id, "location_updated", { location: locations.getLocationByName(id, "Saltmere") });
+  assert.ok(heard.join("").includes("Saltmere"), "a place they have been to still comes");
+  leave();
+  // A guest's TV is the same screen: a module's unmarked places are not on it.
+  const guest = (await call(pat, "GET", TABLE, { query: "?table=1" })).json();
+  assert.deepEqual(guest.locations.map((place) => place.name), ["Saltmere"]);
   world.close();
 });
 

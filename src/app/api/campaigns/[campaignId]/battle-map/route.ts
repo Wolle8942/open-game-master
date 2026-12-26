@@ -1,4 +1,4 @@
-import { isShielded } from "@/lib/dm/viewer";
+import { isShielded, isTableScreen, tableScreenCaps } from "@/lib/dm/viewer";
 import { capsFor, isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { buildPlayerMapView } from "@/lib/battlemap/view";
 
@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 // shared stream carries only the contentless battle_map_updated ping.
 //
 // `?table=1` is the TV's (table/page.tsx): the table's view whoever's seat
-// opened it, so a GM's TV shows the whole board but nothing the GM keeps
-// from the players (view.ts `table`).
+// opened it. A GM's TV shows what the party's heroes see together, never
+// the board behind the fog (view.ts `table`, viewer.ts tableScreenCaps).
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ campaignId: string }> },
@@ -21,13 +21,14 @@ export async function GET(
   if (isErrorResponse(context)) {
     return context;
   }
-  const table = new URL(request.url).searchParams.get("table") === "1";
+  const table = isTableScreen(request);
+  const caps = table ? tableScreenCaps(context.campaign.gameSettings.dmMode) : capsFor(context);
   return Response.json({
     view: buildPlayerMapView(campaignId, context.user.id, {
-      fullVision: capsFor(context).fullMap,
-      enemyNumbers: !table && capsFor(context).enemyNumbers,
+      fullVision: caps.fullMap,
+      enemyNumbers: caps.enemyNumbers,
       table,
-      partySight: isShielded(capsFor(context)),
+      partySight: isShielded(caps),
     }),
   });
 }

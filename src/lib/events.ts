@@ -9,6 +9,9 @@ type Subscriber = (chunk: string) => void;
 // (src/lib/table-delivery.ts). Keyed by the listener itself so the bus can
 // stay a plain set; a listener nobody vouched for is sent the table's view.
 const listenerUserIds = new WeakMap<Subscriber, string>();
+// And the listeners that are a TV in the room, sent what the room may read
+// whoever opened it (src/lib/dm/viewer.ts tableScreenCaps).
+const tableScreens = new WeakSet<Subscriber>();
 
 // The bus must live on globalThis: in `next dev`, HMR re-evaluates modules
 // and a module-scoped map would silently drop subscribers.
@@ -94,6 +97,7 @@ export function subscribe(
   campaignId: string,
   subscriber: Subscriber,
   userId?: string,
+  options: { tableScreen?: boolean } = {},
 ): () => void {
   let subscribers = bus().get(campaignId);
   if (!subscribers) {
@@ -103,6 +107,9 @@ export function subscribe(
   subscribers.add(subscriber);
   if (userId) {
     listenerUserIds.set(subscriber, userId);
+    if (options.tableScreen) {
+      tableScreens.add(subscriber);
+    }
     let counts = presenceCounts().get(campaignId);
     if (!counts) {
       counts = new Map();
@@ -230,8 +237,10 @@ function fanOutBySeat(
     const userId = listenerUserIds.get(subscriber);
     let viewer: Viewer | null = null;
     if (userId) {
-      viewer = viewers.get(userId) ?? viewerFor(campaignId, userId);
-      viewers.set(userId, viewer);
+      const tableScreen = tableScreens.has(subscriber);
+      const key = tableScreen ? `table:${userId}` : userId;
+      viewer = viewers.get(key) ?? viewerFor(campaignId, userId, { tableScreen });
+      viewers.set(key, viewer);
     }
     // A seat whose view could not be worked out (a read that failed) gets
     // what the whole table may read, or nothing for an event meant for other
@@ -386,11 +395,12 @@ export async function replayEventsSince(
     each: (event: StoredEvent) => void;
     stopped: () => boolean;
     viewerUserId?: string;
+    tableScreen?: boolean;
     batch?: number;
   },
 ): Promise<{ count: number; reached: number }> {
   const batch = options.batch ?? 250;
-  const viewer = options.viewerUserId ? viewerFor(campaignId, options.viewerUserId) : null;
+  const viewer = options.viewerUserId ? viewerFor(campaignId, options.viewerUserId, { tableScreen: options.tableScreen }) : null;
   let cursor = afterSeq;
   let count = 0;
   for (;;) {

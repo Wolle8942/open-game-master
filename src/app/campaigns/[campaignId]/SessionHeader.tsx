@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowLeft, Check, Coffee, Lightbulb, LightbulbOff } from "lucide-react";
+import { ArrowLeft, Check, Coffee, Lightbulb, LightbulbOff, Monitor } from "lucide-react";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { HeaderGlyph } from "@/app/campaigns/[campaignId]/SessionGlyph";
 import { GameIcon } from "@/components/ui/GameIcon";
@@ -163,6 +163,7 @@ export const SessionHeader = memo(function SessionHeader({
   prep,
   session,
   spoilers,
+  onOpenTv,
   exit,
 }: {
   title: string;
@@ -213,6 +214,9 @@ export const SessionHeader = memo(function SessionHeader({
   session?: SessionControl;
   // The spoiler shield (SpoilerShield.tsx), for a seat that holds secrets.
   spoilers?: SpoilerControl;
+  // Opens the TV view (open-tv.ts). The console's own button goes with the
+  // console behind the spoiler shield, so it stands beside the shield's switch.
+  onOpenTv?: () => void;
   // Where the way out leads. All campaigns, except at a test fight (issue
   // 553), which no campaign list shows: its way out is its workshop.
   exit?: HeaderExit;
@@ -399,8 +403,17 @@ export const SessionHeader = memo(function SessionHeader({
           session={session}
           hints={hintsOffered}
           spoilers={spoilers}
+          onOpenTv={onOpenTv}
         />
         </div>
+        {onOpenTv ? (
+          <Tooltip content={t("Open the table view for a TV: the board, the turn order and the timer, as the players see them")} side="bottom">
+            <button type="button" onClick={onOpenTv} aria-label={t("TV view")} data-open-tv="" className={cn(ui.btnSmall, "session-hplace hidden h-9 gap-1.5 py-0 sm:inline-flex")}>
+              <Monitor aria-hidden="true" className="size-5" />
+              <span className="session-hlabel">{t("TV view")}</span>
+            </button>
+          </Tooltip>
+        ) : null}
         {spoilers ? <SpoilerShieldButton control={spoilers} /> : null}
         {session?.onAdd ? <AddSessionButton onAdd={session.onAdd} /> : null}
         {session ? <SessionButton control={session} /> : null}

@@ -49,7 +49,7 @@ import { getDatabase } from "@/lib/db/core";
 import { campaignThemeLook } from "@/lib/db/custom-themes";
 import { requestDmTurn } from "@/lib/dm/loop";
 import { openPreStoryTies } from "@/lib/dm/known-before";
-import { isShielded, hasHumanDm, isPrimaryDm, lobbyBlocker, narratorIsAi } from "@/lib/dm/viewer";
+import { isShielded, isTableScreen, hasHumanDm, isPrimaryDm, lobbyBlocker, narratorIsAi, TABLE_SCREEN_SEAT, tableScreenCaps } from "@/lib/dm/viewer";
 import { auditEntryForViewer, sheetForViewer } from "@/lib/dm/sheet-view";
 import { enqueueDmJob, resumeDmQueue, runningDmJob } from "@/lib/dm/queue";
 import { runStorySetup } from "@/lib/dm/setup";
@@ -119,11 +119,15 @@ export async function GET(
   }
 
   const { campaign, user } = context;
-  const caps = capsFor(context);
+  // The TV (`?table=1`) is answered as nobody's seat, so the room is never
+  // sent what the person who opened it may read (src/lib/dm/viewer.ts).
+  const tableScreen = isTableScreen(request);
+  const caps = tableScreen ? tableScreenCaps(campaign.gameSettings.dmMode) : capsFor(context);
+  const seatId = tableScreen ? TABLE_SCREEN_SEAT : user.id;
   const sheets = listSheets(campaignId);
   // Their own characters, for the rolls only they and the DM may read.
   const ownedCharacterIds = sheets
-    .filter((sheet) => sheet.userId === user.id)
+    .filter((sheet) => sheet.userId === seatId)
     .map((sheet) => sheet.id);
   // The role each seated copy's library row is filed under: a player sheet
   // whose row says companion came in through the wrong door (issue 192),
@@ -166,7 +170,7 @@ export async function GET(
     // The newest fifty changes; the rounds' time-only ticks among them ride
     // along without taking a change's place (issue #622).
     auditLog: listRecentAuditChanges(campaignId, 50).map((entry) =>
-      auditEntryForViewer(entry, campaignSeats(campaign), user.id, ownedCharacterIds),
+      auditEntryForViewer(entry, campaignSeats(campaign), seatId, ownedCharacterIds),
     ),
     encounter: activePublicEncounter(campaignId, { enemyNumbers: caps.enemyNumbers }),
   });
@@ -199,7 +203,7 @@ export async function GET(
     // A player's notes are theirs: every other seat but the DM's is sent
     // the sheet without them (src/lib/dm/sheet-view.ts).
     sheets: sheets.map((sheet) => ({
-      ...sheetForViewer(sheet, campaignSeats(campaign), user.id),
+      ...sheetForViewer(sheet, campaignSeats(campaign), seatId),
       libraryRole: sheet.libraryCharacterId ? libraryRoles.get(sheet.libraryCharacterId) : undefined,
     })),
     // The pack and workshop species at the table, read by id in the browser
@@ -241,7 +245,7 @@ export async function GET(
     // (src/lib/overworld/place-visibility.ts).
     locations: caps.steersStory ? listLocations(campaignId) : isShielded(caps) ? placesReachedByParty(listLocations(campaignId)) : placesShownToPlayers(listLocations(campaignId)),
     chapters: listChaptersForSnapshot(campaignId),
-    notes: listNotesVisibleTo(campaignId, user.id, caps.runsTable),
+    notes: listNotesVisibleTo(campaignId, seatId, caps.runsTable),
     characterEvents: listRecentCampaignEvents(campaignId, 30),
     // The turns whose time the event log can still put back (issue #622);
     // an app reading an older host gets none and keeps its old rule.
@@ -254,7 +258,7 @@ export async function GET(
     // An owner-only offer (a pact's approach, issue 503) only to its player
     // and the storyteller.
     itemProposals: listOpenItemProposals(campaignId)
-      .filter((proposal) => offerVisibleTo(proposal, user.id, caps))
+      .filter((proposal) => offerVisibleTo(proposal, seatId, caps))
       .map(publicItemProposal),
     disputes: listOpenDisputes(campaignId).map(publicDispute),
     // Story the DM has written down. A DM tool, so only the DM seat is

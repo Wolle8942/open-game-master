@@ -8,7 +8,7 @@ import { templateTiles } from "@/lib/battlemap/template";
 import { footprintTiles } from "@/lib/battlemap/footprint";
 import { tokenFootprint } from "@/lib/dm/board-reach";
 import { planAreaFx, type AreaTarget, type FxShape } from "@/lib/battlemap/fx-plan";
-import type { AreaSight, ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
+import { tableSightKey, type AreaSight, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
 import { buildPlayerMapView } from "@/lib/battlemap/view";
 import { capsFor, listMembers, type Campaign } from "@/lib/db/campaigns";
 import { publishFx } from "@/lib/dm/fx";
@@ -26,21 +26,34 @@ type CapturedArea = {
   seen: Record<string, AreaSight>;
 };
 
+function sightOf(view: ReturnType<typeof buildPlayerMapView>): AreaSight | null {
+  return view
+    ? {
+        mapId: view.mapId,
+        width: view.width,
+        height: view.height,
+        visible: view.visible,
+        tokens: view.tokens.map(({ id, x, y }) => ({ id, x, y })),
+      }
+    : null;
+}
+
 // What each seat sees of the board now. Read only: looking on behalf of an
 // effect is not a visit to the board, and adds to nobody's fog memory.
 function sightBySeat(campaign: Campaign): Record<string, AreaSight> {
   const seen: Record<string, AreaSight> = {};
   for (const { userId } of listMembers(campaign.id)) {
     const caps = capsFor(campaign, userId);
-    const view = buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, partySight: isShielded(caps), readOnly: true });
-    if (view) {
-      seen[userId] = {
-        mapId: view.mapId,
-        width: view.width,
-        height: view.height,
-        visible: view.visible,
-        tokens: view.tokens.map(({ id, x, y }) => ({ id, x, y })),
-      };
+    const own = sightOf(buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, partySight: isShielded(caps), readOnly: true }));
+    if (!own) {
+      continue;
+    }
+    seen[userId] = own;
+    // Their TV shows the same board, but for a seat that sees all of it or,
+    // with no hero there, nothing: the TV then has the party's eyes.
+    const table = caps.fullMap || !own.visible.length ? sightOf(buildPlayerMapView(campaign.id, userId, { table: true, readOnly: true })) : own;
+    if (table) {
+      seen[tableSightKey(userId)] = table;
     }
   }
   return seen;

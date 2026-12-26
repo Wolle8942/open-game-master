@@ -21,6 +21,12 @@ export type ResolvedAreaFx = FxEvent & {
   fromCaster?: boolean;
 };
 
+// Where `seen` keeps what a member's TV showed: the room's view of the board
+// (battle-map/route.ts `?table=1`), which is not always their own.
+export function tableSightKey(userId: string): string {
+  return `table:${userId}`;
+}
+
 export function projectAreaFx(resolved: ResolvedAreaFx, view: AreaSight | null | undefined, enemyNumbers: boolean): FxEvent | null {
   const fx: ResolvedAreaFx = { ...resolved };
   delete fx.seen;

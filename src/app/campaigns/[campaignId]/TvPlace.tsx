@@ -1,0 +1,58 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { SkyLayer } from "@/components/SkyLayer";
+import { useT } from "@/lib/locale";
+import { mapPlaceholder } from "@/lib/placeholders";
+import type { SceneState } from "@/lib/scene/state";
+import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]/useCampaignStream";
+
+// The TV outside a fight (table/page.tsx): where the party stands, its name
+// and its map as large as the screen allows. No list of places, no routes
+// and no description: nobody in the room can scroll or tap them, and the map
+// panel this replaces read a whole module's places out to the table.
+export function TvPlace({
+  locations,
+  mediaStatus = {},
+  genre,
+  scene = null,
+}: {
+  locations: CampaignLocation[];
+  mediaStatus?: Record<string, MediaStatus>;
+  // The table's setting, for the stand-in plate of a place with no map.
+  genre?: string | null;
+  scene?: SceneState | null;
+}) {
+  const t = useT();
+  const place = locations.find((location) => location.isCurrent) ?? null;
+  if (!place) {
+    return <EmptyState art="map" title={t("No areas charted yet. Maps appear as the party explores.")} />;
+  }
+  const status = mediaStatus[place.id];
+  const drawing = !place.mapImage && status !== undefined && status.state !== "failed";
+  return (
+    <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place>
+      <figcaption className="gold-title shrink-0 px-14 pt-1 text-center font-display text-2xl lg:text-4xl">{place.name}</figcaption>
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-lg">
+        {/* The whole picture, not a copy sized for a panel: a TV is the
+            largest screen at the table. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={place.mapImage?.url ?? place.id}
+          src={place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id)}
+          alt={place.mapImage ? t("Map of {name}", { name: place.name }) : ""}
+          decoding="async"
+          className={place.mapImage ? "h-full w-full object-contain" : "h-full w-full object-contain opacity-80"}
+        />
+        <SkyLayer scene={scene} mode="art" />
+        {drawing ? (
+          <p role="status" className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-lg text-stone-200">
+            <Loader2 className="size-5 animate-spin text-amber-400" aria-hidden="true" />
+            {t("Drawing the map...")}
+          </p>
+        ) : null}
+      </div>
+    </figure>
+  );
+}

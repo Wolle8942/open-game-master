@@ -295,13 +295,13 @@ export function buildPlayerMapView(
   userId: string,
   // `enemyNumbers` is the seat's capsFor().enemyNumbers: whether an intent
   // may carry its expected damage.
-  // `table`: the TV's view from a seat that sees the whole map (the GM's,
-  // table/page.tsx): the whole board with no fog, but none of what only the
-  // GM sees. The TV used to strip only the hidden tokens in the browser, so
-  // a GM's TV showed every GM-only marker, secret door, unfound trap and
-  // hidden aura to the room. From a guest's seat with no hero of its own the
-  // TV shows what the party's heroes see and have explored, together: it was
-  // a black board on the room's screen while every phone drew the map.
+  // `table`: the TV's view (table/page.tsx), with none of what only the GM
+  // sees. The TV used to strip only the hidden tokens in the browser, so a
+  // GM's TV showed every GM-only marker, secret door, unfound trap and hidden
+  // aura to the room. From a seat with no hero of its own, the GM's or a
+  // guest's, it shows what the party's heroes see and have explored,
+  // together: a guest's was a black board on the room's screen while every
+  // phone drew the map, and a GM's drew the rooms nobody had entered.
   // `partySight`: the same for a GM's own screen behind its spoiler shield.
   options: { fullVision?: boolean; enemyNumbers?: boolean; table?: boolean; partySight?: boolean; readOnly?: boolean } = {},
 ): PlayerMapView | null {
