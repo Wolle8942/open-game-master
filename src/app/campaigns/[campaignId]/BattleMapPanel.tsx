@@ -1,5 +1,6 @@
 "use client";
 
+import { showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
 import { mapCard } from "@/lib/share/specs-logic";
@@ -810,6 +811,7 @@ export function BattleMapPanel({
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
         setError(data.error ?? t("The turn could not be ended."));
+        showHeldOutcome();
       }
     } catch {
       setError(t("Could not reach the table."));

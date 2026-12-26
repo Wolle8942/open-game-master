@@ -75,6 +75,6 @@ export async function DELETE(
   // fight ends any other way (long-casting.ts).
   settleFightState(context.campaign, encounter.id);
   finishCastingsAtFightEnd(context.campaign);
-  afterTheFight(context.campaign, encounter, enemies);
+  afterTheFight(context.campaign, encounter, enemies, { calledOff: true });
   return Response.json({ ok: true });
 }

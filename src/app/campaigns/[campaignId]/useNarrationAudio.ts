@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { readStored } from "@/lib/safe-storage";
 import { registerOutput, releaseOutput } from "@/lib/audio-devices";
+import { narrationDone, narrationPlaying } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { AUDIO_PREF_FIELDS, hydrateAudioPrefs, writeAudioPref } from "@/lib/audio-prefs";
 
 // Plays DM narration audio (tts_ready events). Only events that arrive
@@ -122,18 +123,28 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
     };
   }, []);
 
+  // Passages dropped from the line are not going to be heard here, which a
+  // fight's end may be waiting on (outcome-hold-logic.ts).
+  const dropQueue = useCallback(() => {
+    for (const waiting of queueRef.current) {
+      narrationDone(waiting.messageId);
+    }
+    queueRef.current = [];
+  }, []);
+
   // Stops the passage being read and drops what was waiting behind it.
   const silence = useCallback(() => {
     audioRef.current?.pause();
-    queueRef.current = [];
+    dropQueue();
     if (pendingRef.current.length) {
       setPending([]);
     }
     if (playingRef.current) {
+      narrationDone(playingRef.current);
       playingRef.current = null;
       setPlayingMessageId(null);
     }
-  }, [setPending]);
+  }, [dropQueue, setPending]);
 
   // The prefs reach what is already playing, whoever wrote them: the
   // header's own controls, the apps' Settings screen while the table stays
@@ -183,6 +194,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
         }
         playingRef.current = null;
         setPlayingMessageId(null);
+        narrationDone(id);
         if (breakRef.current) {
           return;
         }
@@ -200,6 +212,9 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       audio.onended = finish;
       audio.onerror = fail;
       const turn = ++turnRef.current;
+      if (playingRef.current && playingRef.current !== id) {
+        narrationDone(playingRef.current);
+      }
       // This hook stopped it or moved on: a newer passage or a replay, mute,
       // a break, leaving the table.
       const overtaken = () => playingRef.current !== id || turnRef.current !== turn;
@@ -223,7 +238,8 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
             // of them and leaves the rest to their replay buttons, as at
             // first load.
             setPending([{ messageId: id, url: src }, ...queueRef.current, ...pendingRef.current]);
-            queueRef.current = [];
+            dropQueue();
+            narrationDone(id);
             playingRef.current = null;
             setPlayingMessageId(null);
             unlockedRef.current = false;
@@ -259,15 +275,15 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       start();
     }
     run(messageId, url);
-  }, [setPending]);
+  }, [dropQueue, setPending]);
 
   // Explicit replay: interrupts whatever is playing and clears the queue.
   const play = useCallback(
     (messageId: string, url: string) => {
-      queueRef.current = [];
+      dropQueue();
       startPlayback(messageId, url);
     },
-    [startPlayback],
+    [dropQueue, startPlayback],
   );
 
   // The browser requires a user gesture before audio can play; the header
@@ -359,6 +375,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
         setPending([...pendingRef.current, { messageId, url }]);
         return;
       }
+      narrationPlaying(messageId);
       if (playingRef.current || breakRef.current) {
         queueRef.current.push({ messageId, url });
       } else {

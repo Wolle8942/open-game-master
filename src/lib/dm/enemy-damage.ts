@@ -135,7 +135,10 @@ export function sayFightOver(campaign: Campaign, encounter: Encounter, rolledOut
   const content = fightOverLine(party.filter((sheet) => isDying(sheet) && !alone.has(sheet.id)).map((sheet) => sheet.name));
   const seq = tableNoteSeq(campaign.id);
   const message = insertCampaignMessage({ campaignId: campaign.id, seq, authorType: "system", glyph: "cue-battle", content });
-  publishWithSeq(campaign.id, seq, "message_added", { message });
+  // `fightOver`: this line gives away an ending the story has yet to tell, so
+  // the screens keep it until it has (outcome-hold-logic.ts). A fight called
+  // off by hand (`rolledOut` false) is no surprise to anybody.
+  publishWithSeq(campaign.id, seq, "message_added", { message, ...(rolledOut ? { fightOver: true } : {}) });
 }
 
 export function finishEncounter(
@@ -331,6 +334,8 @@ export function afterTheFight(
   campaign: Campaign,
   encounter: Encounter,
   enemies: readonly EncounterEnemy[],
+  // Called off by hand: no passage tells it, so no screen waits for one.
+  { calledOff = false }: { calledOff?: boolean } = {},
 ): { guestsGone: string[]; turncoats: string[]; foesMourned: string[]; answersOwed: string[]; npcsHurt?: string[] } {
   // What the fight's plan still held can no longer happen (fight-events.ts).
   disarmFightEvents(encounter.id);
@@ -339,7 +344,7 @@ export function afterTheFight(
     setFloor(campaign.id, { mode: "open" });
     publishPersisted(campaign.id, "floor_changed", { floor: { mode: "open" } });
   }
-  publishPersisted(campaign.id, "encounter_updated", { encounter: null });
+  publishPersisted(campaign.id, "encounter_updated", { encounter: null, ...(calledOff ? { calledOff } : {}) });
   // The fight is over, so the fight music is. Every way an encounter can
   // end comes through here, which is why the hook is here and not in the
   // end_encounter tool: a party wipe and a last enemy dropping are not

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { SessionBanner, bannerButtonClass } from "@/app/campaigns/[campaignId]/SessionBanner";
+import { showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
 import type { Floor } from "@/lib/db/campaigns";
 import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { extraTurnTagT, litOrderRows, orderRowKey } from "@/lib/battlemap/initiative-rows";
@@ -61,6 +62,7 @@ export function FloorBanners({
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
         setRefusal(data.error ?? t("The turn could not be ended."));
+        showHeldOutcome();
       }
     } catch {
       setRefusal(t("Could not reach the table."));
