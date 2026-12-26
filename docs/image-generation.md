@@ -227,7 +227,14 @@ fast/slow dial maps onto the quality tiers (`medium` and `high`), so **slow**
 is several times the price of **fast**. A model that takes other tiers (a
 dall-e model behind a proxy) is asked once more without the field, at its own
 default, and a size it refuses is replaced by one from the list its refusal
-names. Notes:
+names.
+
+**OpenRouter** works directly, with no bridge in between: base URL
+`https://openrouter.ai/api/v1` and your OpenRouter key in **Admin > Image
+generation**. Its picture models are listed to pick from, and a model that takes
+a picture along with the words also makes the pop scare's second still.
+
+Notes:
 
 - Character portrait references are not used by this backend, same as ComfyUI;
   the picture comes from the text prompt alone.

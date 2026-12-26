@@ -8,7 +8,7 @@
 
 import { endpointKind } from "@/lib/dm/sampling-logic";
 import { listModels, type ModelListing } from "@/lib/setup/discovery";
-import { modelsUrl, normalizeBaseUrl } from "@/lib/setup/discovery-logic";
+import { imageModelsUrl, modelsUrl, normalizeBaseUrl } from "@/lib/setup/discovery-logic";
 import { replyTimeout } from "@/lib/reply-timeout";
 import { serverEnv } from "@/lib/server-env";
 import { rememberLocalContextWindow, rememberLocalModelParams } from "@/lib/text-models";
@@ -93,8 +93,11 @@ export type ModelIdListing =
 // The picture models an OpenAI-compatible images API lists. `paints` is the
 // catalog's word on an id (true, false, or null for one it has not heard
 // of); a name that says it paints is kept when the catalog is silent.
+// OpenRouter's list holds picture models only, so all of it is kept.
 export function listImageModels(baseUrl: string, apiKey: string, paints: (id: string) => boolean | null): Promise<ModelIdListing> {
-  return listModelIds(baseUrl, apiKey, (json) => readImageModelList(json, paints, isImageModelId));
+  const openRouter = endpointKind(baseUrl) === "openrouter";
+  const read = (json: unknown) => (openRouter ? readModelIdList(json, () => true) : readImageModelList(json, paints, isImageModelId));
+  return listModelIds(baseUrl, apiKey, read, { url: imageModelsUrl(baseUrl, openRouter) });
 }
 
 // Every model a speech server lists: a Whisper service, Speaches, OpenAI.
@@ -109,7 +112,7 @@ export function listImageModels(baseUrl: string, apiKey: string, paints: (id: st
 // narration asks (dictation's models are none of those).
 export function listSpeechModels(baseUrl: string, apiKey: string, narrates = false): Promise<ModelIdListing> {
   const output = narrates && endpointKind(baseUrl) === "openrouter" ? "speech" : undefined;
-  return listModelIds(baseUrl, apiKey, (json) => readModelIdList(json, () => true), speechServerAnswered, output);
+  return listModelIds(baseUrl, apiKey, (json) => readModelIdList(json, () => true), { answered: speechServerAnswered, url: modelsUrl(baseUrl, output) });
 }
 
 // Whether a speech server's answer to /models means it is up: a list, or a
@@ -122,8 +125,7 @@ async function listModelIds(
   baseUrlInput: string,
   apiKey: string,
   read: (json: unknown) => string[],
-  answered: (status: number) => boolean = (status) => status >= 200 && status < 300,
-  output?: "speech",
+  { url, answered = (status) => status >= 200 && status < 300 }: { url: string; answered?: (status: number) => boolean },
 ): Promise<ModelIdListing> {
   const baseUrl = normalizeBaseUrl(baseUrlInput);
   if (!baseUrl) {
@@ -136,7 +138,7 @@ async function listModelIds(
     return { ok: false, baseUrl, error: "That address is not a web address." };
   }
   try {
-    const response = await fetch(modelsUrl(baseUrl, output), {
+    const response = await fetch(url, {
       cache: "no-store",
       headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
       signal: replyTimeout(LIST_TIMEOUT_MS * 2),

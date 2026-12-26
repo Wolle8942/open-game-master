@@ -361,6 +361,13 @@ await test("OpenRouter's speech models and the picked model's voices are read fr
     assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v3", voice: "g7LVvkPWALzPxOQbF6OE", input: "Hi.", response_format: "mp3" });
     await synthesizeSpeech("Hi.", "af_heart", 1, eleven);
     assert.equal(asked.at(-1).body.voice, "6WwXjDDEMyNmFG95zycZ", "the default, george");
+    // Saved over a bridge that named ElevenLabs' voices Kokoro's way.
+    await synthesizeSpeech("Hi.", "af_bella", 1, eleven);
+    assert.equal(asked.at(-1).body.voice, "WQP7cQUF5aAS6Axh5yaa", "Bella's replacement, not the default");
+    // A library voice is on no list, and goes out by its id as saved, with the
+    // delivery as a tag ahead of the words.
+    await synthesizeSpeech("Hi.", "iMHt6G42evkXunaDU065", 1, at("elevenlabs/eleven-v4-turbo"), { how: "whisper" });
+    assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v4-turbo", voice: "iMHt6G42evkXunaDU065", input: "[whispers] Hi.", response_format: "mp3" });
     // The admin's pickers: speech models for narration, the plain list for dictation.
     assert.equal((await listSpeechModels("https://openrouter.ai/api/v1", "sk-or", true)).models.length, 3);
     assert.match(asked.at(-1).url, /output_modalities=speech$/);

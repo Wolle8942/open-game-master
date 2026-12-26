@@ -21,9 +21,13 @@ import { asciiSlugOf } from "@/lib/language/text-logic";
 // defaults to api.openai.com. The model has no default: it is the admin's
 // pick from what the server lists (Admin > Images), so no retired model is
 // ever asked for by name.
+//
+// OpenRouter speaks the same request at an address of its own, /images, where
+// a picture to change is sent along with the words (isOpenRouter below).
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const GENERATE_TIMEOUT_MS = 4 * 60 * 1000;
+const WEBP_QUALITY = 85;
 
 // The story backend's key, but only when that backend IS OpenAI. Images are a
 // different API on the same account, so a table already paying OpenAI for its
@@ -68,6 +72,19 @@ function resolveConfig(story?: TextBackendKey) {
       serverEnv("OPENAI_API_KEY") ||
       borrowedTextKey(story),
   };
+}
+
+// OpenRouter's pictures are made and changed at one address, POST /images
+// (https://openrouter.ai/docs/guides/overview/multimodal/image-generation).
+function isOpenRouter(baseUrl: string): boolean {
+  return endpointKind(baseUrl) === "openrouter";
+}
+
+// The request in OpenRouter's words: the shape as a ratio, which every model
+// behind it understands, where some of them refuse a size in pixels.
+function routedRequest(request: Record<string, unknown>): Record<string, unknown> {
+  const { size, ...rest } = request;
+  return { ...rest, aspect_ratio: Object.values(FIRST_SIZES).find((known) => known.size === size)?.ratio };
 }
 
 // Whether the "openai" picture backend bills the host: a key to a public
@@ -156,20 +173,21 @@ export async function generateOpenAiImage(
     // to. A compatible proxy that rejects the fields gets one more try
     // without (below).
     output_format: "webp",
-    output_compression: 85,
+    output_compression: WEBP_QUALITY,
   };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GENERATE_TIMEOUT_MS);
   let payload: ImagesAnswer;
+  const routed = isOpenRouter(baseUrl);
   const post = async (request: Record<string, unknown>) => {
-    const response = await fetch(`${baseUrl}/images/generations`, {
+    const response = await fetch(routed ? `${baseUrl}/images` : `${baseUrl}/images/generations`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify(request),
+      body: JSON.stringify(routed ? routedRequest(request) : request),
       signal: controller.signal,
     });
     const answer = (await response.json().catch(() => ({}))) as typeof payload;
@@ -323,7 +341,8 @@ export function openAiEditsReady(story?: TextBackendKey): boolean {
 }
 
 // A picture made from another: the source is sent with what should change,
-// and the answer keeps its framing (POST /images/edits). The pop scare's
+// and the answer keeps its framing (POST /images/edits, or OpenRouter's
+// /images with the source as its one input reference). The pop scare's
 // second still is made this way (src/lib/dm/images.ts).
 export async function editOpenAiImage(
   options: {
@@ -356,11 +375,27 @@ export async function editOpenAiImage(
     n: "1",
     quality: options.mode === "slow" ? "high" : "medium",
     output_format: "webp",
-    output_compression: "85",
+    output_compression: String(WEBP_QUALITY),
   };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GENERATE_TIMEOUT_MS);
-  const post = async (request: Record<string, string>) => {
+  const postReference = async (request: Record<string, string>) => {
+    const response = await fetch(`${baseUrl}/images`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        ...routedRequest(request),
+        // Numbers in a JSON body, where a form has only text.
+        n: 1,
+        ...(request.output_compression ? { output_compression: WEBP_QUALITY } : {}),
+        input_references: [{ type: "image_url", image_url: { url: `data:${kind.mime};base64,${options.source.toString("base64")}` } }],
+      }),
+      signal: controller.signal,
+    });
+    const answer = (await response.json().catch(() => ({}))) as ImagesAnswer;
+    return { ok: response.ok, status: response.status, answer, request };
+  };
+  const postForm = async (request: Record<string, string>) => {
     const form = new FormData();
     for (const [name, value] of Object.entries(request)) {
       form.set(name, value);
@@ -378,11 +413,12 @@ export async function editOpenAiImage(
   let payload: ImagesAnswer;
   try {
     // The same second tries as a new picture gets.
-    const result = await askPlainly(post, fields);
+    const result = await askPlainly(isOpenRouter(baseUrl) ? postReference : postForm, fields);
     payload = result.answer;
     if (!result.ok) {
       // No such door here: not asked again until the server restarts.
-      if (result.status === 404 || result.status === 405 || result.status === 501) {
+      // On OpenRouter it is the model that takes no picture, and says so.
+      if (result.status === 404 || result.status === 405 || result.status === 501 || refused(payload, /input_references/i)) {
         noEdits.add(sizesKey);
       }
       const detail = payload.error?.message || `the API answered ${result.status}`;
