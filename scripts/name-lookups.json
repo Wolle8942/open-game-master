@@ -9,6 +9,7 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/resolved-area-fx.ts#keyed": [["key", 1, "a member's own id, marked as their TV's, for what that screen saw of the board; decides no record"]],
     "lib/dm/save-strain.ts#keyed": [["parse", 1, "a printed count (\"two levels\") as a number; decides no record"]],
     "lib/dm/save-strain.ts#number": [["parse", 1, "a printed count of levels"]],
     "lib/dm/save-strain.ts#partial": [["parse", 3, "a stat block's failed save read for the levels it lays"]],
@@ -615,7 +616,7 @@
     "lib/dm/genre-a-dark-fantasy-spends.ts#whole": [["identity",2,"a brand or the lanced wound a sheet or a creature holds, by its keyed name on both sides"]],
     "lib/dm/genre-a-dark-fantasy-spends.ts#keyed": [["key",2,"a condition's meta read by the condition's own stored name"]],
     "lib/dm/genre-a-dark-fantasy-spends.ts#first": [["key",1,"the first foe beside the lanced creature, by id, when the call names none (the text's one creature adjacent)"]],
-    "lib/table-delivery.ts#keyed": [["key",1,"event kinds and enemy ids"]],
+    "lib/table-delivery.ts#keyed": [["key",2,"event kinds, enemy ids, and the listener whose sight of the board an area is drawn by"]],
     "lib/hidden-names-logic.ts#keyed": [["search",1,"the names a creature the table sees also answers to, kept in the prose"],["identity",2,"whom a roll is against, among the creatures kept from the table: by the target's id where it says one, and for a waiting card's target, sent by name alone, by its whole name through textKey among the hidden creatures' names, never a part of it"],["key",1,"the kind of what a roll was made with, among the kinds whose key is one of a closed list of the engine's own ids (an ability, a skill, what nobody named): the engine's vocabulary, never a name"],["key",1,"whether what a roll used has a kind whose key is one of the engine's own ids (never a name), before a key made from a name is tested for a hidden creature's: the kind is an id from a closed list"],["identity",2,"who made a roll and whom its damage landed on, among the creatures kept from the table: by the id the roll's own field holds (attacker, targetEnemyId), never by a name"]],
     "lib/battlemap/hand-attack-lines.ts#partial": [["key",1,"the once-per-turn rider keys the engine marks (pc-attack-damage.ts claimOncePerTurnRiders)"]],
     "lib/battlemap/hand-odds.ts#number": [["key",2,"digits a regex already captured, ids, headers, stored and form numbers (number inputs), dice parts, the pack's English text (\"1,000 feet\", a purse); src/: every site read"]],
@@ -3011,7 +3012,7 @@
     "lib/embeddings.ts#partial": [["pattern",1,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["key",1,"cache keys"]],
     "lib/event-audience.ts#keyed": [["key",1,"ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"]],
     "lib/events.ts#number": [["key",2,"digits a regex already captured, ids, headers, stored and form numbers (number inputs), dice parts, the pack's English text (\"1,000 feet\", a purse); src/: every site read"]],
-    "lib/events.ts#partial": [["pattern",1,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"]],
+    "lib/events.ts#partial": [["pattern", 2, "a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify; and whether a listener is a TV, by the listener itself"]],
     "lib/export/docx.ts#partial": [["parse",2,"story text cut into paragraphs and lines"]],
     "lib/export/story-document.ts#whole": [["parse",1,"story text cut into paragraphs; act keys"]],
     "lib/genres.ts#fallback": [["key",1,"a genre preset id, its documented default"]],

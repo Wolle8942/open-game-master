@@ -83,6 +83,7 @@ import {
   useSessionTabs,
   type PanelTab,
 } from "@/app/campaigns/[campaignId]/SessionTabs";
+import { openTv } from "@/app/campaigns/[campaignId]/open-tv";
 import { SpoilersShownNotice, useSpoilerShield } from "@/app/campaigns/[campaignId]/SpoilerShield";
 import { browseWares, type MarketRequest } from "@/lib/dm/table-tabs";
 import { SessionChatColumn } from "@/app/campaigns/[campaignId]/SessionChatColumn";
@@ -950,6 +951,8 @@ export function SessionView({
     on: shielded,
     onError: setError,
   });
+  const tvCampaignId = campaign?.id ?? "";
+  const openTvView = useCallback(() => void openTv(tvCampaignId), [tvCampaignId]);
   const maySteerSession = maySteerSessions({ steersStory: runsTable, isLead });
   const offersSessions =
     campaign?.status === "active" &&
@@ -1581,6 +1584,7 @@ export function SessionView({
         tableBreak={breakControl}
         prep={headerPrep}
         spoilers={spoilers}
+        onOpenTv={spoilers ? openTvView : undefined}
         session={sessionControl}
         exit={headerExit}
         ribbon={headerRibbon}

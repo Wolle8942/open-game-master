@@ -1,6 +1,7 @@
 import { currentSessionTokenHash } from "@/lib/auth";
 import { isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { isCampaignMember, latestSeq } from "@/lib/db/campaigns";
+import { isTableScreen } from "@/lib/dm/viewer";
 import { sessionHolder } from "@/lib/db/users";
 import { chunkSeq, planReplay, replayEventsSince, sseChunk, subscribe } from "@/lib/events";
 import { streamCapacityLeft, trackStream } from "@/lib/live-streams";
@@ -31,6 +32,8 @@ export async function GET(
     );
   }
   const userId = context.user.id;
+  // The TV hears what the room may, not what the seat that opened it may.
+  const tableScreen = isTableScreen(request);
   const tokenHash = await currentSessionTokenHash();
 
   // Catch-up point: EventSource sends Last-Event-ID on auto-reconnect; the
@@ -96,7 +99,7 @@ export async function GET(
 
         // The member's id rides along so the bus can keep the campaign's
         // online set and announce joins and leaves (presence ephemeral).
-        const unsubscribe = subscribe(campaignId, send, userId);
+        const unsubscribe = subscribe(campaignId, send, userId, { tableScreen });
         const untrack = trackStream({ tokenHash, userId, campaignId, close: () => cleanup() });
 
         // Assigned once the first beat is out; cleanup may run before that.
@@ -149,6 +152,7 @@ export async function GET(
               each: (event) => write(sseChunk(event.type, event.payload, event.seq)),
               stopped: () => closed,
               viewerUserId: userId,
+              tableScreen,
             }));
           }
           replaying = false;

@@ -1,7 +1,7 @@
 "use client";
 
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Coffee, Eye, EyeOff, Lightbulb, LightbulbOff } from "lucide-react";
+import { Coffee, Eye, EyeOff, Lightbulb, LightbulbOff, Monitor } from "lucide-react";
 import { useRef, useState } from "react";
 import { HeaderGlyph } from "@/app/campaigns/[campaignId]/SessionGlyph";
 import { headerButtonClass } from "@/app/campaigns/[campaignId]/headerButton";
@@ -35,6 +35,7 @@ export function HeaderPhoneMenu({
   session,
   hints = false,
   spoilers,
+  onOpenTv,
 }: {
   narrates: boolean;
   narration: NarrationAudio;
@@ -53,6 +54,8 @@ export function HeaderPhoneMenu({
   hints?: boolean;
   // The spoiler shield, for a seat that holds the story's secrets.
   spoilers?: SpoilerControl;
+  // Opens the TV view, for the same seat.
+  onOpenTv?: () => void;
 }) {
   const t = useT();
   const tp = useTp();
@@ -159,6 +162,20 @@ export function HeaderPhoneMenu({
                     <span className="kit-switch-knob" />
                   </span>
                 </DropdownMenu.CheckboxItem>
+                <DropdownMenu.Separator className="my-1 h-px bg-stone-700/60" />
+              </>
+            ) : null}
+            {onOpenTv ? (
+              <>
+                <DropdownMenu.Item className={row} onSelect={onOpenTv} data-open-tv-row="">
+                  <span className="flex size-7 shrink-0 items-center justify-center">
+                    <Monitor aria-hidden="true" className="size-5 text-amber-200" />
+                  </span>
+                  <span>
+                    {t("TV view")}
+                    {hint(t("The map and the turn order, big, for a TV"))}
+                  </span>
+                </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1 h-px bg-stone-700/60" />
               </>
             ) : null}

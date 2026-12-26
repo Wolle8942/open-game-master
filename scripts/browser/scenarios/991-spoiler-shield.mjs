@@ -47,6 +47,27 @@ export default {
     }
     await untilStill(page);
     await page.screenshot({ path: t.shotPath("on") });
+    // The console and its TV button are gone behind the shield: the TV opens
+    // from the header, or a phone's table menu.
+    if (viewport === "phone") {
+      await t.tap(visible(page.locator(`${root}[data-tour="header-menu"]`)).first());
+      await eventually(() => visible(page.locator("[data-open-tv-row]")).count(), { label: "TV view in the table menu" });
+      await untilStill(page);
+      await page.screenshot({ path: t.shotPath("menu-tv") });
+    }
+    if (!t.app) {
+      const opened = page.context().waitForEvent("page");
+      await t.tap(visible(page.locator(viewport === "phone" ? "[data-open-tv-row]" : `${root}[data-open-tv]`)).first());
+      const tv = await opened;
+      await tv.waitForURL(`**/campaigns/${id}/table`);
+      // The place they are at, large, with no list of places under it.
+      await eventually(() => tv.locator("main").count(), { timeoutMs: 30_000, label: "the TV" });
+      check((await tv.getByText("Charted areas").count()) === 0, "the TV lists no places");
+      await tv.close();
+    } else if (viewport === "phone") {
+      await page.keyboard.press("Escape");
+    }
+    await untilStill(page);
     const faults = await axeViolations(page, `${root}header`);
     check(faults.length === 0, `the header reads clean: ${JSON.stringify(faults).slice(0, 400)}`);
 

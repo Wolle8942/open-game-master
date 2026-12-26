@@ -8,7 +8,7 @@ import { ui } from "@/lib/ui";
 import { use, useMemo } from "react";
 import { useT } from "@/lib/locale";
 import { BattleMapPanel } from "@/app/campaigns/[campaignId]/BattleMapPanel";
-import { MapPanel } from "@/app/campaigns/[campaignId]/MapPanel";
+import { TvPlace } from "@/app/campaigns/[campaignId]/TvPlace";
 import { useCampaignStream } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
@@ -23,8 +23,9 @@ import { TableStandby } from "@/app/campaigns/[campaignId]/TableStandby";
 // The table view (docs/vtt-parity-implementation-plan.md 13.2): the player
 // projection of the board, the scene art, the sky and the current title
 // card with no chrome at all, for a television at an in-person table. It
-// reads the same stream as any member's browser, so it can never show a
-// thing the server withheld from a player. The one piece of chrome is a
+// asks the server as the room's screen (`tableView`), so whoever opened it,
+// and however their spoiler shield stands, it is never sent a thing the
+// server withholds from a player. The one piece of chrome is a
 // faint corner X back to the table, because a screen opened full-screen or
 // as an installed app has no other way out.
 export default function TablePage({ params }: { params: Promise<{ campaignId: string }> }) {
@@ -95,9 +96,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
             />
           </div>
         ) : (
-          <div className="w-full max-w-5xl">
-            <MapPanel campaignId={campaignId} locations={state.locations} steersStory={false} mediaStatus={state.mediaStatus} genre={state.campaign.gameSettings?.genre} scene={state.scene ?? null} />
-          </div>
+          <TvPlace locations={state.locations} mediaStatus={state.mediaStatus} genre={state.campaign.gameSettings?.genre} scene={state.scene ?? null} />
         )}
       </div>
       {/* The turn order across the foot of the screen, the turn under way

@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Hourglass, Monitor, Pause, Play, Plus, RotateCcw, Square } from "lucide-react";
-import { shellHost } from "@/lib/shell-host";
-import { navigateTo } from "@/lib/navigation";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
 import { readStored, writeStored } from "@/lib/safe-storage";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { openTv } from "@/app/campaigns/[campaignId]/open-tv";
 import { useGmDesk } from "@/app/campaigns/[campaignId]/GmDesk";
 import { TimerChip, useTimerBell, useTimerReading } from "@/app/campaigns/[campaignId]/TableTimerFace";
 import {
@@ -115,21 +114,6 @@ export function GmTableBar({ campaignId, encounter }: { campaignId: string; enco
 
   const curtainDown = Boolean(desk.curtain);
 
-  // The TV view (table/page.tsx): a second window on the desktop app's other
-  // display, a new tab in a browser (dragged to the TV, or cast), and on a
-  // phone the view itself, for a phone mirrored to the screen.
-  async function openTv() {
-    const path = `/campaigns/${campaignId}/table`;
-    const shell = shellHost();
-    if (shell?.openTableScreen && (await shell.openTableScreen(campaignId).catch(() => false))) {
-      return;
-    }
-    if (shell?.navigation) {
-      navigateTo(path);
-      return;
-    }
-    window.open(path, "_blank", "noopener");
-  }
   const lengths = kind === "turn" ? TURN_LENGTHS : COUNTDOWN_LENGTHS;
 
   return (
@@ -188,7 +172,7 @@ export function GmTableBar({ campaignId, encounter }: { campaignId: string; enco
         </button>
         <button
           type="button"
-          onClick={() => void openTv()}
+          onClick={() => void openTv(campaignId)}
           title={t("Open the table view for a TV: the board, the turn order and the timer, as the players see them")}
           className={cn(BUTTON, "border-stone-700 text-stone-300 hover:text-stone-100")}
         >

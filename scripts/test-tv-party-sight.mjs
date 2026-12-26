@@ -84,13 +84,25 @@ await test("the TV joins the sight of every hero, and remembers what any of them
   world.close();
 });
 
-await test("a player's own TV keeps to their hero's sight, and the GM's shows the whole board", async () => {
-  const { world, hero } = await fight([], { hero: { x: 2, y: 2 }, foe: { x: 9, y: 2 } }, ROOMS);
+await test("a player's own TV keeps to their hero's sight, and the GM's shows the party's, not the board behind the fog", async () => {
+  const { world, hero, foe, map } = await fight([], { hero: { x: 2, y: 2 }, foe: { x: 9, y: 2 } }, ROOMS);
   const own = buildPlayerMapView(world.campaignId, hero.userId, { table: true });
   assert.ok(own.myTokenId);
   assert.deepEqual(enemies(own), []);
-  const whole = buildPlayerMapView(world.campaignId, world.owner.id, { table: true, fullVision: true });
-  assert.equal(whole.visible.length, ROOMS.length * ROOMS[0].length);
+  // A GM's seat with no hero: its own screen draws everything, its TV only
+  // what the heroes see (it used to draw the rooms nobody had entered).
+  const gm = world.addUser("gm");
+  campaigns.setCampaignStatus(world.campaignId, "lobby");
+  campaigns.joinByInviteCode(gm.id, world.campaign().inviteCode);
+  campaigns.setCampaignStatus(world.campaignId, "active");
+  campaigns.setDmMode(world.campaignId, "steered", gm.id);
+  assert.deepEqual(enemies(await tv(world, gm, "")), [foe.id]);
+  const room = await tv(world, gm);
+  assert.deepEqual(enemies(room), []);
+  assert.equal(room.fullVision, false);
+  assert.ok(room.visible.includes(at(3, 3)) && !room.explored.includes(at(9, 2)));
+  maps.moveToken(maps.getTokenByRef(map.id, foe.id).id, 4, 2, 0);
+  assert.deepEqual(enemies(await tv(world, gm)), [foe.id], "a foe a hero sees is on it");
   world.close();
 });
 

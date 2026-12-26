@@ -55,7 +55,7 @@ import { getRoll } from "@/lib/db/rolls";
 import { getAuditEntry } from "@/lib/db/sheet-audit";
 import { getSheetById, listSheetsForUser } from "@/lib/db/sheets";
 import { auditEntryForViewer, mayReadNotes, publicAuditEntry, publicSheet } from "@/lib/dm/sheet-view";
-import { isShielded, redactRoll, rollAccessFor, type RollView } from "@/lib/dm/viewer";
+import { isShielded, redactRoll, rollAccessFor, TABLE_SCREEN_SEAT, tableScreenCaps, type RollView, type ViewerCaps } from "@/lib/dm/viewer";
 import { audienceOf, type SeatRight } from "@/lib/event-audience";
 import { offerVisibleTo, publicItemProposal, readProposal } from "@/lib/dm/proposal-view";
 import { knownCast } from "@/lib/dm/cast-logic";
@@ -69,7 +69,7 @@ import { hideNames, namesToHide } from "@/lib/hidden-names-logic";
 import { hear, heardLine, heardSpeakers, type HeardWords, type SpokenWords } from "@/lib/language/spoken-logic";
 import type { SpokenLine } from "@/lib/dm/speech";
 import { seatSentences } from "@/lib/roll-words";
-import { projectAreaFx, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
+import { projectAreaFx, tableSightKey, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
 import { getLocation, listLocations } from "@/lib/db/locations";
 import { placesReachedByParty, placeHiddenFromPlayers, placesShownToPlayers } from "@/lib/overworld/place-visibility";
 
@@ -375,7 +375,7 @@ function heardBySeat(type: string, stored: unknown, viewer: Viewer | null, origi
   if (!viewer || !campaign) {
     return stored;
   }
-  const caps = capsFor(campaign, viewer.userId);
+  const caps = viewer.caps(campaign);
   const seat = { sheetIds: viewer.owned(), every: caps.secretStory, fullMap: caps.fullMap };
   if (message) {
     return { ...(stored as Payload), message: withHeard(campaign.id, seat, [message])[0] };
@@ -409,15 +409,30 @@ export function tablePayloadFor(campaignId: string, type: string, payload: unkno
 // an event needs it.
 export type Viewer = {
   userId: string;
+  caps: (campaign: Campaign) => ViewerCaps;
+  // What this listener saw of the board as an area was cast (ResolvedAreaFx.seen).
+  sightKey: string;
   campaign: () => Campaign | null;
   owned: () => string[];
 };
 
-export function viewerFor(campaignId: string, userId: string): Viewer {
+export function viewerFor(campaignId: string, userId: string, options: { tableScreen?: boolean } = {}): Viewer {
   let campaign: Campaign | null | undefined;
   let owned: string[] | undefined;
+  if (options.tableScreen) {
+    // The room's screen, not the seat that opened it (viewer.ts tableScreenCaps).
+    return {
+      userId: TABLE_SCREEN_SEAT,
+      caps: (of) => tableScreenCaps(of.gameSettings.dmMode),
+      sightKey: tableSightKey(userId),
+      campaign: () => (campaign === undefined ? (campaign = getCampaignById(campaignId)) : campaign),
+      owned: () => [],
+    };
+  }
   return {
     userId,
+    caps: (of) => capsFor(of, userId),
+    sightKey: userId,
     campaign: () => (campaign === undefined ? (campaign = getCampaignById(campaignId)) : campaign),
     owned: () => (owned ??= listSheetsForUser(campaignId, userId).map((sheet) => sheet.id)),
   };
@@ -425,13 +440,13 @@ export function viewerFor(campaignId: string, userId: string): Viewer {
 
 function holds(viewer: Viewer | null, right: SeatRight): boolean {
   const campaign = viewer?.campaign();
-  return Boolean(viewer && campaign && capsFor(campaign, viewer.userId)[right]);
+  return Boolean(viewer && campaign && viewer.caps(campaign)[right]);
 }
 
 // A place the party has not been to, for a seat behind its spoiler shield.
 function unreachedBehindShield(viewer: Viewer | null, payload: unknown): boolean {
   const campaign = viewer?.campaign();
-  if (!viewer || !campaign || !isShielded(capsFor(campaign, viewer.userId))) return false;
+  if (!viewer || !campaign || !isShielded(viewer.caps(campaign))) return false;
   const body = asPayload(payload);
   const row = asPayload(body?.location);
   const id = typeof row?.id === "string" ? row.id : body?.locationId;
@@ -441,7 +456,7 @@ function unreachedBehindShield(viewer: Viewer | null, payload: unknown): boolean
 // The seats GET /dm/effects answers with every effect.
 function readsEveryEffect(viewer: Viewer | null): boolean {
   const campaign = viewer?.campaign();
-  const caps = viewer && campaign ? capsFor(campaign, viewer.userId) : null;
+  const caps = viewer && campaign ? viewer.caps(campaign) : null;
   return Boolean(caps && (caps.adjudicates || caps.secretStory));
 }
 
@@ -463,11 +478,11 @@ export function payloadForViewer(
   if (type === "fx" && asPayload(original)?.kind === "template") {
     const campaign = viewer?.campaign();
     if (!viewer || !campaign) return null;
-    const caps = capsFor(campaign, viewer.userId);
+    const caps = viewer.caps(campaign);
     // Projected from what this seat saw as the area was cast, not from the
     // board as the blast left it (area-fx-view.ts).
     const resolved = original as ResolvedAreaFx;
-    return projectAreaFx(resolved, resolved.seen?.[viewer.userId], caps.enemyNumbers);
+    return projectAreaFx(resolved, resolved.seen?.[viewer.sightKey], caps.enemyNumbers);
   }
   const audience = audienceOf(type);
   if (!audience) {
@@ -500,7 +515,7 @@ export function payloadForViewer(
     const live = ownerOnlyOfferOf(type, original) ? (original as Payload) : null;
     const whole = live ? null : readProposal(offer.id);
     const owner = live ? ownerOnlyOfferOf(type, original)?.userId : whole?.userId;
-    if (!viewer || !campaign || !owner || !offerVisibleTo({ ownerOnly: true, userId: owner }, viewer.userId, capsFor(campaign, viewer.userId))) {
+    if (!viewer || !campaign || !owner || !offerVisibleTo({ ownerOnly: true, userId: owner }, viewer.userId, viewer.caps(campaign))) {
       return null;
     }
     return live ?? (whole ? { proposal: publicItemProposal(whole) } : null);
@@ -512,7 +527,7 @@ export function payloadForViewer(
     if (!viewer || !campaign) {
       return null;
     }
-    const access = rollAccessFor(roll, capsFor(campaign, viewer.userId), viewer.owned());
+    const access = rollAccessFor(roll, viewer.caps(campaign), viewer.owned());
     if (access !== "full") {
       return null;
     }
@@ -520,7 +535,7 @@ export function payloadForViewer(
     // table's replacement like any other row a seat reads: a creature kept
     // from the map is kept from a roll only its player sees, too.
     const whole = roll.id ? getRoll(roll.id) : null;
-    return whole ? { ...(stored as Payload), roll: hiddenFromSeat(campaign.id, capsFor(campaign, viewer.userId).fullMap, whole) } : stored;
+    return whole ? { ...(stored as Payload), roll: hiddenFromSeat(campaign.id, viewer.caps(campaign).fullMap, whole) } : stored;
   }
 
   const sheet = sheetOf(type, stored);

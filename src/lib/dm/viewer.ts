@@ -251,6 +251,26 @@ export function isShielded(caps: Pick<ViewerCaps, "spoilerShield">): boolean {
   return caps.spoilerShield === "on";
 }
 
+// ---- the TV ----
+//
+// The table's screen (/campaigns/<id>/table) is read by the whole room, so
+// it is nobody's seat: whoever opened it, and however their spoiler shield
+// stands, it is answered as a player who owns nothing and has been only
+// where the party has. Its requests carry `?table=1`. A raised or lifted
+// shield changes nothing on it.
+export function tableScreenCaps(mode: DmMode): ViewerCaps {
+  return { ...capsForRole("player", mode), spoilerShield: "on" };
+}
+
+// Who the TV is where a rule asks for a user: an id no account has, so
+// nothing private to the person who opened it (their notes, an offer, a
+// secret roll) is sent to the room.
+export const TABLE_SCREEN_SEAT = "(table screen)";
+
+export function isTableScreen(request: Request): boolean {
+  return new URL(request.url).searchParams.get("table") === "1";
+}
+
 // The role the server uses when it builds the AI DM's prompt.
 export const AI_CAPS: ViewerCaps = capsForRole("ai", "ai");
 

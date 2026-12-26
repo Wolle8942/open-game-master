@@ -1660,10 +1660,16 @@ export function reloadsSnapshot(eventType: string, payload: unknown): boolean {
   return eventType === "campaign_updated" && typeof (payload as { leadUserId?: unknown } | null)?.leadUserId === "string";
 }
 
+// What the TV does for a pull that is one member's own.
+const noPull = async () => {};
+
 // `tableView`: the TV's board (table/page.tsx), the table's view whoever's
-// seat opened it (battle-map/route.ts `?table=1`).
+// seat opened it. Everything it asks for says `?table=1`, so the server
+// answers the room and not the seat (src/lib/dm/viewer.ts tableScreenCaps),
+// and it never asks for what is one member's own.
 export function useCampaignStream(campaignId: string, options: { tableView?: boolean } = {}) {
-  const boardQuery = options.tableView ? "?table=1" : "";
+  const tableView = options.tableView === true;
+  const tableQuery = tableView ? "?table=1" : "";
   const [state, dispatch] = useReducer(campaignReducer, initialState);
   useCampaignAppearance(state.error ? null : state.campaign?.gameSettings, state.campaign?.customTheme);
   // The SSE handlers are registered once, so they cannot close over `state`.
@@ -1693,7 +1699,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // retrying and the table keeps what it has), while a refusal still shows.
   const loadSnapshot = useCallback(async (quiet: boolean): Promise<number> => {
     try {
-      const response = await fetch(`/api/campaigns/${campaignId}`, { headers: odmLocaleHeaders() });
+      const response = await fetch(`/api/campaigns/${campaignId}${tableQuery}`, { headers: odmLocaleHeaders() });
       const answeredBy = answeringOrigin(response.url);
       if (response.status === 401) {
         navigateTo("/");
@@ -1797,14 +1803,14 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
       }
       return 0;
     }
-  }, [campaignId]);
+  }, [campaignId, tableQuery]);
   const refresh = useCallback(() => loadSnapshot(false), [loadSnapshot]);
 
   // Re-fetches just the caller's visible notes. Suggestion events carry no
   // content (privacy), so clients pull their own filtered list instead.
   const refreshNotes = useMemo(
     () =>
-      coalesceRefresh(
+      tableView ? noPull : coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/notes`),
         (body) => {
           const data = JSON.parse(body);
@@ -1812,7 +1818,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
         { skipSame: false },
       ),
-    [campaignId],
+    [campaignId, tableView],
   );
 
   // Side-chat threads follow the same privacy pattern, one step stricter:
@@ -1820,7 +1826,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // only their own threads.
   const refreshSideChat = useMemo(
     () =>
-      coalesceRefresh(
+      tableView ? noPull : coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/side-chat`),
         (body) => {
           const data = JSON.parse(body);
@@ -1828,7 +1834,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
         { skipSame: false },
       ),
-    [campaignId],
+    [campaignId, tableView],
   );
 
   // The battle map is per-character fogged, so even token positions never
@@ -1839,10 +1845,10 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   const refreshBattleMap = useMemo(
     () =>
       coalesceRefresh(
-        () => fetchBody(`/api/campaigns/${campaignId}/battle-map${boardQuery}`),
+        () => fetchBody(`/api/campaigns/${campaignId}/battle-map${tableQuery}`),
         (body) => dispatch({ type: "battleMap", view: JSON.parse(body).view ?? null }),
       ),
-    [campaignId, boardQuery],
+    [campaignId, tableQuery],
   );
 
   // Same pattern for the DM's encounter view: the shared stream is
@@ -1877,7 +1883,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // event is ephemeral and empty; each member pulls only their own rows.
   const refreshWhispers = useMemo(
     () =>
-      coalesceRefresh(
+      tableView ? noPull : coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/whispers`),
         (body) => {
           const data = JSON.parse(body);
@@ -1885,7 +1891,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
         { skipSame: false },
       ),
-    [campaignId],
+    [campaignId, tableView],
   );
 
   // Ask uses the same privacy pattern: ask_activity is contentless and
@@ -1893,7 +1899,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // read (their own, plus anything shared with the table).
   const refreshAsks = useMemo(
     () =>
-      coalesceRefresh(
+      tableView ? noPull : coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/ask`),
         (body) => {
           const data = JSON.parse(body);
@@ -1901,14 +1907,14 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
         { skipSame: false },
       ),
-    [campaignId],
+    [campaignId, tableView],
   );
 
   // World facts follow the same privacy pattern: facts_updated is
   // contentless and each member fetches their own known_by-scoped view.
   const refreshFacts = useMemo(
     () =>
-      coalesceRefresh(
+      tableView ? noPull : coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/facts`),
         (body) => {
           const data = JSON.parse(body);
@@ -1916,7 +1922,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
         { skipSame: false },
       ),
-    [campaignId],
+    [campaignId, tableView],
   );
 
   useEffect(() => {
@@ -1978,7 +1984,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     });
 
     const openStream = (fromSeq: number) => {
-      const openedSource = new EventSource(`/api/campaigns/${campaignId}/events?lastSeq=${fromSeq}`);
+      const openedSource = new EventSource(`/api/campaigns/${campaignId}/events?lastSeq=${fromSeq}${tableView ? "&table=1" : ""}`);
       source = openedSource;
       source.addEventListener("ping", () => watchdog.pinged());
       // Both the browser's EventSource and the apps' fetch-backed one
@@ -2165,6 +2171,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     };
   }, [
     campaignId,
+    tableView,
     loadSnapshot,
     refresh,
     refreshNotes,
