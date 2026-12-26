@@ -4495,6 +4495,50 @@ for (const viewport of ["desktop", "phone"]) {
   splitLineTables[viewport] = table.id;
 }
 
+// A passage an NPC with a painted portrait speaks in and a hero's own line,
+// one table per viewport (scenario face-portrait). The portrait is a real
+// file under /uploads, wider than the copy the story log draws.
+const facePortraitTables = {};
+{
+  const npcsDb = await import("../../src/lib/db/npcs.ts");
+  const portrait = "/uploads/seeded-face-portrait.webp";
+  const publicDir = path.resolve(import.meta.dirname, "../../public");
+  const { default: sharp } = await import("sharp");
+  fs.mkdirSync(path.join(publicDir, "uploads"), { recursive: true });
+  await sharp(path.join(publicDir, "assets/placeholders/enemy-npc/alchemical-saboteur-dwarf-neutral.webp")).resize(1200, 1200).webp().toFile(path.join(publicDir, portrait));
+  for (const viewport of ["desktop", "phone"]) {
+    const table = campaigns.createCampaign(world.owner.id, {
+      title: `Face Portrait Table (${viewport})`,
+      description: "A table at the crossroads.",
+      theme: "high-fantasy",
+      maxPlayers: 6,
+      startingLevel: 3,
+      difficulty: "normal",
+      gameSettings: { ttsEnabled: false },
+    });
+    campaigns.setCampaignStatus(table.id, "active");
+    const hero = sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Corra Venn", class: "fighter", level: 3 }));
+    const marla = npcsDb.upsertNpc({ campaignId: table.id, name: "Marla Venn", gender: "Female" });
+    npcsDb.setNpcPortrait(marla.id, portrait);
+    messages.insertCampaignMessage({
+      campaignId: table.id,
+      seq: campaigns.allocateSeq(table.id),
+      authorType: "player",
+      userId: world.owner.id,
+      characterId: hero.id,
+      content: "I ask Marla which road is the safer one.",
+    });
+    messages.insertCampaignMessage({
+      campaignId: table.id,
+      seq: campaigns.allocateSeq(table.id),
+      authorType: "dm",
+      speech: [{ line: "Two roads,", speaker: { kind: "npc", id: marla.id, name: "Marla Venn" } }],
+      content: 'She taps the fork in the road. "Two roads," says Marla Venn, "and neither is safe."',
+    });
+    facePortraitTables[viewport] = table.id;
+  }
+}
+
 // Issue 539: a table outside a fight, narration on, with two passages to
 // read aloud one after the other (scenario narration-replay).
 const REPLAY_TITLE = "Replay Table";
@@ -6839,6 +6883,7 @@ const ids = {
   hitDiceTables,
   recapTables,
   splitLineTables,
+  facePortraitTables,
   prepReturn,
   prepReturnTitle: PREP_RETURN_TITLE,
   chipTables,

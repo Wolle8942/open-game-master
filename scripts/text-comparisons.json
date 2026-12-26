@@ -726,6 +726,7 @@
     ],
     "app/campaigns/[campaignId]/event-log-logic.ts#str-case": [["key",13,"audit row kinds the server writes, and fields its rows store"]],
     "app/campaigns/[campaignId]/event-log-logic.ts#str-eq": [["key",5,"audit row kinds the server writes, and fields its rows store"]],
+    "app/campaigns/[campaignId]/FacePortrait.tsx#str-eq": [["key",1,"DOM pointer types: mouse, touch"]],
     "app/campaigns/[campaignId]/FactionsPanel.tsx#str-eq": [["key",5,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
     "app/campaigns/[campaignId]/FactionsPanel.tsx#str-list": [["key",2,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
     "app/campaigns/[campaignId]/GameSettingsPanel.tsx#toLowerCase": [

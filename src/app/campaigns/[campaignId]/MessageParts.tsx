@@ -17,6 +17,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { ContextMenu } from "@/components/ui/ContextMenu";
 import { SectionHead } from "@/components/ui/SectionHead";
 import { PortraitMedallion } from "@/components/sheet/SheetParts";
+import { FacePortrait } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { useFaceChain } from "@/app/campaigns/[campaignId]/useFaceChain";
 import { useFaceSize } from "@/app/campaigns/[campaignId]/useFaceSize";
 import { copyText } from "@/lib/clipboard";
@@ -49,7 +50,6 @@ import { PACT_REVEAL_PREFIX } from "@/lib/dm/pact-logic";
 import { translateHaltedReason } from "@/lib/halted-reason-logic";
 import { kitButtonClass } from "@/app/campaigns/[campaignId]/PanelKit";
 import { CardReturnedNote } from "@/app/campaigns/[campaignId]/CardReturnedNote";
-import { variantUrl } from "@/lib/image-variant-url";
 import { TranslationNote, useShownWords } from "@/app/campaigns/[campaignId]/translated-words";
 
 // The transcript's smaller voices: the table's own notices and what the
@@ -769,8 +769,8 @@ export function PlayerMessage({
   // server keeps of a portrait (src/lib/image-variant-url.ts), not the
   // painting. A table's chronicle fetched every speaker's full portrait,
   // megabytes each, the moment it opened.
-  // eslint-disable-next-line @next/next/no-img-element
-  const face = portraitUrl ? <img src={variantUrl(portraitUrl, 256)} alt="" onError={onFaceError} /> : null;
+  // Pressing it opens the painting itself (FacePortrait).
+  const face = portraitUrl ? <FacePortrait src={portraitUrl} name={sheet?.name ?? fallbackName} onError={onFaceError} /> : null;
   // The portrait as tall as the name and bubble beside it (useFaceSize).
   const [faceStyle, textColumn] = useFaceSize<HTMLDivElement>();
   return (
