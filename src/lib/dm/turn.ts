@@ -180,7 +180,7 @@ import { PET_TOOL_NAMES } from "@/lib/dm/pet-tools";
 import { SOCIAL_TOOL_NAMES, handleSetNpc } from "@/lib/dm/social-tools";
 import { handleNpcState, NPC_STATE_TOOL_NAMES } from "@/lib/dm/npc-state-tools";
 import { readStateGuard } from "@/lib/dm/npc-state-guard";
-import { openingAhead, readsAhead, stateReaderOnce } from "@/lib/dm/turn-ahead";
+import { openingAhead, openingReader, readsAhead, stateReaderOnce } from "@/lib/dm/turn-ahead";
 import { stateGuardPrompt } from "@/lib/dm/npc-state-guard-logic";
 import { getNpcByName } from "@/lib/db/npcs";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
@@ -954,6 +954,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   // The NPC state guard sends the narrator back once (npc-state-guard.ts).
   let stateNudged = false;
   const stateReader = stateReaderOnce(campaign, turn);
+  const aloud = openingReader(campaign, turn);
   // The same single shot for a spell a reply cast with nothing behind it,
   // which its caster's player asked for (issue 570).
   let castNudged = false;
@@ -1103,8 +1104,10 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     const filter = createStreamingArtifactFilter();
     const closers = createOrphanCloserFilter();
     const stream = draftStreamer(campaign, turn);
+    aloud.begin();
     const batcher = createDeltaBatcher((text) => {
       shown += stream.push(text);
+      aloud.push(text);
     });
     // A fight begun after the turn's prompt was built has its rules said once,
     // at the end of the conversation (issue 1401): the rules and the tools at
@@ -1325,7 +1328,9 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       const likely = withoutOrphanClosers(withoutRollMarkers(salvage.text)).trim();
       const told = [...turn.narrationParts, likely].join("\n\n");
       if (likely) {
-        openingAhead(campaign, told);
+        if (!aloud.spoke()) {
+          openingAhead(campaign, told);
+        }
         if (!stateNudged) {
           void readStateGuard(campaign, turn, sheets.map((sheet) => sheet.name), told, turnCalls(turn.conversation, []), stateReader).catch(() => null);
         }

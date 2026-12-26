@@ -212,9 +212,24 @@ export function closeLiveNarration(messageId: string, live: LiveNarration, state
   wake(live);
 }
 
+// How long a passage that is never saved can still be asked for: a listener
+// may have others ahead of it in line.
+const UNSAVED_KEPT_MS = 10 * 60_000;
+
+// Done, and answered from memory for a while, since no file follows.
+export function keepLiveNarration(messageId: string, live: LiveNarration) {
+  live.state = "done";
+  wake(live);
+  setTimeout(() => {
+    if (liveNarrations().get(messageId) === live) {
+      liveNarrations().delete(messageId);
+    }
+  }, UNSAVED_KEPT_MS).unref();
+}
+
 export function liveNarrationStream(campaignId: string, messageId: string): ReadableStream<Uint8Array> | null {
   const live = liveNarrations().get(messageId);
-  if (!live || live.campaignId !== campaignId || live.state !== "open") {
+  if (!live || live.campaignId !== campaignId || live.state === "failed") {
     return null;
   }
   let sent = 0;

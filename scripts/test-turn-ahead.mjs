@@ -29,6 +29,7 @@ const { handleNpcState } = await import("../src/lib/dm/npc-state-tools.ts");
 const { getCampaignById } = await import("../src/lib/db/campaigns.ts");
 const { startDmTurn } = await import("../src/lib/dm/turn.ts");
 const { stateReaderOnce } = await import("../src/lib/dm/turn-ahead.ts");
+const { afterOpening, settledOpening } = await import("../src/lib/tts-opening-logic.ts");
 const { readerEffort } = await import("../src/lib/harness/effort-choices.ts");
 const { handleMcpRequest } = await import("../src/lib/agents/mcp-server.ts");
 const { removeTempDir } = await import("./lib/remove-temp-dir.mjs");
@@ -127,6 +128,72 @@ await test("the checks run beside each other, each once, and the opening is voic
     assert.ok(timed.some((line) => line.includes(step)), `no timing for ${step}`);
   }
   assert.ok(!timed.some((line) => /Rugo|prisoner/.test(line)), "no word of the story in the timing lines");
+});
+
+await test("an opening is whole sentences of plain narration, before anybody speaks", () => {
+  const first = "Der Regen trommelt auf das Vordach, und die Gasse riecht nach nassem Stein und kaltem Rauch, während ihr euch unter die Laterne drückt.";
+  const second = "Hinter dem Fenster bewegt sich ein Schatten, zögert einen Moment und verschwindet dann in der Tiefe des Raums.";
+  assert.equal(settledOpening(first), null, "too little yet");
+  assert.equal(settledOpening(`${first} ${second}`), null, "the sentence may go on");
+  assert.equal(settledOpening(`${first} ${second} Die`), `${first} ${second}`);
+  assert.equal(settledOpening(`${first} Der Wirt sagt: „Kommt`), first, "the sentence that names the speaker waits");
+  assert.equal(settledOpening(`${first} „Kommt`), first);
+  assert.equal(settledOpening("Der Wirt sagt: „Kommt"), "", "too short to start on");
+  assert.equal(settledOpening(`${first} [roll:1] ${second} Die`), "", "marks are not prose");
+  assert.equal(afterOpening(`${first} ${second}`, first), second);
+  assert.equal(afterOpening(`Anders. ${second}`, first), null);
+  assert.equal(afterOpening(first, first), null);
+});
+
+// What the table is told to play, and what each address answers with.
+const { subscribe } = await import("../src/lib/events.ts");
+const { liveNarrationStream } = await import("../src/lib/tts-render.ts");
+const A = "Rain drums on the porch roof and the alley smells of wet stone and cold smoke while the party presses in under the only lantern still burning.";
+const B = "Behind the window a shadow moves, hesitates for a moment and then slips away into the depth of the room beyond the shutters.";
+const C = "Rugo rattles his chains.";
+const D = "Somewhere below a door slams.";
+
+async function play(story, words) {
+  fs.writeFileSync(process.env.HARNESS_FAKE_SCRIPT, JSON.stringify(story));
+  spoken.length = 0;
+  const events = [];
+  const stop = subscribe(campaign.id, (chunk) => {
+    const type = /^event: (.*)$/m.exec(chunk)?.[1];
+    if (type === "tts_stream" || type === "message_added") {
+      events.push({ type, ...JSON.parse(/^data: (.*)$/m.exec(chunk)[1]) });
+    }
+  });
+  insertCampaignMessage({ campaignId: campaign.id, seq: allocateSeq(campaign.id), authorType: "player", userId: lead.id, characterId: avery.id, content: words });
+  await startDmTurn(campaign.id);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  stop();
+  return { events, message: getLatestDmMessage(campaign.id) };
+}
+
+await test("the opening is heard while the rest is written, and only the rest after it", async () => {
+  const { events, message } = await play([[{ text: `${A} ${B} ` }, { text: C }, { wait: RUN_MS }, { text: ` ${D}` }]], "I wait and listen.");
+  const heard = events.filter((event) => event.type === "tts_stream");
+  assert.equal(heard.length, 2);
+  assert.match(heard[0].messageId, /^opening-/);
+  assert.equal(heard[1].messageId, message.id);
+  const landed = events.findIndex((event) => event.type === "message_added");
+  assert.ok(events.indexOf(heard[0]) < landed, "before the passage was finished");
+  assert.deepEqual(spoken.map((request) => request.input), [`${A} ${B}`, `${C} ${D}`], "no word is asked for twice");
+  assert.ok(liveNarrationStream(campaign.id, heard[0].messageId), "whoever has it in line can still fetch it");
+  const file = path.join(process.cwd(), "public", "generated-audio", campaign.id, `${message.id}.mp3`);
+  assert.equal(fs.statSync(file).size, 4_000, "the saved passage is whole");
+});
+
+await test("a story told anew after its opening is read from its start", async () => {
+  // The first telling ends in a call that rolls, so its words are withheld.
+  const FRESH = "Avery eases along the wall with one hand on the cold bricks, counting the paces to the cellar hatch and listening for the guard above. Loose gravel shifts beneath a boot, and a dog lifts its head beside the well.";
+  const told = "The lantern goes out. Nobody moves.";
+  const roll = { call: "request_roll", args: { characterId: avery.id, kind: "skill_check", skill: "stealth", difficulty: "easy" } };
+  const { events, message } = await play([[{ text: `${FRESH} Then` }, { wait: 150 }, roll, { text: told }]], "I creep closer.");
+  assert.ok(message.content.includes(told) && !message.content.includes("gravel"), message.content);
+  const heard = events.filter((event) => event.type === "tts_stream");
+  assert.equal(heard.length, 2);
+  assert.equal(spoken.at(-1).input, told);
 });
 
 await test("a question already asked is not asked again, another one is, and a failed read is", async () => {
