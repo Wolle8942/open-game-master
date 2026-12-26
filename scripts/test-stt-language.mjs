@@ -230,6 +230,36 @@ await test("OpenRouter gets the clip, the language and the known names; an unmet
   }
 });
 
+await test("a take waits on nothing but the service, and its log line holds times and no words", async () => {
+  as(lead);
+  const id = openRouterTable();
+  delete process.env.STT_URL;
+  const asked = [];
+  const lines = [];
+  const before = globalThis.fetch;
+  const log = console.log;
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    return Response.json({ text: "Geheimes Wort." });
+  };
+  console.log = (line) => lines.push(line);
+  try {
+    const form = new FormData();
+    form.set("audio", new File([new Uint8Array(64_044)], "speech.wav", { type: "audio/wav" }));
+    form.set("campaignId", id);
+    form.set("preparedMs", "120");
+    await sttRoute.POST(new Request("http://test/api/stt", { method: "POST", body: form }));
+  } finally {
+    globalThis.fetch = before;
+    console.log = log;
+    process.env.STT_URL = "off";
+  }
+  assert.deepEqual(asked, ["https://openrouter.ai/api/v1/audio/transcriptions"], "the default Whisper address is not probed first");
+  const line = lines.find((each) => each.startsWith("[timing]"));
+  assert.match(line, / dictation engine=openai status=200 clipSeconds=2 preparedMs=120 uploadMs=\d+ chooseMs=\d+ engineMs=\d+$/);
+  assert.ok(!lines.join().includes("Geheimes"));
+});
+
 await test("a refusal of the names is asked once more without them; a service that fails says so", async () => {
   as(lead);
   const id = openRouterTable();

@@ -63,6 +63,8 @@ export function useDictation({
   const nativeLiveRef = useRef(false);
   const discardRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  // When the speaker finished, for the wait the server logs with the clip.
+  const finishedAtRef = useRef(0);
   const teardownRef = useRef<(() => void) | null>(null);
   const timerRef = useRef(0);
   // Why the device's recognizer ended a take on its own, shown if the take
@@ -125,6 +127,10 @@ export function useDictation({
     form.set("audio", blob, name);
     if (campaignId) {
       form.set("campaignId", campaignId);
+    }
+    if (finishedAtRef.current) {
+      form.set("preparedMs", String(Math.round(performance.now() - finishedAtRef.current)));
+      finishedAtRef.current = 0;
     }
     const response = await fetch("/api/stt", { method: "POST", body: form, signal });
     const data = await response.json().catch(() => ({}));
@@ -211,6 +217,7 @@ export function useDictation({
       return;
     }
     if (recorderRef.current?.state === "recording") {
+      finishedAtRef.current = performance.now();
       recorderRef.current.stop();
     }
   }, [deliver, setLevel, stopTimer]);

@@ -44,8 +44,13 @@ export async function sttInputs(reachable: (url: string) => Promise<boolean>): P
   // half a minute and a listing is not, so a named box that is switched off
   // costs one short probe per window instead of a 12 s listing on every
   // capabilities read.
-  const answering = off || (explicitWhisperUrl && picked) ? false : await reachable(whisperUrl());
+  // A paid model picked with no address named is just as settled. Asking the
+  // default address whether a Whisper is there held every take made half a
+  // minute after the last one, about two seconds on Windows, where a closed
+  // port is retried before it is refused.
   const openAi = openAiSpeechConfig();
+  const paidPicked = !explicitWhisperUrl && Boolean(openAi.apiKey.trim() && openAi.model.trim());
+  const answering = off || paidPicked || (explicitWhisperUrl && picked) ? false : await reachable(whisperUrl());
   return {
     explicitWhisperUrl,
     whisperReachable: Boolean(explicitWhisperUrl) || answering,

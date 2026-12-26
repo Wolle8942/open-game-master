@@ -4,6 +4,8 @@
 // the route and the tests share it.
 
 export const SPEECH_SAMPLE_RATE = 16_000;
+// 16-bit mono, so a WAV's size says how long it is.
+export const SPEECH_BYTES_PER_SECOND = SPEECH_SAMPLE_RATE * 2;
 // One upload's worth. Two minutes of 16-bit mono at 16 kHz is 3.8 MB, well
 // inside /api/stt's 8 MB, and a ten-minute take goes up as five of them.
 export const SPEECH_CHUNK_SECONDS = 120;
