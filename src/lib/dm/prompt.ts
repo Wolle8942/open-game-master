@@ -388,6 +388,8 @@ export type DmGameState = {
   // scene is with, and where each character who is not in it is, by id.
   splitBlock?: string;
   elsewhere?: Map<string, string>;
+  // Names that spoke and could be somebody tracked (src/lib/dm/near-names.ts).
+  nearNamesBlock?: string;
   // Tracked NPCs and how they currently feel about the party, plus a
   // bounded agency fragment (personality leans, bonds, goals, pressure).
   npcs?: Array<{
@@ -1682,6 +1684,9 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
     turning.push(
       `Tracked NPCs (attitude is server-authoritative; it drives social_check DCs and persists across sessions, so narrate each NPC true to how they currently feel):\n${shown.map(npcLine).join("\n")}${left > 0 ? `\n(${left} more tracked NPC${left === 1 ? "" : "s"} elsewhere, not listed here; naming one brings their entry back, and recall_story finds what happened with them.)` : ""}`,
     );
+  }
+  if (state.nearNamesBlock) {
+    moment.push(state.nearNamesBlock);
   }
   if (state.shopsBlock) {
     moment.push(state.shopsBlock);

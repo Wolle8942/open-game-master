@@ -1,5 +1,6 @@
-import { isErrorResponse, requireMember, seesStorytellerSecrets, steersStory } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember, runsTable, seesStorytellerSecrets, steersStory } from "@/lib/campaign-api";
 import { readCodex } from "@/lib/codex/codex";
+import { mergeSuggestions } from "@/lib/codex/merge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,8 +16,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
     return context;
   }
   const steers = steersStory(context);
+  const codex = readCodex(context.campaign, { userId: context.user.id, steersStory: steers, storyteller: seesStorytellerSecrets(context) });
+  const people = new Set(codex.entries.flatMap((entry) => (entry.kind === "person" ? [entry.id] : [])));
   return Response.json({
-    ...readCodex(context.campaign, { userId: context.user.id, steersStory: steers, storyteller: seesStorytellerSecrets(context) }),
+    ...codex,
     curates: steers,
+    // Pairs that may be one person, for whoever may merge them; absent for
+    // everyone else, and from an older host.
+    ...(runsTable(context) ? { mergeSuggestions: mergeSuggestions(campaignId, people, steers) } : {}),
   });
 }

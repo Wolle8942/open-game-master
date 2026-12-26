@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, Eye, EyeOff, Lock, Orbit, Pencil, Pin, PinOff, Undo2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, EyeOff, Lock, Merge, Orbit, Pencil, Pin, PinOff, Undo2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
@@ -8,6 +8,7 @@ import { readLoad, readWrite } from "@/lib/load-state";
 import { useT } from "@/lib/locale";
 import type { CodexDetail, CodexLink } from "@/lib/codex/codex";
 import type { CodexKind } from "@/lib/codex/codex-logic";
+import type { MergeRecord } from "@/lib/codex/merge";
 import type { LoreLinkTarget } from "@/lib/dm/world-lore-logic";
 import { LoreBody } from "@/app/workshop/lore/LoreFields";
 import { ROMANCE_KEY, TIER_KEY, TIER_STYLES } from "./BondsPanel";
@@ -59,6 +60,7 @@ export function CodexEntrySheet({
   onChanged,
   onRenamed,
   onOpenWorld,
+  onMerge,
 }: {
   campaignId: string;
   steersStory: boolean;
@@ -71,6 +73,10 @@ export function CodexEntrySheet({
   refreshKey: string;
   onChanged: () => void;
   onRenamed: (rename: RenameDone) => void;
+  // Whoever runs the table, on a host that merges two people: starts it from
+  // this person. Offered behind the spoiler shield too, since it shows only
+  // what this Codex already lists.
+  onMerge?: (id: string) => void;
 }) {
   const t = useT();
   const words = useSpanWords();
@@ -78,6 +84,7 @@ export function CodexEntrySheet({
   // An older host paints a person from the GM's article and their trade.
   const paintable = picturesOn && steersStory && hostOffers(capabilities, "codexPictures");
   const [entry, setEntry] = useState<CodexDetail | null>(null);
+  const [merged, setMerged] = useState<MergeRecord | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState("");
@@ -92,10 +99,11 @@ export function CodexEntrySheet({
       return;
     }
     let cancelled = false;
-    readLoad<{ entry?: CodexDetail }>(t, fetch(`/api/campaigns/${campaignId}/codex/${kind}/${id}`), t("This entry")).then((outcome) => {
+    readLoad<{ entry?: CodexDetail; merged?: MergeRecord }>(t, fetch(`/api/campaigns/${campaignId}/codex/${kind}/${id}`), t("This entry")).then((outcome) => {
       if (cancelled) return;
       setError(outcome.error ?? "");
       setEntry(outcome.payload?.entry ?? null);
+      setMerged(outcome.payload?.merged ?? null);
     });
     return () => {
       cancelled = true;
@@ -132,6 +140,20 @@ export function CodexEntrySheet({
     setBusy("undo");
     setActionError("");
     const sent = await readWrite(t, fetch(`/api/campaigns/${campaignId}/codex/rename/${last.id}`, { method: "DELETE" }), t("The rename could not be undone."));
+    setBusy("");
+    if (sent.error !== null) {
+      setActionError(sent.error);
+      return;
+    }
+    setReload((current) => current + 1);
+    onChanged();
+  }
+
+  async function undoMerge() {
+    if (!merged) return;
+    setBusy("unmerge");
+    setActionError("");
+    const sent = await readWrite(t, fetch(`/api/campaigns/${campaignId}/codex/merge/${merged.id}`, { method: "DELETE" }), t("The merge could not be undone."));
     setBusy("");
     if (sent.error !== null) {
       setActionError(sent.error);
@@ -287,6 +309,23 @@ export function CodexEntrySheet({
                   ))}
                 </ul>
               </Section>
+            ) : null}
+
+            {shown.kind === "person" && onMerge ? (
+              <div className="space-y-1.5">
+                {merged ? (
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
+                    {t("{name} was merged into this entry.", { name: merged.mergeName })}
+                    <KitButton className="min-h-10" onClick={() => void undoMerge()} disabled={busy !== ""} busy={busy === "unmerge"}>
+                      {busy === "unmerge" ? null : <Undo2 className="size-3.5" aria-hidden="true" />} {t("Undo the merge")}
+                    </KitButton>
+                  </p>
+                ) : null}
+                <KitButton className="min-h-10" onClick={() => onMerge(shown.id)} disabled={busy !== ""} title={t("When the story lists one person twice under two names")}>
+                  <Merge className="size-3.5" aria-hidden="true" /> {t("Same person as...")}
+                </KitButton>
+                {actionError && !shown.gm ? <PanelError>{actionError}</PanelError> : null}
+              </div>
             ) : null}
 
             {shown.gm ? (

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { mergePeople } from "@/lib/codex/merge";
 import {
   dismissMerge,
   getNpcById,
   listDismissedMerges,
   listNpcs,
-  mergeNpcs,
   renameNpc,
   suggestNpcMerges,
 } from "@/lib/db/npcs";
@@ -14,7 +14,6 @@ import {
   filterDismissed,
   isReviewError,
   pairKey,
-  planMerge,
   planRename,
 } from "@/lib/dm/entity-review-logic";
 import { recordsChanged } from "@/lib/workshop/record-events";
@@ -129,14 +128,10 @@ export async function POST(
   if (!keep || !merge || keep.campaignId !== campaignId || merge.campaignId !== campaignId) {
     return Response.json({ error: "NPC not found." }, { status: 404 });
   }
-  const plan = planMerge(keep, merge);
-  if (isReviewError(plan)) {
-    return Response.json({ error: plan.error }, { status: 409 });
-  }
-  const merged = mergeNpcs(campaignId, keep.id, merge.id, plan.aliases);
-  if (!merged) {
-    return Response.json({ error: "Those two could not be merged." }, { status: 409 });
+  const merged = mergePeople({ campaignId, keepId: keep.id, mergeId: merge.id, picture: "keep", userId: context.user.id });
+  if ("error" in merged) {
+    return Response.json({ error: merged.error }, { status: 409 });
   }
   recordsChanged(campaignId, "npc", "world");
-  return Response.json({ npc: merged });
+  return Response.json({ npc: getNpcById(keep.id) });
 }

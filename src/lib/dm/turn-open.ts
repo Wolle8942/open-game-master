@@ -88,6 +88,7 @@ import { narratorKeepsPromptStart, noteTurnReuse, takeTurnHead } from "@/lib/dm/
 import { regionLinesFor } from "@/lib/db/overworld-here";
 import { ensureInitiativeProgress } from "@/lib/dm/encounter-tools";
 import { askForInitiative } from "@/lib/dm/initiative-ask";
+import { nearNamesForPrompt } from "@/lib/dm/near-names";
 import { npcRosterForPrompt } from "@/lib/dm/social-tools";
 import { listNpcs } from "@/lib/db/npcs";
 import { worldForPrompt } from "@/lib/dm/world-prompt";
@@ -521,6 +522,7 @@ export async function openTurn(
           ],
       withholdStorytellerSecrets: oocOnly,
       directorBlock,
+      nearNamesBlock: oocOnly ? "" : nearNamesForPrompt(campaignId),
       npcs: npcRosterForPrompt(campaignId, { romance: romanceEnabled(campaign) }).map((npc) => ({
         ...npc,
         world: world.npcNotes.get(npc.name),

@@ -7,8 +7,8 @@
 // rarely spells a name the same way twice across fifty turns, so this is not
 // a rare edge case; it is the normal failure mode of a long campaign.
 //
-// Four tiers, and only the first resolves on its own. A name that differs
-// by its accents alone, a containment or a fuzzy match is a SUGGESTION for
+// Five tiers, and only the first resolves on its own. A name that differs
+// by its accents alone, a containment, a short form or a fuzzy match is a SUGGESTION for
 // the party lead (and for the model, by the tool that missed), never a silent
 // merge:
 // "Aldric" and "Alaric" are one typo apart and may well be two different
@@ -18,7 +18,7 @@
 
 import { searchKey, textKey } from "../language/text-logic.ts";
 
-export type MatchTier = "exact" | "folded" | "containment" | "fuzzy";
+export type MatchTier = "exact" | "folded" | "containment" | "short" | "fuzzy";
 
 export type EntityMatch = {
   name: string;
@@ -91,6 +91,45 @@ function containmentMatch(a: string[], b: string[]): boolean {
   return shorter.every((token) => longerSet.has(token));
 }
 
+// How many letters a short form keeps at the least, and how many it leaves
+// out: "Theo" for "Theodoric" and "Rob" for "Robert", never a word and its
+// own ending ("Wirt" and "Wirtin", "Emil" and "Emile").
+const SHORT_FORM_LETTERS = 3;
+
+function shortFormOf(short: string, long: string): boolean {
+  const kept = [...short].length;
+  return kept >= SHORT_FORM_LETTERS && [...long].length - kept >= SHORT_FORM_LETTERS && long.startsWith(short);
+}
+
+// Whether one name is the other with a word cut short: "Theo" for
+// "Theodoric Lamb", "Theo Lamb" too. Neither word is the other and they
+// are far more than a typo apart, so the two read as strangers, and one man
+// had two rows, two faces and two attitudes. Each word of the shorter name
+// answers to a word of the longer, in order.
+function shortFormMatch(a: string[], b: string[]): boolean {
+  const within = (shorter: string[], longer: string[]) => {
+    let from = 0;
+    let cut = false;
+    for (const token of shorter) {
+      const at = longer.findIndex((word, index) => index >= from && (word === token || shortFormOf(token, word)));
+      if (at < 0) {
+        return false;
+      }
+      cut ||= longer[at] !== token;
+      from = at + 1;
+    }
+    return cut;
+  };
+  return (a.length <= b.length && within(a, b)) || (b.length <= a.length && within(b, a));
+}
+
+// Two names apart by their numbers alone ("Guard 1", "Guard 2") were numbered
+// to tell two people apart.
+export function numberedApart(a: string, b: string): boolean {
+  const bare = (name: string) => normalizeName(name).replace(/\d+/g, "#");
+  return /\d/.test(a) && /\d/.test(b) && bare(a) === bare(b) && normalizeName(a) !== normalizeName(b);
+}
+
 // Resolves a name against known ones. Returns the best match, or null when
 // this is somebody new. Candidates are checked tier by tier, so an exact
 // match always wins over a fuzzy one.
@@ -131,6 +170,12 @@ export function matchEntity(name: string, known: string[]): EntityMatch | null {
   for (const candidate of prepared) {
     if (containmentMatch(tokens, candidate.tokens)) {
       return { name: candidate.original, tier: "containment", needsConfirmation: true };
+    }
+  }
+
+  for (const candidate of prepared) {
+    if (shortFormMatch(tokens, candidate.tokens)) {
+      return { name: candidate.original, tier: "short", needsConfirmation: true };
     }
   }
 

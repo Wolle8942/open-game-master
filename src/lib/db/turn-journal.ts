@@ -107,6 +107,7 @@ export const OUTSIDE_TABLES: Readonly<Record<string, string>> = {
   side_thread_members: "players' side chat",
   pregen_claims: "a player claiming a ready-made hero",
   npc_merge_dismissals: "the GM's answer to a merge suggestion",
+  codex_merges: "two people the table folded into one, with an Undo of its own",
   ask_briefs: "a player's question to the GM",
   campaign_asks: "a player's question to the GM",
   chapters: "a chapter's close is taken back by the chapter rewind, from its snapshot",

@@ -68,6 +68,20 @@ export function createPlaceTables(db: SqliteDatabase) {
       undone_at TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_codex_renames ON codex_renames(campaign_id, created_at);
+    -- Two people folded into one (src/lib/codex/merge.ts), with every row the
+    -- merge changed as it was and as it left it, so it can be undone.
+    CREATE TABLE IF NOT EXISTS codex_merges (
+      id TEXT PRIMARY KEY,
+      campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      keep_id TEXT NOT NULL,
+      keep_name TEXT NOT NULL,
+      merge_name TEXT NOT NULL,
+      rows_json TEXT NOT NULL,
+      user_id TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      undone_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_codex_merges ON codex_merges(campaign_id, keep_id);
   `);
 
   addColumns("battle_tokens", [

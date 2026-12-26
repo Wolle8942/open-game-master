@@ -438,6 +438,7 @@ export const SOCIAL_ADJUDICATIONS: CatalogEntry[] = [
     summary: "Creates or updates a person the party can deal with, and how they feel about them.",
     fields: [
       { name: "name", label: "Name", kind: "text", required: true },
+      { name: "sameAs", label: "Another name for", kind: "text", placeholder: "Someone already tracked" },
       {
         name: "attitude",
         label: "Attitude",
