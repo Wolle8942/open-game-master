@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Download, Share2, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/cn";
 import { variantUrl } from "@/lib/image-variant-url";
 import { slugOf } from "@/lib/language/text-logic";
@@ -20,48 +20,47 @@ function downloadName(src: string, label: string) {
   return match ? `${slug}.${match[1].toLowerCase()}` : slug;
 }
 
-// Click-to-enlarge wrapper for any stored image (DM scene art, area maps,
-// character portraits). The thumbnail is the trigger, the dialog shows the
-// image at full size. Esc and the overlay close it, both free from Radix.
-// State lives here so opening one image never re-renders the caller.
-export function ImageLightbox({
+// The enlarged picture itself, opened by whoever holds `open`: the original
+// at full size, with Share, Download and Close. Esc and a press beside the
+// picture close it. `children` may carry a Dialog.Trigger.
+export function LightboxDialog({
   src,
   alt,
   caption,
-  className,
-  frameClassName,
+  open,
+  onOpenChange,
+  returnFocus,
+  children,
 }: {
   src: string;
   alt: string;
   caption?: string;
-  className?: string;
-  // The trigger's own classes: an overflow-hidden frame lets a drifting
-  // picture (.ken-burns) stay inside its corners.
-  frameClassName?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // What takes the focus back on closing when no Dialog.Trigger is given:
+  // Radix returns it only to its own trigger.
+  returnFocus?: RefObject<HTMLElement | null>;
+  children?: ReactNode;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const { share, dialog: shareDialog } = useShare();
   const where = useShareCampaign();
   const label = caption || alt;
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <button
-          type="button"
-          aria-label={`Enlarge image: ${label}`}
-          className={cn("block cursor-zoom-in transition-opacity hover:opacity-90", frameClassName)}
-        >
-          {/* The row shows the 1024 px copy where the server has one; the
-              enlarged view and the download below keep the original. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={variantUrl(src, 1024)} alt={alt} loading="lazy" decoding="async" className={className} />
-        </button>
-      </Dialog.Trigger>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      {children}
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-[#05030d]/85 backdrop-blur-sm" />
-        <Dialog.Content className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 p-4 outline-none sm:p-8">
+        <Dialog.Content
+          onCloseAutoFocus={() => returnFocus?.current?.focus({ preventScroll: true })}
+          // The content covers the overlay, so a press beside the picture
+          // lands here and never on the overlay.
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onOpenChange(false);
+          }}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 p-4 outline-none sm:p-8"
+        >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -118,5 +117,44 @@ export function ImageLightbox({
       </Dialog.Portal>
       {shareDialog}
     </Dialog.Root>
+  );
+}
+
+// Click-to-enlarge wrapper for any stored image (DM scene art, area maps,
+// character portraits). The thumbnail is the trigger, the dialog shows the
+// image at full size. State lives here so opening one image never re-renders
+// the caller.
+export function ImageLightbox({
+  src,
+  alt,
+  caption,
+  className,
+  frameClassName,
+}: {
+  src: string;
+  alt: string;
+  caption?: string;
+  className?: string;
+  // The trigger's own classes: an overflow-hidden frame lets a drifting
+  // picture (.ken-burns) stay inside its corners.
+  frameClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <LightboxDialog src={src} alt={alt} caption={caption} open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          aria-label={`Enlarge image: ${caption || alt}`}
+          className={cn("block cursor-zoom-in transition-opacity hover:opacity-90", frameClassName)}
+        >
+          {/* The row shows the 1024 px copy where the server has one; the
+              enlarged view and the download below keep the original. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={variantUrl(src, 1024)} alt={alt} loading="lazy" decoding="async" className={className} />
+        </button>
+      </Dialog.Trigger>
+    </LightboxDialog>
   );
 }

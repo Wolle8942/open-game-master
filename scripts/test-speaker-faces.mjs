@@ -88,7 +88,7 @@ test("the narration draws a character's portrait or plate, the cast's face for a
 test("a player's line draws the first of their faces in the medallion", () => {
   const message = { id: "m1", characterId: brannoc.id, userId: brannoc.userId, authorType: "player", content: "I nod.", createdAt: new Date().toISOString() };
   // The face only: the class emblem on the medallion's rim is a picture too.
-  const faceSources = (markup) => [...markup.matchAll(/sheet-medallion-face"><img[^>]*src="([^"]+)"/g)].map((match) => match[1]);
+  const faceSources = (markup) => [...markup.matchAll(/sheet-medallion-face"><button[^>]*data-face-portrait=""[^>]*><img[^>]*src="([^"]+)"/g)].map((match) => match[1]);
   const render = (sheets, members) =>
     faceSources(
       renderToStaticMarkup(
