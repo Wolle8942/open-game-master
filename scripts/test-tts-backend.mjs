@@ -368,13 +368,13 @@ await test("OpenRouter's speech models and the picked model's voices are read fr
     // delivery as a tag ahead of the words.
     await synthesizeSpeech("Hi.", "iMHt6G42evkXunaDU065", 1, at("elevenlabs/eleven-v4-turbo"), { how: "whisper" });
     assert.deepEqual(asked.at(-1).body, { model: "elevenlabs/eleven-v4-turbo", voice: "iMHt6G42evkXunaDU065", input: "[whispers] Hi.", response_format: "mp3" });
-    // The admin's pickers: speech models for narration, the plain list for dictation.
-    assert.equal((await listSpeechModels("https://openrouter.ai/api/v1", "sk-or", true)).models.length, 3);
+    // The admin's pickers: speech models for narration, its transcription models for dictation.
+    assert.equal((await listSpeechModels("https://openrouter.ai/api/v1", "sk-or", "narration")).models.length, 3);
     assert.match(asked.at(-1).url, /output_modalities=speech$/);
     assert.ok(isSpeechModelId("elevenlabs/eleven-v3", "narration"), "shown first, not behind the full list");
     await listSpeechModels("https://openrouter.ai/api/v1", "sk-or");
-    assert.match(asked.at(-1).url, /\/models$/);
-    await listSpeechModels(base, "k", true);
+    assert.match(asked.at(-1).url, /output_modalities=transcription$/);
+    await listSpeechModels(base, "k", "narration");
     assert.match(asked.at(-1).url, /\/models$/, "other servers are asked as before");
   } finally {
     globalThis.fetch = realFetch;

@@ -261,9 +261,17 @@ model** from the models it lists (blank uses its only model when it lists
 one); when it answers, it is used ahead of the built-in engine. With no model
 it is skipped.
 
-With neither, a saved OpenAI key is used once a **Transcription model** is
-picked for it (under **OpenAI transcription**, or `STT_OPENAI_MODEL`); the
-Speech section says so while a key waits for one. After that only the Android
+**A paid service hears far better than the built-in engine**, other languages
+and fantasy names above all. Dictation uses the key and address saved for
+pictures, OpenAI's or OpenRouter's, once a **Transcription model** is picked
+(under **OpenAI or OpenRouter transcription**, or `STT_OPENAI_MODEL`). It then
+comes ahead of the built-in engine, which stands in when the service fails.
+Recordings leave the machine for that service. Through OpenRouter, Microsoft's
+models (`microsoft/mai-transcribe-2.5`) are also sent the names of the party,
+the people it knows and the places it has been, so they are spelled right;
+names the party has not come across are never sent.
+
+With no engine at all, only the Android
 app can still listen, with the phone's own speech recognition; a browser or
 the desktop app has none, so there the mic buttons are hidden.
 

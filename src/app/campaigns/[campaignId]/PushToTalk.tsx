@@ -36,6 +36,9 @@ export function PushToTalk({
 }) {
   const { state: rawState, hint, clearHint, start, stop, available } = useDictation({ onTranscript });
   const state = rawState === "starting" ? "idle" : rawState;
+  // A phone takes up to a second to open its microphone, and words said
+  // before that are lost: the button waits visibly until it listens.
+  const opening = rawState === "starting";
   const shown = state === "error" ? hint : "";
   const hintRef = useRef<HTMLParagraphElement | null>(null);
 
@@ -138,7 +141,7 @@ export function PushToTalk({
           (disabled || state === "transcribing") && "opacity-40",
         )}
       >
-        {state === "transcribing" ? (
+        {state === "transcribing" || opening ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
           <Mic className={cn("size-4", state === "recording" && "animate-pulse")} />

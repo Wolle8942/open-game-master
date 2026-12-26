@@ -168,6 +168,122 @@ await test("OpenAI hears a member's clip in the table's language too", async () 
   assert.equal(await dictate(tableIn("spanish")), null);
 });
 
+// OpenRouter: the clip as JSON, with the names the party knows for the models
+// that take a phrase list, and nothing it has not come across.
+const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
+const { namesToHear, nameHints, MAX_HEARD_NAMES } = await import("../src/lib/transcription-request-logic.ts");
+const { upsertNpc, markNpcMet } = await import("../src/lib/db/npcs.ts");
+const { insertKnownLocation, upsertCurrentLocation } = await import("../src/lib/db/locations.ts");
+
+await test("names go once each, in order, up to the ceiling, and only to a model that takes them", () => {
+  assert.deepEqual(namesToHear([" Balthasar  Locke ", "balthasar locke", "", "x".repeat(81), "Faen"]), ["Balthasar Locke", "Faen"]);
+  assert.equal(namesToHear(Array.from({ length: 400 }, (_, index) => `Name ${index}`)).length, MAX_HEARD_NAMES);
+  assert.equal(nameHints("openai/gpt-transcribe", ["Faen"]), null);
+  assert.equal(nameHints("microsoft/mai-transcribe-2.5", []), null);
+});
+
+const openRouterTable = () => {
+  delete process.env.OPENAI_IMAGE_BASE_URL;
+  delete process.env.STT_OPENAI_MODEL;
+  saveGlobalConfig({ images: { openaiBaseUrl: "https://openrouter.ai/api/v1", openaiApiKey: "sk-or" }, speech: { sttOpenaiModel: "microsoft/mai-transcribe-2.5" } });
+  const id = tableIn("german");
+  markNpcMet(upsertNpc({ campaignId: id, name: "Grenna Kettelhand" }).id);
+  upsertNpc({ campaignId: id, name: "Der Geheime" });
+  return id;
+};
+const wavClip = (campaignId) => {
+  const form = new FormData();
+  form.set("audio", new File(["voice"], "speech.wav", { type: "audio/wav" }));
+  form.set("campaignId", campaignId);
+  return new Request("http://test/api/stt", { method: "POST", body: form });
+};
+
+await test("OpenRouter gets the clip, the language and the known names; an unmet person and an unvisited place stay home", async () => {
+  as(lead);
+  const id = openRouterTable();
+  upsertCurrentLocation({ campaignId: id, name: "Zum Kessel" });
+  insertKnownLocation({ campaignId: id, name: "Verborgene Gruft" });
+  const asked = [];
+  const before = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    asked.push({ url: String(url), body: JSON.parse(init.body), auth: init.headers.Authorization });
+    return Response.json({ text: " Ich frage Grenna Kettelhand. " });
+  };
+  try {
+    const response = await sttRoute.POST(wavClip(id));
+    assert.deepEqual(await response.json(), { text: "Ich frage Grenna Kettelhand." });
+    assert.equal(asked.length, 1);
+    assert.equal(asked[0].url, "https://openrouter.ai/api/v1/audio/transcriptions");
+    assert.equal(asked[0].auth, "Bearer sk-or");
+    assert.deepEqual(asked[0].body, {
+      model: "microsoft/mai-transcribe-2.5",
+      input_audio: { data: Buffer.from("voice").toString("base64"), format: "wav" },
+      language: "de",
+      provider: { options: { azure: { phraseList: { phrases: ["Grenna Kettelhand", "Zum Kessel"] } } } },
+    });
+    // A stranger naming the table gets neither its language nor its names.
+    as(stranger);
+    await sttRoute.POST(wavClip(id));
+    assert.deepEqual(Object.keys(asked.at(-1).body), ["model", "input_audio"]);
+  } finally {
+    globalThis.fetch = before;
+  }
+});
+
+await test("a refusal of the names is asked once more without them; a service that fails says so", async () => {
+  as(lead);
+  const id = openRouterTable();
+  const asked = [];
+  const before = globalThis.fetch;
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      asked.push(body);
+      return body.provider ? Response.json({ error: {} }, { status: 400 }) : Response.json({ text: "Gut." });
+    };
+    assert.deepEqual(await (await sttRoute.POST(wavClip(id))).json(), { text: "Gut." });
+    assert.equal(asked.length, 2);
+    globalThis.fetch = async () => {
+      throw new TypeError("fetch failed");
+    };
+    const down = await sttRoute.POST(wavClip(id));
+    assert.equal(down.status, 502);
+    assert.equal((await down.json()).error, "Could not reach the transcription service.");
+  } finally {
+    globalThis.fetch = before;
+    console.error = quiet;
+  }
+});
+
+await test("with the built-in engine installed, a service that fails costs no words", async () => {
+  as(lead);
+  const id = openRouterTable();
+  const { BUILTIN_STT_MODEL } = await import("../src/lib/stt-builtin.ts");
+  const root = path.join(dir, "models", "speech", BUILTIN_STT_MODEL);
+  fs.mkdirSync(path.join(root, "onnx"), { recursive: true });
+  for (const file of ["config.json", "generation_config.json", "preprocessor_config.json", "tokenizer.json", "tokenizer_config.json", "onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"]) {
+    fs.writeFileSync(path.join(root, file), "");
+  }
+  globalThis.__odmSpeechPipes = new Map([[BUILTIN_STT_MODEL, Promise.resolve(async () => ({ text: "Aus dem Rechner." }))]]);
+  const { encodeWav } = await import("../src/lib/speech-wav.ts");
+  const form = new FormData();
+  form.set("audio", new File([encodeWav(new Float32Array(1600))], "speech.wav", { type: "audio/wav" }));
+  form.set("campaignId", id);
+  const before = globalThis.fetch;
+  const quiet = console.error;
+  console.error = () => {};
+  globalThis.fetch = async () => Response.json({ error: {} }, { status: 500 });
+  try {
+    const response = await sttRoute.POST(new Request("http://test/api/stt", { method: "POST", body: form }));
+    assert.deepEqual(await response.json(), { text: "Aus dem Rechner." });
+  } finally {
+    globalThis.fetch = before;
+    console.error = quiet;
+  }
+});
+
 process.chdir(os.tmpdir());
 removeTempDir(dir);
 console.log(`test-stt-language: ${passed} passed`);

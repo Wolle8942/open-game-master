@@ -108,10 +108,10 @@ export function listImageModels(baseUrl: string, apiKey: string, paints: (id: st
 // that answers with nothing to list, so the model the admin typed is used
 // as it is, never an error that calls the server down.
 //
-// OpenRouter lists its speech models only when asked for them, so a list for
-// narration asks (dictation's models are none of those).
-export function listSpeechModels(baseUrl: string, apiKey: string, narrates = false): Promise<ModelIdListing> {
-  const output = narrates && endpointKind(baseUrl) === "openrouter" ? "speech" : undefined;
+// OpenRouter lists its speech models only when asked for them, narration's
+// and dictation's each by their own name.
+export function listSpeechModels(baseUrl: string, apiKey: string, role: "narration" | "dictation" = "dictation"): Promise<ModelIdListing> {
+  const output = endpointKind(baseUrl) !== "openrouter" ? undefined : role === "narration" ? "speech" : "transcription";
   return listModelIds(baseUrl, apiKey, (json) => readModelIdList(json, () => true), { answered: speechServerAnswered, url: modelsUrl(baseUrl, output) });
 }
 

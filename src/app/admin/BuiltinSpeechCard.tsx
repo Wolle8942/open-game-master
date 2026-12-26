@@ -37,7 +37,7 @@ type Status = Omit<SttStatus, "whisper" | "openai"> & Partial<Pick<SttStatus, "w
 const ACTIVE_KEYS: Record<Status["active"], MessageKey> = {
   whisper: "the Whisper service",
   builtin: "the built-in engine",
-  openai: "OpenAI, on this server's key",
+  openai: "the paid transcription service, on this server's key",
   // The Android app's game screens still dictate with the phone's own
   // recognizer (useDictation's native engine), so their mics stay.
   none: "nothing yet, so the mic buttons are hidden (the Android app uses the phone's own recognizer)",
