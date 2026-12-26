@@ -840,7 +840,11 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
           const url = String(payload.url ?? "");
           if (messageId && url) {
             next.narrationAudio = { ...state.narrationAudio, [messageId]: url };
-            next.latestTts = { messageId, url, seq: action.seq ?? 0 };
+            // A passage read whole while it was written is kept for its
+            // replay button and not played again.
+            if (payload.heard !== true) {
+              next.latestTts = { messageId, url, seq: action.seq ?? 0 };
+            }
             next.narrationStatus = withoutKey(state.narrationStatus, messageId);
           }
           return next;

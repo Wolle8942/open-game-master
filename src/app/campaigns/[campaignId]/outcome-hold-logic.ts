@@ -235,7 +235,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
         return;
       case "tts_stream":
       case "tts_ready":
-        voiceAt(String(payload.messageId ?? ""), "ready");
+        voiceAt(String(payload.messageId ?? ""), payload.heard === true ? "over" : "ready");
         return;
       case "narration_heard":
         // A screen that plays it itself goes by its own ears.
