@@ -24,7 +24,8 @@ import { textKey } from "@/lib/language/text-logic";
 export type RosterKind = "pc" | "companion" | "npc" | "monster";
 
 export type RosterEntry = {
-  // "pc:<sheet id>", "npc:<npc id>" or "monster:<name>".
+  // "pc:<sheet id>", "npc:<npc id>", "monster:<name>", or "role:<role>" for a
+  // stranger the story has only called by what they are ("der Priester").
   key: string;
   kind: RosterKind;
   name: string;
@@ -36,10 +37,17 @@ export type RosterEntry = {
   gender: VoiceGender;
   // The table's words for them, for casting by age and manner; "" for none.
   description: string;
+  // What they do ("Wirt"), as an NPC's own row has it; "" for anyone else.
+  role: string;
   // What they are, for a creature's voice; "" for a character at the table.
   creature: string;
   voice: NpcVoice | null;
 };
+
+// A stranger known by their role alone (src/lib/tts-strangers.ts).
+export function roleEntry(role: string, name: string, gender: VoiceGender, description: string, voice: NpcVoice | null = null): RosterEntry {
+  return { key: `role:${role.slice(0, 80)}`, kind: "npc", name, aliases: [], portraitUrl: "", ownerUserId: "", gender, description, role: "", creature: name, voice };
+}
 
 function monsterKey(name: string): string {
   return `monster:${textKey(baseCreatureName(name)).slice(0, 80)}`;
@@ -63,6 +71,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       ownerUserId: sheet.isCompanion ? "" : sheet.userId,
       gender: genderMark(sheet.gender),
       description: sheet.appearance ?? "",
+      role: "",
       creature: "",
       voice: saved.get(key)?.voice ?? null,
     });
@@ -81,6 +90,7 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
       ownerUserId: "",
       gender: genderMark(npc.gender),
       description: `${npc.role}. ${npc.trait}`,
+      role: npc.role,
       creature: `${npc.race} ${npc.role}`,
       voice: npc.voice,
     });
@@ -101,7 +111,14 @@ export function voiceRoster(campaignId: string): RosterEntry[] {
     }
   }
   for (const [key, name] of monsters) {
-    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", description: name, creature: name, voice: saved.get(key)?.voice ?? null });
+    roster.push({ key, kind: "monster", name, aliases: [], portraitUrl: "", ownerUserId: "", gender: "", description: name, role: "", creature: name, voice: saved.get(key)?.voice ?? null });
+  }
+  // Strangers with a voice, until the cast has somebody by that name.
+  const names = new Set(roster.map((entry) => textKey(entry.name)));
+  for (const entry of saved.values()) {
+    if (entry.key.startsWith("role:") && !names.has(textKey(entry.name))) {
+      roster.push(roleEntry(entry.key.slice("role:".length), entry.name, "", "", entry.voice));
+    }
   }
   return roster;
 }
@@ -168,11 +185,13 @@ export async function castUnvoiced(
   const library = lasting ? libraryPool(options.language, narrator) : [];
   const taken = roster.flatMap((entry) => (entry.voice ? [lasting?.of(entry)?.voiceId ?? heard(entry.voice.voiceId)] : []));
   const genderOf = isElevenModelId(backend.model) ? (id: string) => stockVoice(id)?.gender ?? voiceGender(id) : voiceGender;
+  // Somebody the story had only half introduced keeps the voice they had.
+  const before = new Map(listCampaignVoices(campaignId).filter((entry) => entry.key.startsWith("role:")).map((entry) => [textKey(entry.name), entry.voice]));
   let cast = 0;
   let npcChanged = false;
   for (const entry of waiting) {
     const voiceId = library.length
-      ? pickLibraryVoice({ name: entry.name, gender: entry.gender, monster: entry.kind === "monster", kind: creatureKind(entry.creature), ...voiceHints(entry.description) }, library, taken)
+      ? (entry.kind === "npc" && before.get(textKey(entry.name))?.voiceId) || pickLibraryVoice({ name: entry.name, gender: entry.gender, monster: entry.kind === "monster", kind: creatureKind(entry.creature), ...voiceHints(entry.description) }, library, taken)
       : pickVoice(entry.name, entry.gender, pool, taken, genderOf);
     if (!voiceId) {
       break;

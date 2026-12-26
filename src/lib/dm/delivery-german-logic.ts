@@ -160,3 +160,8 @@ export function germanMannerBefore(before: string): Delivery | undefined {
   }
   return mannerWord(lowerFirst(clause)) ?? verb;
 }
+
+// Whether a word is a verb that says a line ("sagt", "murmelte", "knurrt").
+export function germanSays(word: string): boolean {
+  return SPEAKS.test(word) || mannerVerb(word) !== undefined;
+}

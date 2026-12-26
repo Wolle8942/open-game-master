@@ -1,0 +1,405 @@
+// Who says a line at a German table when the prose names nobody: "...", sagt
+// der Priester; Die Wirtin beugt sich vor. "..."; "...", fragt sie. The
+// transcript leaves such a line without a face on purpose (speech.ts), and
+// the narrator read all of them, so a scene with two strangers in it was one
+// voice throughout. Only the narration voices ask this (src/lib/tts.ts);
+// nothing here is stored with a message or shown.
+//
+// It reads the passage from the top and keeps who has been mentioned. A role
+// is a person when its noun is one people go by ("Priester", "Stadtwache"),
+// a pronoun is whoever it can only mean. In doubt a line stays the
+// narrator's. Pure.
+
+import { germanSays } from "@/lib/dm/delivery-german-logic";
+import { quotedLines, storedSpeaker, type Speaker, type SpokenLine } from "@/lib/dm/speech";
+import { LEAD, nameAt, sentencesOf, speakerMatchers, written, type Reading } from "@/lib/dm/speech-prose";
+import { genderMark, type GenderMark } from "@/lib/gender";
+import { commonWords, textKey } from "@/lib/language/text-logic";
+
+// Someone the table lists, with what they are ("Wirt"), so "der Wirt" is them
+// once the story has named them.
+export type KnownPerson = Speaker & { role?: string };
+
+// Someone the prose tells apart: a listed person, or a stranger by role.
+export type Heard = {
+  // "" for a listed person, else what a stranger's voice is kept under.
+  role: string;
+  speaker: Speaker;
+  // Which of "er", "sie" and "es" can mean them; "" when any may.
+  pronoun: "er" | "sie" | "es" | "";
+  gender: GenderMark;
+  // The prose's words for a stranger, for casting by age and manner.
+  description: string;
+};
+
+// What earlier passages leave behind: who each role is, who has been named,
+// and who spoke in the last passage anybody spoke in.
+export type SpeakerMemory = { roles: Map<string, Heard>; named: Set<string>; last: Heard[] };
+
+export const newSpeakerMemory = (): SpeakerMemory => ({ roles: new Map(), named: new Set(), last: [] });
+
+// Nouns a person goes by, a compound by its end ("Tempelpriester").
+const MEN =
+  "mann|kerl|bursche|knabe|herr|greis|vater|bruder|sohn|onkel|opa|großvater|könig|prinz|fürst|graf|baron|herzog|ritter|priester|kleriker|mönch|akolyth|novize|abt|bischof|paladin|druide|magier|zauberer|hexer|hexenmeister|nekromant|alchemist|gelehrte|schreiber|bibliothekar|wirt|schankwirt|kellner|koch|barde|spielmann|händler|kaufmann|krämer|schmied|bäcker|metzger|schneider|fischer|bauer|müller|kutscher|matrose|kapitän|seemann|hauptmann|offizier|leutnant|soldat|söldner|krieger|kämpfer|wächter|gardist|wachmann|torwächter|jäger|waldläufer|dieb|räuber|bandit|gauner|schläger|pirat|assassine|bettler|diener|knecht|butler|bote|lehrling|geselle|arzt|heiler|richter|magistrat|gast|spieler|gefangene|kultist|anführer|besitzer|verkäufer|zwerg|elf|halbelf|gnom|halbling|ork|halbork|tiefling|goblin|kobold|oger|troll|riese|drache|dämon|teufel|geist|vampir|zombie|golem|ghul|bürger|nachbar|meister|fremdling|betrunkene|trunkenbold|obdachlose|rekrut|knappe|herold|adept|scholar|stallbursche|junge";
+const WOMEN =
+  "frau|dame|greisin|mutter|schwester|tochter|tante|oma|großmutter|hexe|magd|schankmaid|maid|nonne|amme|zofe|gräfin|ärztin|bäuerin|köchin|äbtissin|fee|nymphe|dryade|medusa|harpyie|hure|dirne|lady";
+// Grammar's gender, not the person's.
+const EITHER_DIE = "wache|gestalt|person";
+const NEUTER_GIRL = "mädchen|fräulein|weib|mütterchen";
+const NEUTER = "kind|wesen|gespenst|skelett";
+// Adjectives that stand for a person, by their article.
+const BY_ARTICLE = "alte|fremde|unbekannte|vermummte|verhüllte|maskierte|verletzte|verwundete|jugendliche|adlige|adelige|geweihte|tote|untote|blonde|rothaarige|kleine|große|dicke|dünne|bärtige|ältere|jüngere|andere|erste|zweite|dritte";
+const ends = (nouns: string) => new RegExp(`(?:${nouns})$`, "u");
+const whole = (nouns: string) => new RegExp(`^(?:${nouns})$`, "u");
+const MAN = ends(MEN);
+const WOMAN = ends(WOMEN);
+const DIE = ends(EITHER_DIE);
+const GIRL = ends(NEUTER_GIRL);
+const THING = ends(NEUTER);
+const ADJECTIVE = whole(BY_ARTICLE);
+// Words that end like a person and are none.
+const NO_PERSON = /^(?:weingeist|zeitgeist|himbeergeist|kampfgeist|teamgeist)$|(?:kaffee|allee|armee)$/u;
+
+// Which of two alike is meant: these make two people of one noun.
+// "Ein älterer Mann" is only old; "der ältere Mann" is one of two.
+const TELLS_APART = /^(?:erst|zweit|dritt|viert|ander)/u;
+const COMPARES = /^(?:älter|jünger|größer|kleiner)/u;
+
+type Noun = Pick<Heard, "pronoun" | "gender">;
+
+// What a noun says of the person, "die Priester" and other plurals being
+// nobody in particular. `article` is lower case, "" when there is none.
+function personNoun(noun: string, article: string): Noun | null {
+  const word = noun.toLowerCase().split("-").at(-1) ?? "";
+  if (NO_PERSON.test(word)) {
+    return null;
+  }
+  const feminine = /^(?:die|eine|einer|zur|der)$/;
+  if (word.endsWith("in") && (MAN.test(word.slice(0, -2)) || MAN.test(`${word.slice(0, -2)}e`) || WOMAN.test(word))) {
+    return feminine.test(article) ? { pronoun: "sie", gender: "f" } : null;
+  }
+  if (GIRL.test(word)) {
+    return { pronoun: "", gender: "f" };
+  }
+  if (WOMAN.test(word)) {
+    return feminine.test(article) ? { pronoun: "sie", gender: "f" } : null;
+  }
+  if (DIE.test(word)) {
+    return feminine.test(article) ? { pronoun: "sie", gender: "" } : null;
+  }
+  if (THING.test(word)) {
+    return { pronoun: "", gender: "" };
+  }
+  if (ADJECTIVE.test(word)) {
+    return article === "der" || article === "ein" ? { pronoun: "er", gender: "m" } : article === "die" || article === "eine" ? { pronoun: "sie", gender: "f" } : null;
+  }
+  // "den Jungen", "dem Elfen": the noun's other cases.
+  const bare = MAN.test(word) ? word : word.replace(/e?n$/u, "");
+  if (MAN.test(bare) || MAN.test(`${bare}e`)) {
+    if (/^(?:die|eine|einer|zur|das|des)$/.test(article)) {
+      return null;
+    }
+    return bare === word || /^(?:den|dem|einen|einem|zum|beim|vom)$/.test(article) ? { pronoun: "er", gender: "m" } : null;
+  }
+  return null;
+}
+
+// "älterer" and "Alte" by the same letters.
+const plain = (text: string) => text.toLowerCase().replace(/ä/g, "a").replace(/ö/g, "o").replace(/ü/g, "u");
+
+type Role = Noun & { key: string; name: string; indefinite: boolean; description: string; end: number };
+
+const ANY_ARTICLE = "der|die|das|ein|eine|den|dem|einen|einem|einer|zum|zur|beim|vom";
+// Cased, for only the capital tells a noun; an article may open a sentence.
+const ROLE = (articles: string) => `(${articles.replace(/\p{L}+/gu, (word) => `[${word[0]}${word[0].toUpperCase()}]${word.slice(1)}`)})\\s+((?:(?:sehr|etwas|recht)\\s+)?(?:\\p{Ll}+e[rnsm]?\\s+){0,3})(\\p{Lu}\\p{L}+(?:-\\p{Lu}\\p{L}+)*)`;
+const SUBJECT_ROLE = new RegExp(`^${ROLE("der|die|das|ein|eine")}`, "u");
+const MENTIONED_ROLE = new RegExp(`(?<!\\p{L})${ROLE(ANY_ARTICLE)}`, "gu");
+
+function roleOf(match: RegExpExecArray | RegExpMatchArray, anyNoun = false): Role | null {
+  const [whole, article, adjectives, noun] = match;
+  const said = article.toLowerCase();
+  // Whoever speaks is somebody, whatever they are called.
+  const known = personNoun(noun, said) ?? (anyNoun && !/^(?:Stimme|Stimmen|Echo|Chor|Menge|Antwort|Frage)$/u.test(noun) && !/^die$/i.test(said) ? { pronoun: "" as const, gender: "" as const } : null);
+  if (!known) {
+    return null;
+  }
+  const apart = adjectives.trim().split(/\s+/).find((word) => TELLS_APART.test(word) || (!said.startsWith("ein") && COMPARES.test(word)))?.replace(/e[rnsm]?$/u, "") ?? "";
+  // "dem Alten" and "der Alte" are one: only the ending differs.
+  const name = known.gender === "m" && /^(?:den|dem|einen|einem|zum|beim|vom)$/.test(said) && !MAN.test(noun.toLowerCase()) ? noun.replace(/n$/u, "") : noun;
+  return {
+    ...known,
+    key: textKey(`${apart} ${name} ${known.gender === "f" && ADJECTIVE.test(noun.toLowerCase()) ? "f" : ""}`.trim()),
+    name: `${apart ? `${apart[0].toUpperCase()}${apart.slice(1)}e ` : ""}${name}`,
+    indefinite: said.startsWith("ein"),
+    description: `${adjectives.trim()} ${noun}`.trim(),
+    end: whole.length,
+  };
+}
+
+const PRONOUN = /^(er|sie|es)(?!\p{L})/iu;
+// Its verb ends a plural "sie", and the polite "Sie".
+const PLURAL_AFTER = /^\s+\p{Ll}+en(?!\p{L})/u;
+// "seine Stimme", "ihre Augen": what a sentence says of someone's own.
+const POSSESSIVE = /^(sein|ihr)(?:e[rnsm]?)?\s+(?:\p{Ll}+\s+){0,2}\p{Lu}/iu;
+
+const INTRODUCED = /(?:\b[Ii]ch bin|\b[Ii]ch heiße|[Mm]ein Name ist|[Nn]ennt mich|[Mm]an nennt mich)\s+((?:\p{Lu}[\p{L}’'-]+)(?:\s+\p{Lu}[\p{L}’'-]+){0,2})/u;
+
+// The name somebody gives as their own, without the title before it.
+function introducedName(line: string): string {
+  const parts = (INTRODUCED.exec(line)?.[1] ?? "").split(/\s+/).filter(Boolean);
+  while (parts.length && (personNoun(parts[0], "der") || personNoun(parts[0], "die"))) {
+    parts.shift();
+  }
+  return parts.join(" ");
+}
+
+export function germanSpeakers(
+  text: string,
+  lines: readonly SpokenLine[],
+  people: readonly KnownPerson[],
+  memory: SpeakerMemory,
+): Array<{ line: string; heard: Heard }> {
+  const reading: Reading = { matchers: speakerMatchers([...people]), common: commonWords([text]), englishPronouns: false };
+  const listed = new Map<string, Heard>();
+  const heardAs = (speaker: Speaker): Heard => {
+    const key = speaker.id || textKey(speaker.name);
+    const known = listed.get(key);
+    if (known) {
+      return known;
+    }
+    const person = people.find((entry) => (entry.id || textKey(entry.name)) === key) ?? speaker;
+    const gender = genderMark(person.gender);
+    const heard: Heard = { role: "", speaker: storedSpeaker(person), gender, pronoun: gender === "m" ? "er" : gender === "f" ? "sie" : "", description: "" };
+    listed.set(key, heard);
+    return heard;
+  };
+  const roles = memory.roles;
+  // Everybody this passage has mentioned so far.
+  const present = new Set<Heard>();
+  const meet = (heard: Heard): Heard => {
+    present.add(heard);
+    return heard;
+  };
+  const meetNamed = (speaker: Speaker): Heard => {
+    memory.named.add(speaker.id || textKey(speaker.name));
+    return meet(heardAs(speaker));
+  };
+  const meetRole = (role: Role): Heard => {
+    // "der Alte" after "ein älterer Mann": what he was called by already.
+    if (!role.indefinite && ADJECTIVE.test(role.name.toLowerCase())) {
+      const trait = plain(role.name).replace(/e$/u, "");
+      const same = [...present].filter((heard) => heard.pronoun === role.pronoun && plain(heard.description).split(/[^\p{L}]+/u).some((word) => word.startsWith(trait)));
+      if (same.length === 1) {
+        return same[0];
+      }
+    }
+    const known = roles.get(role.key);
+    // "Ein Wirt" in a later scene is not the innkeeper who had a name.
+    if (known && !(role.indefinite && !present.has(known) && known.speaker.name !== role.name)) {
+      if (known.role && !known.description.includes(role.description)) {
+        known.description = `${known.description}, ${role.description}`;
+      }
+      return meet(known);
+    }
+    const holders = role.indefinite
+      ? []
+      : people.filter((person) => person.kind === "npc" && memory.named.has(person.id || textKey(person.name)) && textKey(person.role ?? "").split(/[^\p{L}]+/u).includes(role.key));
+    const heard: Heard =
+      holders.length === 1
+        ? heardAs(holders[0])
+        : { role: role.key, speaker: { kind: "npc", id: "", name: role.name }, pronoun: role.pronoun, gender: role.gender, description: role.description };
+    roles.set(role.key, heard);
+    return meet(heard);
+  };
+
+  // Who the prose was last about, and who spoke the line before.
+  let subject: Heard | null = null;
+  let previous: Heard | null = null;
+  const meantBy = (word: string, sameParagraph: boolean): Heard | null => {
+    const pronoun = word.toLowerCase();
+    const fits = (heard: Heard | null): heard is Heard => heard !== null && (!heard.pronoun || heard.pronoun === pronoun || (pronoun === "sie" && heard.gender === "f"));
+    const may = [...present].filter(fits);
+    if (may.length === 1) {
+      return may[0];
+    }
+    if (!may.length) {
+      const earlier = present.size ? [] : memory.last.filter(fits);
+      return earlier.length === 1 ? meet(earlier[0]) : null;
+    }
+    // Several could be meant: the one the paragraph has been about.
+    return sameParagraph && fits(subject) ? subject : null;
+  };
+
+  // Everybody a stretch of prose mentions, in order.
+  const mentions = (part: string): Heard[] => {
+    const found: Array<{ at: number; end: number; heard: () => Heard }> = [];
+    for (const { speaker, pattern, short } of reading.matchers) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(part))) {
+        if (written(match, short, reading, !part.slice(0, match.index).trim())) {
+          found.push({ at: match.index, end: match.index + match[0].length, heard: () => meetNamed(speaker) });
+        }
+      }
+    }
+    const names = [...found];
+    for (const match of part.matchAll(MENTIONED_ROLE)) {
+      const role = roleOf(match);
+      if (!role || names.some((name) => name.at < match.index + role.end && name.end > match.index)) {
+        continue;
+      }
+      // "Pike, der Wirt," and "der Wirt Pike": one person, both ways.
+      const beside = names.find((name) => /^\s*,\s*$/u.test(part.slice(name.end, match.index)) || /^,?\s+$/u.test(part.slice(match.index + role.end, name.at)));
+      if (beside) {
+        found.push({ at: match.index, end: match.index, heard: () => { const person = beside.heard(); roles.set(role.key, person); return person; } });
+      } else {
+        found.push({ at: match.index, end: match.index + role.end, heard: () => meetRole(role) });
+      }
+    }
+    return [...new Set(found.sort((a, b) => a.at - b.at).map((entry) => entry.heard()))];
+  };
+
+  // Who stands at the start of a stretch: a name, a role or a pronoun.
+  const personAt = (part: string, sameParagraph: boolean, anyNoun = false): Heard | "nobody" | null => {
+    const body = part.replace(LEAD, "");
+    const pronoun = PRONOUN.exec(body);
+    if (pronoun) {
+      return PLURAL_AFTER.test(body.slice(pronoun[0].length)) ? "nobody" : (meantBy(pronoun[1], sameParagraph) ?? "nobody");
+    }
+    // A role before a name, which reads past "der": "Der Wirt Pike".
+    const match = SUBJECT_ROLE.exec(body);
+    const role = match ? roleOf(match, anyNoun) : null;
+    if (role) {
+      return mentions(body.slice(0, role.end + 40))[0] ?? meetRole(role);
+    }
+    const named = nameAt(body, reading, !anyNoun);
+    if (named) {
+      return meetNamed(named.speaker);
+    }
+    const own = POSSESSIVE.exec(body);
+    return own ? meantBy(own[1].toLowerCase() === "sein" ? "er" : "sie", sameParagraph) : null;
+  };
+
+  // Who a sentence of the narration is about: whoever it opens with, else the
+  // only one it mentions ("Hinter dem Tresen richtet sich die Wirtin auf.").
+  const about = (sentence: string, sameParagraph: boolean): Heard | null => {
+    // "Dann sagt der Priester:" says it outright.
+    const lead = /[:,]\s*$/u.test(sentence) ? saidBy(sentence.replace(/^.*?(?=(?<!\p{L})\p{Ll}+\s+(?:der|die|das|ein|eine|er|sie|es|\p{Lu}\p{L}+)(?!\p{L}))/u, ""), sameParagraph) : null;
+    if (lead && lead !== "nobody") {
+      return lead;
+    }
+    const opens = personAt(sentence, sameParagraph);
+    const all = mentions(sentence);
+    if (opens) {
+      // "Pike und Venn sehen sich an." is about neither alone.
+      return opens === "nobody" || (all.length > 1 && /^[^.]{0,40}?\p{Lu}\p{L}+ und /u.test(sentence)) ? null : opens;
+    }
+    return all.length === 1 ? all[0] : null;
+  };
+
+  // The person of a tag: "sagt der Priester", "fragt euch die Wache leise".
+  // Null when the words are no tag.
+  function saidBy(after: string, sameParagraph: boolean): Heard | "nobody" | null {
+    const body = after.replace(LEAD, "");
+    const verb = /^(\p{Ll}+)\s+/u.exec(body);
+    if (!verb) {
+      return null;
+    }
+    let rest = body.slice(verb[0].length);
+    for (let skipped = 0; skipped < 3; skipped += 1) {
+      const next = /^(\p{Ll}+)\s+/u.exec(rest);
+      if (!next || /^(?:der|die|das|ein|eine|er|sie|es)$/u.test(next[1])) {
+        break;
+      }
+      if (/^(?:ihr|du|ich|wir|den|dem|des)$/u.test(next[1])) {
+        return "nobody";
+      }
+      rest = rest.slice(next[0].length);
+    }
+    return personAt(rest, sameParagraph, germanSays(verb[1])) ?? "nobody";
+  }
+
+  const out: Array<{ line: string; heard: Heard }> = [];
+  const voices = new Set<Heard>();
+  const quotes = quotedLines(text, lines);
+  let cursor = 0;
+  let quotedParagraph = -1;
+  quotes.forEach(({ start, end, words, spoken }, index) => {
+    const paragraph = text.lastIndexOf("\n", start - 1) + 1;
+    // The paragraphs before this one, for who is around and who was last met.
+    let told: Heard | null = null;
+    let toldAt = -1;
+    if (cursor < paragraph) {
+      for (const sentence of sentencesOf(text.slice(cursor, paragraph))) {
+        const at = text.lastIndexOf("\n", cursor + sentence.start - 1) + 1;
+        const who = about(sentence.text, at === toldAt);
+        told = who ?? told;
+        subject = who ?? subject;
+        toldAt = at;
+      }
+      cursor = paragraph;
+      previous = null;
+      // A new paragraph may be about somebody else.
+      subject = null;
+    }
+    const before = text.slice(cursor, start);
+    const lineEnd = text.indexOf("\n", end);
+    const next = quotes[index + 1]?.start ?? text.length;
+    const after = text.slice(end, Math.min(lineEnd === -1 ? text.length : lineEnd, next));
+    const second = quotedParagraph === paragraph;
+    // The words straight after the line before are its tag, read with it.
+    const sentences = sentencesOf(before).slice(second && previous && /^[\s,–—-]*\p{Ll}/u.test(before) ? 1 : 0);
+    let who: Heard | null = null;
+    for (const sentence of sentences) {
+      who = about(sentence.text, true);
+      subject = who ?? subject;
+    }
+    // "...!" Schweiß steht ihm auf der Stirn. "...": nobody came between.
+    if (!who && second && previous && sentences.every((sentence) => !mentions(sentence.text).length && !/^\s*(?:er|sie|es|ihr|du|ich|wir)(?!\p{L})/iu.test(sentence.text))) {
+      who = previous;
+    }
+    const tag = /^\s*[,–—-]|^\s*\p{Ll}/u.test(after) ? saidBy(sentencesOf(after)[0]?.text ?? "", true) : null;
+    if (tag) {
+      who = tag === "nobody" ? null : tag;
+    } else if (!sentences.length) {
+      const beat = second ? null : about(sentencesOf(after)[0]?.text ?? "", false);
+      // A paragraph that is only the line: whoever the one before was about.
+      who = second ? previous : (beat ?? (after.trim() ? null : told));
+    }
+    if (spoken) {
+      who = meetNamed(spoken.speaker);
+    }
+    if (who?.role) {
+      const name = introducedName(words);
+      if (name) {
+        const person = people.find((entry) => entry.kind === "npc" && [entry.name, ...(entry.aliases ?? [])].some((known) => textKey(known) === textKey(name)));
+        const role: string = who.role;
+        if (person) {
+          // The lines before the name are theirs too.
+          Object.assign(who, meetNamed(person));
+        } else {
+          Object.assign(who, { role: textKey(name), speaker: { kind: "npc", id: "", name } });
+        }
+        roles.set(role, who);
+        roles.set(textKey(name), who);
+      }
+    }
+    if (who) {
+      voices.add(who);
+      subject = who;
+      if (!spoken && who.speaker.kind !== "pc") {
+        out.push({ line: words, heard: who });
+      }
+    }
+    previous = who;
+    quotedParagraph = paragraph;
+    cursor = end;
+  });
+  for (const sentence of sentencesOf(text.slice(cursor))) {
+    about(sentence.text, false);
+  }
+  memory.last = voices.size ? [...voices] : memory.last;
+  // A line two people say in one passage is told apart by nothing the voices
+  // have: it stays the narrator's.
+  return out.filter((entry) => out.every((other) => other.line !== entry.line || other.heard === entry.heard));
+}

@@ -19,7 +19,7 @@ function runsTheTable(context: MemberContext): boolean {
   return steersStory(context) || (isDm(context) && !isShielded(capsFor(context)));
 }
 
-type VisibleEntry = Omit<RosterEntry, "gender" | "description" | "creature" | "aliases" | "ownerUserId"> & {
+type VisibleEntry = Omit<RosterEntry, "gender" | "description" | "role" | "creature" | "aliases" | "ownerUserId"> & {
   mine: boolean;
   // The voice their lines are read in, which a sample plays; "" for none.
   heard: string;
@@ -53,7 +53,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cam
 }
 
 const putSchema = z.object({
-  key: z.string().trim().min(4).max(120).regex(/^(pc|npc|monster):.+/),
+  key: z.string().trim().min(4).max(120).regex(/^(pc|npc|monster|role):.+/),
   // null hands the speaker back to the narrator.
   voice: z.object({ voiceId: z.string().trim().min(1).max(120), speed: z.number().min(0.7).max(1.4).default(1) }).nullable(),
 });
@@ -88,7 +88,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ camp
   if (!setRosterVoice(campaignId, entry, voice)) {
     return Response.json({ error: "No one by that name at this table." }, { status: 404 });
   }
-  if (entry.kind === "npc") {
+  if (entry.key.startsWith("npc:")) {
     publishCast(campaignId);
   }
   return Response.json({ roster: await visibleRoster(context) });

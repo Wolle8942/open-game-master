@@ -10,6 +10,7 @@ import { enqueueMediaJob } from "@/lib/media-queue";
 import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
 import { closeLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
+import { withStrangers } from "@/lib/tts-strangers";
 import { isElevenModelId, performsAudioTags } from "@/lib/model-registry/catalog-logic";
 import { replacedVoice } from "@/lib/stock-voices";
 import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
@@ -151,8 +152,17 @@ export function enqueueNarrationAudio(
         } catch {
           // No readable roster: the narrator reads it all.
         }
+        const lasting = lastingVoices(backend, settings.tableLanguage, settings.ttsVoice);
+        let said = lines;
+        if (lasting && !speaker) {
+          try {
+            ({ lines: said, roster } = withStrangers(campaignId, messageId, speech, lines, roster));
+          } catch (error) {
+            console.warn(`[tts] ${messageId}: strangers' lines stay the narrator's: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
         if (settings.ttsAutoCast && roster.length) {
-          const keys = unvoicedSpeakers(lines, roster, speaker);
+          const keys = unvoicedSpeakers(said, roster, speaker);
           if (keys.size) {
             await castUnvoiced(campaignId, roster, settings.ttsVoice, { only: keys, backend, language: settings.tableLanguage });
           }
@@ -164,13 +174,12 @@ export function enqueueNarrationAudio(
         }
         // Prose in the narrator's voice, each attributed line in its
         // speaker's own, concatenated into the one file the transcript keys.
-        const lasting = lastingVoices(backend, settings.tableLanguage, settings.ttsVoice);
         const plan = planSpeech(speech, {
           narratorVoice: lasting?.narrator ?? settings.ttsVoice,
           narratorSpeed: settings.ttsSpeed,
           cast: castOf(lasting ? roster.map((entry) => ({ ...entry, voice: lasting.of(entry) })) : roster),
           speaker,
-          lines,
+          lines: said,
           language: settings.tableLanguage,
           manners: performsAudioTags(backend.model),
         });
