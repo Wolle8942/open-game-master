@@ -9,6 +9,7 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/turn-ahead.ts#keyed": [["key",1,"a question to the reader by its whole wording, to ask it once; names no record"]],
     "lib/dm/resolved-area-fx.ts#keyed": [["key", 1, "a member's own id, marked as their TV's, for what that screen saw of the board; decides no record"]],
     "lib/dm/save-strain.ts#keyed": [["parse", 1, "a printed count (\"two levels\") as a number; decides no record"]],
     "lib/dm/save-strain.ts#number": [["parse", 1, "a printed count of levels"]],
@@ -3644,6 +3645,7 @@
     "lib/tts-segments.ts#keyed": [["identity",2,"a voice by textKey of the speaker's name or its base creature"]],
     "lib/tts-segments.ts#partial": [["pattern",2,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["parse",1,"segments located in the text they were cut from"]],
     "lib/tts-voices.ts#partial": [["pattern",1,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"]],
+    "lib/tts.ts#first": [["key",1,"the opening piece of a passage's own reading plan, by its place in the passage; names no record"]],
     "lib/tts.ts#keyed": [["key",1,"ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"]],
     "lib/tts.ts#partial": [["pattern",2,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"]],
     "lib/tts.ts#whole": [["identity",1,"a speaker by textKey whole name"]],
