@@ -172,6 +172,19 @@ async function play(story, words) {
   return { events, message: getLatestDmMessage(campaign.id) };
 }
 
+// Reported from play on 2026-12-26: a telling sent back to the dice was heard,
+// and then its retelling, which began with the same sentences.
+await test("a story told twice is heard once, since nothing is read before the checks", async () => {
+  const begun = "Dust drifts through the pale light of the archive, and the shelves lean so close together that two people could hardly pass between them. Somewhere behind the third row a page is turned, slowly, by somebody who believes they are alone.";
+  const roll = { call: "request_roll", args: { characterId: avery.id, kind: "skill_check", skill: "perception", difficulty: "easy" } };
+  const { events, message } = await play([[{ text: `${begun} Then` }, { wait: 150 }, roll, { text: `${begun} It was only the wind.` }]], "I look around.");
+  assert.deepEqual(events.filter((event) => event.type === "tts_stream").map((event) => event.messageId), [message.id]);
+  assert.equal(spoken.filter((request) => request.input.includes("Dust drifts")).length, 1, JSON.stringify(spoken));
+});
+
+// The rest is for a host who asks for the voice while the story is written.
+process.env.ODM_VOICE_WHILE_WRITING = "1";
+
 await test("the opening is heard while the rest is written, and only the rest after it", async () => {
   const { events, message } = await play([[{ text: `${A} ${B} ` }, { text: C }, { wait: RUN_MS }, { text: ` ${D}` }]], "I wait and listen.");
   const heard = events.filter((event) => event.type === "tts_stream");

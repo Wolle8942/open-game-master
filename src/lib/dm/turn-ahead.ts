@@ -67,6 +67,16 @@ export type OpeningReader = {
   spoke: () => boolean;
 };
 
+// Off unless the host asks for it. What is read aloud before the turn's
+// checks cannot be taken back, and a narrator sent back to the dice or to a
+// tool tells its story anew, mostly in the same first sentences: the table
+// heard them twice (reported from play on 2026-12-26). Without it the
+// opening is still voiced during the checks (openingAhead), only not heard
+// before they are done.
+function readsWhileWriting(): boolean {
+  return process.env.ODM_VOICE_WHILE_WRITING === "1";
+}
+
 // Reads the opening of the turn's story aloud while the rest is written, at
 // most once a run and only where it will most likely stand: the first
 // narration of the turn, not in a fight before anything was rolled (such a
@@ -76,7 +86,7 @@ export type OpeningReader = {
 export function openingReader(campaign: Campaign, turn: DmTurn): OpeningReader {
   let written = "";
   let spoke = false;
-  const never = !campaign.gameSettings.ttsEnabled || !readsAhead(campaign) || turn.playerWhisperIds.length > 0;
+  const never = !readsWhileWriting() || !campaign.gameSettings.ttsEnabled || !readsAhead(campaign) || turn.playerWhisperIds.length > 0;
   // This call's words hold no opening to read; the next call's may.
   let closed = false;
   // A turn that goes on after its dice may still begin with what was read.
