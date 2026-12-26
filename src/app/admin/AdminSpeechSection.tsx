@@ -336,12 +336,12 @@ export function AdminSpeechSection({
             if (event.currentTarget.open) setOpenAiDictation(true);
           }}
         >
-          <summary className="cursor-pointer text-sm text-stone-300">{t("OpenAI transcription (paid, when nothing free listens)")}</summary>
+          <summary className="cursor-pointer text-sm text-stone-300">{t("OpenAI or OpenRouter transcription (paid, used ahead of the built-in engine)")}</summary>
           {openAiDictation ? (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <ModelChoiceField
                 label={t("Transcription model")}
-                hint={t("On the OpenAI key saved for pictures, billed to it.")}
+                hint={t("On the key saved for pictures, billed to it. Recordings are sent to that service, with the names your party knows so it spells them right.")}
                 role="dictation"
                 provider="speech"
                 baseUrl={openaiSpeechBaseUrl}

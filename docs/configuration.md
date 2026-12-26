@@ -33,7 +33,7 @@ falls through to the env var.
 | `CONTENT_DB_PATH` | `data/content/open5e.sqlite` | Open5e content pack (built by `node scripts/import-open5e.mjs`) |
 | `STT_URL` | `http://127.0.0.1:8870` | Whisper service for push-to-talk (odm-stt.service). Also set in Admin > Speech, which wins; `off` says there is none. The voice-chat transcript uses the same service, but only at an address named there or here, never the default one |
 | `STT_MODEL` | — | Model push-to-talk and the voice-chat transcript ask the Whisper service for. Also picked in Admin > Speech, which wins. Without one, the service's only model when it lists one; otherwise the Whisper service is skipped |
-| `STT_OPENAI_MODEL` | — | OpenAI transcription model for dictation when nothing free listens. Also picked in Admin > Speech, which wins. Without one OpenAI never listens |
+| `STT_OPENAI_MODEL` | — | Transcription model for dictation at OpenAI or OpenRouter, used ahead of the built-in engine. Also picked in Admin > Speech, which wins. Without one OpenAI never listens |
 | `KOKORO_URL` | `http://127.0.0.1:8880` | Kokoro-FastAPI TTS service for GM narration |
 | `TTS_PROVIDER` | `kokoro` | Kind of narration server: `kokoro`, `openai` (any server with OpenAI's `/v1/audio/speech`), or `off`. Also set in Admin > Speech, which wins |
 | `TTS_BASE_URL` | `https://api.openai.com/v1` | Address of the `openai` kind of narration server |

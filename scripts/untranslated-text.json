@@ -1398,9 +1398,6 @@
       "A starter needs a kind, a name of up to 80 letters, and what it holds."
     ],
     "app/api/stt/route.ts": [
-      "Could not reach OpenAI for transcription.",
-      "OpenAI could not transcribe that.",
-      "OpenAI refused the key for transcription.",
       "Recording too long.",
       "Send audio as multipart field 'audio'.",
       "Speech service unreachable. Is odm-stt running on this server?",

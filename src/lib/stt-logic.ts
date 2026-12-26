@@ -4,11 +4,13 @@
 //
 //   1. A Whisper service: an address set in the admin panel or STT_URL, or
 //      the default odm-stt address answering. The best words and free.
-//   2. The built-in engine, once an admin has installed its model: Whisper
+//   2. A paid transcription API (OpenAI's or OpenRouter's) on the server's
+//      key, once an admin has picked its model. Nothing picks one for them,
+//      so a pick says they want it over the small built-in engine, which
+//      then only stands in when the service fails (src/app/api/stt).
+//   3. The built-in engine, once an admin has installed its model: Whisper
 //      inside this server on the CPU, for app-hosted worlds and servers
-//      without the sidecar. Free and offline, a little slower.
-//   3. OpenAI's transcription API, when this server holds an OpenAI key.
-//      Billed to the key's owner, so it only answers when nothing free can.
+//      without the sidecar. Free and offline, and the weakest ears.
 //
 // The Whisper service and OpenAI each run only with a model: their servers
 // name their own models, and a name written into ODM would outlive the
@@ -112,11 +114,11 @@ export function pickSttBackend(input: SttInputs): SttBackend {
   if (whisperFound(input) && input.whisperModel.trim()) {
     return "whisper";
   }
-  if (input.builtinInstalled) {
-    return "builtin";
-  }
   if (input.openAiKey.trim() && input.openAiModel.trim()) {
     return "openai";
+  }
+  if (input.builtinInstalled) {
+    return "builtin";
   }
   return "none";
 }
@@ -135,7 +137,9 @@ export function openAiSttNeedsModel(input: SttInputs): boolean {
   return pickSttBackend(input) === "none" && Boolean(input.openAiKey.trim()) && !input.openAiModel.trim();
 }
 
-// The built-in engine reads 16 kHz WAV; the others take the recorder's Opus.
+// The built-in engine reads 16 kHz WAV, and it is the one format every paid
+// model takes: Microsoft's refuse the MP4 an iPad records and the WebM an
+// Android phone does. A Whisper service decodes the recorder's own.
 export function sttWantsWav(backend: SttBackend): boolean {
-  return backend === "builtin";
+  return backend === "builtin" || backend === "openai";
 }

@@ -384,7 +384,7 @@ export function takesSpeechPace(id: string): boolean {
 export function isSpeechModelId(id: string, role: "narration" | "dictation"): boolean {
   return role === "narration"
     ? isRealtimeNarrationModel(id) || /(tts|speech|voice|kokoro|orpheus|eleven|piper|sesame)/i.test(id)
-    : /(whisper|transcri|stt|asr|parakeet|canary|voxtral)/i.test(id);
+    : /(whisper|transcri|scribe|stt|asr|parakeet|canary|voxtral)/i.test(id);
 }
 
 export function formatTokens(tokens: number): string {

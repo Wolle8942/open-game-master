@@ -122,12 +122,13 @@ test("the capability probe asks Whisper for its model list", () => {
   assert.equal(sttProbeUrl("http://stt.lan:8870/"), "http://stt.lan:8870/v1/models");
 });
 
-test("the server's engine: Whisper, then built-in, then OpenAI", () => {
+test("the server's engine: Whisper, then the paid service with a model picked, then built-in", () => {
   const base = { explicitWhisperUrl: "", whisperReachable: false, whisperModel: "large-v3", builtinInstalled: false, openAiKey: "", openAiModel: "my-ears" };
   assert.equal(pickSttBackend(base), "none");
   assert.equal(pickSttBackend({ ...base, openAiKey: "sk-test" }), "openai");
   assert.equal(pickSttBackend({ ...base, openAiKey: "  " }), "none");
-  assert.equal(pickSttBackend({ ...base, openAiKey: "sk-test", builtinInstalled: true }), "builtin");
+  assert.equal(pickSttBackend({ ...base, openAiKey: "sk-test", builtinInstalled: true }), "openai");
+  assert.equal(pickSttBackend({ ...base, openAiKey: "sk-test", openAiModel: "", builtinInstalled: true }), "builtin", "a key alone never bills");
   assert.equal(pickSttBackend({ ...base, builtinInstalled: true, whisperReachable: true }), "whisper");
   // An address an admin typed is trusted: other Whisper servers may not
   // answer the model-list probe.
@@ -138,7 +139,7 @@ test("the server's engine: Whisper, then built-in, then OpenAI", () => {
   assert.equal(whisperSwitchedOff(""), false);
   assert.equal(sttWantsWav("builtin"), true);
   assert.equal(sttWantsWav("whisper"), false);
-  assert.equal(sttWantsWav("openai"), false);
+  assert.equal(sttWantsWav("openai"), true, "the one format every paid model takes");
 });
 
 test("an engine with no model picked is skipped for the next one", () => {

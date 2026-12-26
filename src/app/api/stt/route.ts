@@ -3,8 +3,9 @@ import { openAiSpeechConfig } from "@/lib/openai-images";
 import { decodeWav, SPEECH_SAMPLE_RATE } from "@/lib/speech-wav";
 import { currentSttBackend } from "@/lib/stt-backend";
 import { whisperModelFor, whisperUrl } from "@/lib/stt";
-import { transcribeBuiltin } from "@/lib/stt-builtin";
+import { builtinSpeechInstalled, transcribeBuiltin } from "@/lib/stt-builtin";
 import { whisperLanguageCode } from "@/lib/stt-logic";
+import { namesAtTable, transcribePaid } from "@/lib/transcription-api";
 import { getCampaignById, isCampaignMember } from "@/lib/db/campaigns";
 import { isPrivateBackendHost } from "@/lib/backend-host";
 import { paidAiAllowedNow, paidAiRefusalResponse } from "@/lib/shared-host";
@@ -24,8 +25,8 @@ const clipSchema = z.object({ audio: z.instanceof(File), campaignId: z.string().
 
 // Speech to text for push-to-talk and dictation. Whichever engine this
 // server has answers (src/lib/stt-logic.ts): the local faster-whisper
-// service (odm-stt on :8870, kept off the network behind this route), the
-// built-in engine, or OpenAI on the server's key. Every path returns
+// service (odm-stt on :8870, kept off the network behind this route), a paid
+// transcription service on the server's key, or the built-in engine. Every path returns
 // { text } so the browser never needs to know which one listened.
 export async function POST(request: Request) {
   const user = await currentUser();
@@ -54,17 +55,17 @@ export async function POST(request: Request) {
     return builtin(audio, language);
   }
   if (backend === "openai") {
-    // OpenAI listens on the host's key (src/lib/shared-host.ts); the
+    // The paid service listens on the host's key (src/lib/shared-host.ts); the
     // campaign named with the clip decides, else the account itself.
     if (campaign) {
       enterUsageScope({ campaignId: campaign.id });
     }
     const paid = !isPrivateBackendHost(openAiSpeechConfig().baseUrl);
-    if (paid && !paidAiAllowedNow()) {
-      return paidAiRefusalResponse("speech");
+    const allowed = !paid || paidAiAllowedNow();
+    if (allowed) {
+      recordUsage({ kind: "stt", role: "dictation", backend: "openai", paid, units: 1 });
     }
-    recordUsage({ kind: "stt", role: "dictation", backend: "openai", paid, units: 1 });
-    return openAi(audio, language);
+    return paidOrBuiltin(audio, language, campaign?.id ?? null, allowed);
   }
   recordUsage({ kind: "stt", role: "dictation", backend: "whisper", paid: false, units: 1 });
   if (backend === "none") {
@@ -121,32 +122,17 @@ async function builtin(audio: File, language: string | null) {
   }
 }
 
-async function openAi(audio: File, language: string | null) {
-  const { baseUrl, apiKey, model } = openAiSpeechConfig();
-  const upstream = new FormData();
-  upstream.set("file", audio, audio.name || "speech.webm");
-  upstream.set("model", model);
-  if (language) {
-    upstream.set("language", language);
+// The paid service first; should it fail or be refused, the built-in engine
+// writes the clip down when it is installed, so a dropped connection costs
+// accuracy and not the player's words.
+async function paidOrBuiltin(audio: File, language: string | null, campaignId: string | null, allowed: boolean) {
+  const heard = allowed ? await transcribePaid(audio, language, campaignId ? namesAtTable(campaignId) : []) : null;
+  if (heard && "text" in heard) {
+    return Response.json(heard);
   }
-  try {
-    const response = await fetch(`${baseUrl}/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}` },
-      body: upstream,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error(`[speech] OpenAI transcription failed (${response.status}): ${detail.slice(0, 300)}`);
-      return Response.json(
-        { error: response.status === 401 ? "OpenAI refused the key for transcription." : "OpenAI could not transcribe that." },
-        { status: 502 },
-      );
-    }
-    const data = (await response.json()) as { text?: string };
-    return Response.json({ text: (data.text ?? "").trim() });
-  } catch {
-    return Response.json({ error: "Could not reach OpenAI for transcription." }, { status: 502 });
+  if (builtinSpeechInstalled() && audio.name.endsWith(".wav")) {
+    recordUsage({ kind: "stt", role: "dictation", backend: "builtin", paid: false, units: 1 });
+    return builtin(audio, language);
   }
+  return heard ? Response.json(heard, { status: 502 }) : paidAiRefusalResponse("speech");
 }
