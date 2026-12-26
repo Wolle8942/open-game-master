@@ -211,6 +211,11 @@ export type ChatRequestOptions = {
   // (src/lib/usage/model-calls.ts): "turn", "claims", "compaction"... Never
   // sent to the backend.
   meta?: { task?: string; turnId?: string; callIndex?: number };
+  // A reader's short form (src/lib/dm/reader-call.ts), which the table waits
+  // on: an agent program answers it at its least effort where the admin set
+  // none for the bookkeeping (src/lib/harness/bridge.ts). Never sent to the
+  // backend.
+  reader?: boolean;
   // Body fields a previous attempt was rejected for, omitted on the retry.
   // Set only by requestCustomMessage's own unsupported-parameter path; no
   // caller outside this module should populate it.

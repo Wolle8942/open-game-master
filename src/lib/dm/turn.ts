@@ -180,6 +180,7 @@ import { PET_TOOL_NAMES } from "@/lib/dm/pet-tools";
 import { SOCIAL_TOOL_NAMES, handleSetNpc } from "@/lib/dm/social-tools";
 import { handleNpcState, NPC_STATE_TOOL_NAMES } from "@/lib/dm/npc-state-tools";
 import { readStateGuard } from "@/lib/dm/npc-state-guard";
+import { openingAhead, readsAhead, stateReaderOnce } from "@/lib/dm/turn-ahead";
 import { stateGuardPrompt } from "@/lib/dm/npc-state-guard-logic";
 import { getNpcByName } from "@/lib/db/npcs";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
@@ -952,6 +953,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   let intentNudged = false;
   // The NPC state guard sends the narrator back once (npc-state-guard.ts).
   let stateNudged = false;
+  const stateReader = stateReaderOnce(campaign, turn);
   // The same single shot for a spell a reply cast with nothing behind it,
   // which its caster's player asked for (issue 570).
   let castNudged = false;
@@ -1316,6 +1318,20 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       !passedTime(turn.conversation, structuredCalls) &&
       turnClockMinutes(campaignId, turn.id) < 60 &&
       !sheets.some((sheet) => justRested(campaignId, sheet.id));
+    // A reply that calls nothing is the story as it will most likely stand:
+    // what the turn asks about it after this read, and its voice's first
+    // words, are started beside it (turn-ahead.ts).
+    if (replyRead && !structuredCalls.length && readsAhead(campaign)) {
+      const likely = withoutOrphanClosers(withoutRollMarkers(salvage.text)).trim();
+      const told = [...turn.narrationParts, likely].join("\n\n");
+      if (likely) {
+        openingAhead(campaign, told);
+        if (!stateNudged) {
+          void readStateGuard(campaign, turn, sheets.map((sheet) => sheet.name), told, turnCalls(turn.conversation, []), stateReader).catch(() => null);
+        }
+        void itemsIn(likely).catch(() => null);
+      }
+    }
     const read = replyRead
       ? await readReply(campaign, sheets, turn, salvage.text, {
           inEncounter,
@@ -2258,7 +2274,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // narration to be told again. A read that fails lets it all stand.
       const stateRead =
         !finalCall && !stateNudged && turn.narrationParts.length > 0
-          ? await readStateGuard(campaign, turn, sheets.map((sheet) => sheet.name), turn.narrationParts.join("\n\n"), turnCalls(turn.conversation, toolCalls))
+          ? await readStateGuard(campaign, turn, sheets.map((sheet) => sheet.name), turn.narrationParts.join("\n\n"), turnCalls(turn.conversation, toolCalls), stateReader)
           : null;
       // With no tools left, only a clash is sent: its retelling needs none,
       // and the npc_state calls a change asks for could not be made.

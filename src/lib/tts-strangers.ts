@@ -32,7 +32,8 @@ function knownPerson(entry: RosterEntry): KnownPerson {
 // strangers among them.
 export function withStrangers(
   campaignId: string,
-  messageId: string,
+  // Null for a passage not stored yet, which every stored one came before.
+  messageId: string | null,
   speech: string,
   lines: readonly SpokenLine[],
   roster: RosterEntry[],
@@ -41,7 +42,7 @@ export function withStrangers(
   const people = roster.filter((entry) => !entry.key.startsWith("role:")).map(knownPerson);
   const memory = newSpeakerMemory();
   const recent = listRecentMessages(campaignId, RECENT_MESSAGES);
-  const at = recent.findIndex((message) => message.id === messageId);
+  const at = messageId === null ? recent.length : recent.findIndex((message) => message.id === messageId);
   for (const message of recent.slice(0, Math.max(0, at)).filter((entry) => entry.authorType === "dm").slice(-RECENT_PASSAGES)) {
     germanSpeakers(speechText(message.content), message.speech ?? [], people, memory);
   }

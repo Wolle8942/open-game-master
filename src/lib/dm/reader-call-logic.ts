@@ -20,7 +20,7 @@ export const READER_REPLY_TOKENS = 3_000;
 // ask for the eight minutes a chapter summary may take
 // (model-client.ts arcTextTimeoutMs).
 export function readerCallOptions(meta: { task: string; turnId?: string }) {
-  return { meta, thinking: false, temperature: 0, maxOutputTokens: READER_REPLY_TOKENS } as const;
+  return { meta, reader: true, thinking: false, temperature: 0, maxOutputTokens: READER_REPLY_TOKENS } as const;
 }
 
 // The text a reader's answer is in, or null when the reply holds none: the

@@ -24,6 +24,18 @@ export function utilityEffortChoices(program: Program, config: Pick<HarnessConfi
   return ["", ...HARNESS_EFFORTS.filter((effort) => !efforts || efforts.includes(effort))];
 }
 
+// The effort of a reader's short form, which the table waits on. A blank
+// bookkeeping effort used to hand it the story's own: with the story on a
+// high effort, every check of a finished passage thought as long as a scene
+// deserves. "low" where the program lists it for the model, else as any
+// bookkeeping run; an effort the admin chose for the bookkeeping stands.
+export function readerEffort(program: Program | null, config: Pick<HarnessConfig, "model" | "utilityModel" | "effort" | "utilityEffort">): HarnessConfig["effort"] {
+  if (config.utilityEffort || !program) return bookkeepingEffort(program, config);
+  const { utilityModel, model } = config;
+  const listed = utilityModel || model ? program.models.find((entry) => entry.id === (utilityModel || model))?.efforts : program.defaultEfforts;
+  return listed?.includes("low") ? "low" : bookkeepingEffort(program, config);
+}
+
 // A model change keeps the effort only where the new models still offer it.
 export function withOfferedEffort<T extends Pick<HarnessConfig, "model" | "utilityModel" | "effort"> & Partial<Pick<HarnessConfig, "utilityEffort">>>(program: Program, config: T): T {
   const story = effortChoices(program, config).includes(config.effort) ? config : { ...config, effort: "" };

@@ -16,6 +16,7 @@ import { replacedVoice } from "@/lib/stock-voices";
 import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
+import { logTiming } from "@/lib/timing-log";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 
 // Narration TTS on the server's speech backend (src/lib/tts-backend.ts: the
@@ -70,6 +71,60 @@ export function unvoicedSpeakers(
     }
   }
   return keys;
+}
+
+// Who reads which part of a passage, and in which voice.
+function passagePlan(
+  speech: string,
+  settings: NarrationSettings,
+  backend: TtsBackend,
+  roster: RosterEntry[],
+  lines: readonly SpokenLine[],
+  speaker: Speaker | null = null,
+) {
+  const lasting = lastingVoices(backend, settings.tableLanguage, settings.ttsVoice);
+  return planSpeech(speech, {
+    narratorVoice: lasting?.narrator ?? settings.ttsVoice,
+    narratorSpeed: settings.ttsSpeed,
+    cast: castOf(lasting ? roster.map((entry) => ({ ...entry, voice: lasting.of(entry) })) : roster),
+    speaker,
+    lines,
+    language: settings.tableLanguage,
+    manners: performsAudioTags(backend.model),
+  });
+}
+
+// The narrator's opening words of a passage the turn is still checking,
+// rendered while it does (src/lib/dm/turn-ahead.ts). Nothing is announced or
+// played: the clip only waits in the renderer's store (tts-render.ts), where
+// the finished passage finds it and is heard at once. A passage the checks
+// change, or one that opens in somebody else's voice, is rendered as before,
+// at the cost of one short request. Never throws.
+export async function voiceOpeningAhead(campaignId: string, text: string, lines: readonly SpokenLine[], settings: NarrationSettings): Promise<void> {
+  try {
+    const speech = speechText(text);
+    if (!speech || ttsBackend().provider === "off") {
+      return;
+    }
+    const backend = await withNarrationModel(ttsBackend());
+    if (backend.provider === "openai" && backend.apiKey !== "" && !isPrivateBackendHost(backend.v1) && !paidAiAllowedNow()) {
+      return;
+    }
+    let roster = voiceRoster(campaignId);
+    let said = lines;
+    if (lastingVoices(backend, settings.tableLanguage, settings.ttsVoice)) {
+      ({ lines: said, roster } = withStrangers(campaignId, null, speech, lines, roster));
+    }
+    const plan = passagePlan(speech, settings, backend, roster, said);
+    if (plan[0]?.speaker !== null) {
+      return;
+    }
+    const started = Date.now();
+    await renderSpeech(speechRequests(plan).slice(0, 1), backend);
+    logTiming("voice_ahead", { ms: Date.now() - started });
+  } catch (error) {
+    console.warn(`[tts] an opening was not voiced ahead: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 // Narration that has fallen behind. A table's passages are read in the
@@ -174,19 +229,12 @@ export function enqueueNarrationAudio(
         }
         // Prose in the narrator's voice, each attributed line in its
         // speaker's own, concatenated into the one file the transcript keys.
-        const plan = planSpeech(speech, {
-          narratorVoice: lasting?.narrator ?? settings.ttsVoice,
-          narratorSpeed: settings.ttsSpeed,
-          cast: castOf(lasting ? roster.map((entry) => ({ ...entry, voice: lasting.of(entry) })) : roster),
-          speaker,
-          lines: said,
-          language: settings.tableLanguage,
-          manners: performsAudioTags(backend.model),
-        });
+        const plan = passagePlan(speech, settings, backend, roster, said, speaker);
         clips = await renderSpeech(speechRequests(plan), backend, (audio) => {
           const first = !live.chunks.length;
           pushLiveNarration(live, audio);
           if (first) {
+            logTiming("voice_first_sound", { message: messageId, ms: Date.now() - queuedAt });
             // The first words exist: the table may start listening now.
             // "live" tells a client that fetches its audio whole (the apps,
             // which send a token no audio element can) to read this one as
@@ -215,6 +263,7 @@ export function enqueueNarrationAudio(
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, Buffer.concat(clips));
       closeLiveNarration(messageId, live, "done");
+      logTiming("voice_done", { message: messageId, ms: Date.now() - queuedAt, chars: speech.length });
       narrationLists.delete(campaignId);
       publishPersisted(campaignId, "tts_ready", { messageId, url });
     },

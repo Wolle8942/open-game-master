@@ -1,3 +1,4 @@
+import { logTiming } from "@/lib/timing-log";
 import {
   customBackendIsPaid,
   localContextTokens,
@@ -539,6 +540,11 @@ async function attempt(
   const result = background ? await counted() : await asInteractive(route.key, counted);
   const durationMs = Date.now() - started - waited;
   const firstTokenMs = firstTokenAt ? firstTokenAt - started - waited : undefined;
+
+  // Upkeep nobody waits on is left out: the log is read for the table's wait.
+  if (!background) {
+    logTiming("model", { task, turn: options.meta?.turnId, call: options.meta?.callIndex, ms: durationMs, firstWordMs: firstTokenMs, failed: result.error ? "yes" : undefined });
+  }
 
   if (result.usage) {
     recordUsage({

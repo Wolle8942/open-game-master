@@ -118,6 +118,26 @@ export async function resolveHarnessBinary(id: HarnessId, config = harnessConfig
   return findBinary(ADAPTERS[id].binaryNames, explicit);
 }
 
+// What a program listed the last time it was asked, however long ago, for a
+// run the table waits on: its models and their efforts hardly change, and
+// asking again starts the program three times over. A list gone stale is
+// asked for anew behind the run. Null only when it cannot be asked at all.
+export async function listedHarness(id: HarnessId): Promise<HarnessStatus | null> {
+  const cached = cache().get(id);
+  if (!cached) {
+    return probeHarness(id).catch(() => null);
+  }
+  if (Date.now() - cached.checkedAt >= STATUS_TTL_MS && !refreshing.has(id)) {
+    refreshing.add(id);
+    void probeHarness(id)
+      .catch(() => null)
+      .finally(() => refreshing.delete(id));
+  }
+  return cached;
+}
+
+const refreshing = new Set<HarnessId>();
+
 export async function probeHarness(id: HarnessId, options: { refresh?: boolean; phone?: boolean } = {}): Promise<HarnessStatus> {
   const cached = cache().get(id);
   if (!options.refresh && cached && Date.now() - cached.checkedAt < STATUS_TTL_MS) {

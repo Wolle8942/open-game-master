@@ -24,7 +24,7 @@ export type StateReader = (messages: { role: "system" | "user"; content: string 
 
 const PARTY_MOVES = new Set(["move_party", "travel"]);
 
-const utilityReader =
+export const utilityReader =
   (campaign: Campaign, turn: DmTurn): StateReader =>
   async (messages) => {
     const reply = await askReader(campaign.settings, messages, { task: "npc_state_guard", turnId: turn.id });
