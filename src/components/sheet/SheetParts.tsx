@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { GameIcon } from "@/components/ui/GameIcon";
+import { useLanguageBooks } from "@/components/language-books";
 import { GameTerm } from "@/components/ui/GameTerm";
 import { InfoChipList } from "@/components/ui/InfoDialog";
 import { CountPop } from "@/components/ui/Reveal";
@@ -296,19 +297,31 @@ export function TrainingLines({
     if (capHit !== capFirst) return capHit;
     return title;
   };
+  // A language of the table's own with a dictionary opens it from here.
+  const { book, open } = useLanguageBooks();
   const rows: Array<[string, string[], string?]> = [
-    [t("Languages"), proficiencies.languages],
+    [t("Languages"), proficiencies.languages.filter((name) => !book(name))],
     [t("Tools"), proficiencies.tools],
     // "Light" alone is also a lamp's word: armor asks under its own context.
     [t("Armor"), proficiencies.armor, "sheet.training.armor"],
     [t("Weapons", { context: "sheet.training.weapons" }), proficiencies.weapons],
   ];
+  const books = [...new Set(proficiencies.languages)].filter((name) => book(name));
   return (
     <dl className="stagger-up grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-      {rows.map(([label, values, context]) => (
+      {rows.map(([label, values, context], at) => (
         <div key={label} className="contents">
           <dt className="text-stone-500">{label}</dt>
-          <dd className="text-stone-200">{values.length ? [...new Set(values.map((value) => localizeValue(value, context)))].join(", ") : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}</dd>
+          <dd className="text-stone-200">{values.length ? [...new Set(values.map((value) => localizeValue(value, context)))].join(", ") : at === 0 && books.length ? null : <span className="text-stone-400">{t("none", { context: "sheet.training.none" })}</span>}{at === 0
+            ? books.map((name, place) => (
+                <span key={name}>
+                  {place || values.length ? ", " : ""}
+                  <button type="button" onClick={() => open(name)} title={t("Open the dictionary")} aria-haspopup="dialog" data-testid="sheet-language-book" className="relative cursor-help rounded-sm underline decoration-amber-500/60 decoration-dotted after:absolute after:-inset-x-1 after:-inset-y-3 underline-offset-2 transition-colors hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400">
+                    {name}
+                  </button>
+                </span>
+              ))
+            : null}</dd>
         </div>
       ))}
       {conditional.length ? (

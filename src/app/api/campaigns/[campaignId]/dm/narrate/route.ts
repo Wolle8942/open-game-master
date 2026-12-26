@@ -170,7 +170,7 @@ export async function POST(
     void enqueueNarrationAudio(
       campaignId,
       message.id,
-      content,
+      message.content,
       message.speech,
       campaign.gameSettings,
       speaker,

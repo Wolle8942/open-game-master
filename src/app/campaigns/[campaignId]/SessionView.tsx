@@ -115,6 +115,7 @@ import { AudioWaitingBanner } from "@/app/campaigns/[campaignId]/AudioWaitingBan
 import { EmbeddingLanguageBanner } from "@/app/campaigns/[campaignId]/EmbeddingLanguageBanner";
 import { revealSettingsRow } from "@/app/campaigns/[campaignId]/reveal-settings-row";
 import { seesEmbeddingWarning } from "@/lib/embedding-language-logic";
+import { readingKey } from "@/lib/language/understands-logic";
 import { useEmbeddingWarning } from "@/lib/use-embedding-warning";
 import { turnCharacterId, turnFromEncounter, turnHudBudget } from "@/lib/battlemap/hand-table";
 
@@ -701,6 +702,7 @@ export function SessionView({
             sheets,
             variantRules: {
               supplies: campaign?.gameSettings?.variantRules?.supplies ?? false,
+              levelUp: campaign?.gameSettings?.levelUp ?? false,
               popScares: campaign?.settings ? scaresOn(campaign.settings, campaign.gameSettings?.safety?.boundaries) : false,
             },
             tableTimer: state.tableTimer,
@@ -1561,6 +1563,7 @@ export function SessionView({
       <SessionHeader
         title={campaign.title}
         scene={sceneWithWords(campaign.scene, campaign.party, sheets)}
+        clock={campaign.clock}
         user={me}
         dice3d={dice3d}
         onToggleDice3d={toggleDice3d}
@@ -1896,6 +1899,7 @@ export function SessionView({
         userId={me?.id ?? ""}
         steersStory={steersStory}
         canTakeDown={caps.adjudicates}
+        reading={readingKey(state.sheets, me?.id ?? "")}
         onDismiss={dismissHandout}
       />
       <Suspense fallback={null}>
