@@ -260,6 +260,8 @@ export const EVENT_AUDIENCE: Readonly<Record<string, Audience>> = {
   media_status: TABLE,
   tts_stream: TABLE,
   tts_ready: TABLE,
+  // A screen plays a passage, or is through with it (messages/[messageId]/heard).
+  narration_heard: TABLE,
   ambience_changed: TABLE,
   ambience_sting: TABLE,
   // Voice: who is on the call and who is speaking; signals carry no story.

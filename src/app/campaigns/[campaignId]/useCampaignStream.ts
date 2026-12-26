@@ -9,6 +9,7 @@ import { isHaltedTurnNotice, type CampaignMember, type SessionUser } from "@/lib
 import type { CoordinationPhase } from "@/lib/dm/coordination-logic";
 import type { TableWaitView } from "@/lib/dm/table-wait-logic";
 import { coalesceRefresh } from "@/app/campaigns/[campaignId]/coalesce";
+import { closeOutcomeHold, offerBoard, offerFight, openOutcomeHold, outcomeSnapshot, showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { createStreamNotice, createStreamWatchdog } from "@/app/campaigns/[campaignId]/streamWatchdog";
 import {
   appendDmDraft,
@@ -1507,6 +1508,9 @@ const EPHEMERAL_EVENTS = [
   "news_updated",
   "cast_updated",
   "tts_stream",
+  // Another screen plays a passage, or is through with it: read by the hold
+  // on a fight's end alone (outcome-hold-logic.ts).
+  "narration_heard",
   "dm_status",
   // Who the DM waits on before its next turn (src/lib/dm/table-wait.ts).
   // The whole view each time, and the snapshot carries it for a reload.
@@ -1792,6 +1796,16 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         },
       });
       shownRef.current = true;
+      // After the dispatch, so what it kept from after this snapshot lands
+      // on top of it.
+      outcomeSnapshot({
+        narrated: data.campaign?.gameSettings?.dmMode === "ai" && !data.testFight,
+        voiced: Boolean(data.campaign?.gameSettings?.ttsEnabled),
+        fight: data.encounter ?? null,
+        dmStatus: data.dmStatus ?? "idle",
+        paused: Boolean(data.tableBreak),
+        lastSeq,
+      });
       return lastSeq;
     } catch {
       // Only a page with nothing to show says the server is out of reach. A
@@ -1846,7 +1860,10 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     () =>
       coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/battle-map${tableQuery}`),
-        (body) => dispatch({ type: "battleMap", view: JSON.parse(body).view ?? null }),
+        (body) => {
+          const view = (JSON.parse(body).view as PlayerMapView | null) ?? null;
+          offerBoard(view !== null, () => dispatch({ type: "battleMap", view }));
+        },
       ),
     [campaignId, tableQuery],
   );
@@ -1857,7 +1874,10 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     () =>
       coalesceRefresh(
         () => fetchBody(`/api/campaigns/${campaignId}/encounter`),
-        (body) => dispatch({ type: "encounter", encounter: JSON.parse(body).encounter ?? null }),
+        (body) => {
+          const encounter = (JSON.parse(body).encounter as PublicEncounter | null) ?? null;
+          offerFight(encounter, () => dispatch({ type: "encounter", encounter }));
+        },
       ),
     [campaignId],
   );
@@ -1928,6 +1948,8 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   useEffect(() => {
     let source: EventSource | null = null;
     let cancelled = false;
+    // Keeps a fight's end back until the story has told it.
+    const hold = openOutcomeHold(campaignId);
     let probe: ReturnType<typeof setTimeout> | null = null;
     // True from the first drop until the stream comes back, so the open
     // that follows is known to be a reconnect.
@@ -2047,73 +2069,80 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             EPHEMERAL_EVENT_SET.has(eventType) || !event.lastEventId
               ? null
               : Number(event.lastEventId);
-          // The two values that tick fastest go to the live store, read by
-          // the draft bubble and the voice dock alone (liveStore.ts).
-          if (eventType === "dm_delta") {
-            appendDmDraft(String(payload.text ?? ""), payload.lines, payload.rolls);
-          } else if (eventType === "dm_draft_reset") {
-            replaceDmDraft(String(payload.text ?? ""));
-          } else if (eventType === "dm_draft_seq") {
-            setDmDraftSeq(typeof payload.seq === "number" ? payload.seq : null);
-          } else if (eventType === "voice_speaking") {
-            setVoiceSpeaking({ userId: String(payload.userId ?? ""), at: Date.now() });
-          } else if (eventType === "message_added" && endsDmTurn(payload.message as CampaignMessage)) {
-            landDmDraft((payload.message as CampaignMessage).id);
-          } else if (eventType === "message_updated" || eventType === "message_translated") {
-            announcePassageRedraw();
-          }
-          dispatch({ type: "event", eventType, seq, payload });
-          // A control outside this state that follows the GM's turns (the
-          // test fight's turn trace) hears them here.
-          if (eventType === "dm_status") {
-            announceDmStatus(campaignId, payload.state);
-          }
-          if (eventType === "note_suggested") {
-            void refreshNotes();
-          }
-          // The recap reader, the Sessions list and the between-sessions
-          // card hear their own events (session-recaps-client.ts).
-          if (eventType === "session_recap_updated" || eventType === "session_recap_progress" || eventType === "session_recap_discord") {
-            announceRecapEvent(campaignId, eventType, payload);
-            if (eventType === "session_recap_updated") void refreshNotes();
-          }
-          // A rewind, imported prep (a dozen tables at once), or a change in
-          // who holds authority: everything again from the snapshot endpoint.
-          if (reloadsSnapshot(eventType, payload)) {
-            resync();
-          }
-          if (eventType === "side_activity") {
-            void refreshSideChat();
-          }
-          if (eventType === "whisper_activity") {
-            void refreshWhispers();
-          }
-          if (eventType === "ask_activity") {
-            void refreshAsks();
-          }
-          if (eventType === "facts_updated") {
-            void refreshFacts();
-          }
-          if (refreshesBattleMap(eventType, boardUpRef.current)) {
-            void refreshBattleMap();
-          }
-
-          if (eventType === "map_ping") {
-            const ping = payload as unknown as MapPing;
-            if (typeof ping?.x === "number" && typeof ping?.y === "number") {
-              dispatch({ type: "mapPing", ping });
+          // The seq guard is for replays. An event the hold kept is older than
+          // what was applied meanwhile, and is still news to this screen.
+          const apply = (appliedSeq: number | null) => {
+            // The two values that tick fastest go to the live store, read by
+            // the draft bubble and the voice dock alone (liveStore.ts).
+            if (eventType === "dm_delta") {
+              appendDmDraft(String(payload.text ?? ""), payload.lines, payload.rolls);
+            } else if (eventType === "dm_draft_reset") {
+              replaceDmDraft(String(payload.text ?? ""));
+            } else if (eventType === "dm_draft_seq") {
+              setDmDraftSeq(typeof payload.seq === "number" ? payload.seq : null);
+            } else if (eventType === "voice_speaking") {
+              setVoiceSpeaking({ userId: String(payload.userId ?? ""), at: Date.now() });
+            } else if (eventType === "message_added" && endsDmTurn(payload.message as CampaignMessage)) {
+              landDmDraft((payload.message as CampaignMessage).id);
+            } else if (eventType === "message_updated" || eventType === "message_translated") {
+              announcePassageRedraw();
             }
-          }
-          if (refreshesEncounter(eventType, capsRef.current.enemyNumbers)) {
-            void refreshEncounter();
-          }
-          if (
-            eventType === "roll_result" &&
-            (payload.roll as { hidden?: boolean } | undefined)?.hidden &&
-            (capsRef.current.adjudicates || capsRef.current.steersStory)
-          ) {
-            void refreshRolls();
-          }
+            dispatch({ type: "event", eventType, seq: appliedSeq, payload });
+            // A control outside this state that follows the GM's turns (the
+            // test fight's turn trace) hears them here.
+            if (eventType === "dm_status") {
+              announceDmStatus(campaignId, payload.state);
+            }
+            if (eventType === "note_suggested") {
+              void refreshNotes();
+            }
+            // The recap reader, the Sessions list and the between-sessions
+            // card hear their own events (session-recaps-client.ts).
+            if (eventType === "session_recap_updated" || eventType === "session_recap_progress" || eventType === "session_recap_discord") {
+              announceRecapEvent(campaignId, eventType, payload);
+              if (eventType === "session_recap_updated") void refreshNotes();
+            }
+            // A rewind, imported prep (a dozen tables at once), or a change in
+            // who holds authority: everything again from the snapshot endpoint.
+            if (reloadsSnapshot(eventType, payload)) {
+              resync();
+            }
+            if (eventType === "side_activity") {
+              void refreshSideChat();
+            }
+            if (eventType === "whisper_activity") {
+              void refreshWhispers();
+            }
+            if (eventType === "ask_activity") {
+              void refreshAsks();
+            }
+            if (eventType === "facts_updated") {
+              void refreshFacts();
+            }
+            if (refreshesBattleMap(eventType, boardUpRef.current)) {
+              void refreshBattleMap();
+            }
+
+            if (eventType === "map_ping") {
+              const ping = payload as unknown as MapPing;
+              if (typeof ping?.x === "number" && typeof ping?.y === "number") {
+                dispatch({ type: "mapPing", ping });
+              }
+            }
+            if (refreshesEncounter(eventType, capsRef.current.enemyNumbers)) {
+              void refreshEncounter();
+            }
+            if (
+              eventType === "roll_result" &&
+              (payload.roll as { hidden?: boolean } | undefined)?.hidden &&
+              (capsRef.current.adjudicates || capsRef.current.steersStory)
+            ) {
+              void refreshRolls();
+            }
+          };
+          let kept = false;
+          hold.offer(eventType, seq, payload, () => apply(kept ? null : seq));
+          kept = true;
         } catch {
           // malformed event; ignore
         }
@@ -2159,6 +2188,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
 
     return () => {
       cancelled = true;
+      closeOutcomeHold(hold);
       notice.cancel();
       if (probe !== null) {
         clearTimeout(probe);
@@ -2197,6 +2227,14 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // same channel as the server's so volume and muting apply.
   const playSting = useCallback((cue: string) => dispatch({ type: "sting", cue }), []);
 
+  // Handed to the controls that act on the board: a player who acts in a
+  // fight whose end is still held is shown it rather than left with a board
+  // that no longer answers.
+  const refreshBoardAfterActing = useCallback(() => {
+    showHeldOutcome();
+    return refreshBattleMap();
+  }, [refreshBattleMap]);
+
   return {
     state,
     markFxPlayed,
@@ -2212,7 +2250,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     refreshWhispers,
     refreshAsks,
     refreshFacts,
-    refreshBattleMap,
+    refreshBattleMap: refreshBoardAfterActing,
     refreshEncounter,
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { borrowerReactors, companionReactors, gmTurnCompanion, gmTurnDominated, initiativeCharacter, offTurnReactors, selectedCharacter } from "@/lib/player-characters";
 
 import { ChevronDown, CircleHelp, SlidersHorizontal } from "lucide-react";
@@ -830,6 +831,7 @@ function HandInner({
           }
         } else {
           say(data.error || t("Could not send your action."));
+          showHeldOutcome();
           return;
         }
       }

@@ -1850,6 +1850,8 @@ const enemyTurns = {};
 // hurt, and a table the AI runs for the lead to fix, with two. The scenario
 // ends the lead's fight, so the app has one of its own.
 const takeOut = {};
+// An AI table in a fight its narrator ends (992-outcome-hold).
+let outcomeTable = "";
 {
   const { invokeEngine } = await import("../../src/lib/dm/invoke.ts");
   const { dice, clearDice } = await import("../lib/enforce-world.mjs");
@@ -1896,6 +1898,7 @@ const takeOut = {};
       leadApp: await fielded(`Take Out Lead Table (${viewport}, app)`, { human: false, count: 2 }),
     };
   }
+  outcomeTable = (await fielded("Outcome Table", { human: false, count: 2 })).id;
 }
 
 // A person's horror table in a fight with a monster the genre presents as a
@@ -6951,6 +6954,7 @@ const ids = {
   fightInBuilding,
   enemyTurns,
   takeOut,
+  outcomeTable,
   revealTables,
   castPortraitTables,
   formTables,
@@ -7076,6 +7080,7 @@ const ids = {
     [prepared.id]: PREP_TITLE,
     [tourTable.id]: TOUR_TITLE,
     [prepSource.id]: PREP_SOURCE_TITLE,
+    [outcomeTable]: "Outcome Table",
     [offerTable.id]: OFFER_TITLE,
     ...Object.fromEntries(Object.entries(closing).map(([viewport, id]) => [id, `Closing Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(bondTables).map(([viewport, table]) => [table.id, `Bonds Table (${viewport})`])),
