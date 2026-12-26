@@ -9,7 +9,7 @@ import { publishMediaStatus } from "@/lib/dm/images";
 import { enqueueMediaJob } from "@/lib/media-queue";
 import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
-import { closeLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
+import { closeLiveNarration, keepLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
 import { withStrangers } from "@/lib/tts-strangers";
 import { isElevenModelId, performsAudioTags } from "@/lib/model-registry/catalog-logic";
 import { replacedVoice } from "@/lib/stock-voices";
@@ -17,6 +17,7 @@ import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/li
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
 import { logTiming } from "@/lib/timing-log";
+import { afterOpening } from "@/lib/tts-opening-logic";
 import type { TableLanguage } from "@/lib/schemas/game-settings-options";
 
 // Narration TTS on the server's speech backend (src/lib/tts-backend.ts: the
@@ -127,6 +128,65 @@ export async function voiceOpeningAhead(campaignId: string, text: string, lines:
   }
 }
 
+// A passage's opening read to the table while the narrator still writes the
+// rest (tts-opening-logic.ts says which words). It is a listening item of
+// its own, under an id no message has: a client plays it and then, in line
+// behind it, what the finished passage has left to say. The passage's file
+// is saved whole. A passage that no longer begins with these words is read
+// from its start, as if nothing had been said.
+type HeardOpening = { text: string; audio: Buffer };
+
+declare global {
+  var __odmHeardOpenings: Map<string, HeardOpening> | undefined;
+}
+
+function heardOpenings(): Map<string, HeardOpening> {
+  return (globalThis.__odmHeardOpenings ??= new Map());
+}
+
+export function forgetOpening(campaignId: string): void {
+  heardOpenings().delete(campaignId);
+}
+
+// On the table's own narration lane, so it is heard after the passage before
+// it and ahead of the one it opens. Never announced as failed: the finished
+// passage is then simply read whole.
+export function speakOpening(campaignId: string, text: string, settings: NarrationSettings): Promise<void> {
+  const opening = speechText(text).replace(/\s+/g, " ");
+  if (!opening || ttsBackend().provider === "off") {
+    return Promise.resolve();
+  }
+  const queuedAt = Date.now();
+  const id = `opening-${crypto.randomUUID()}`;
+  return enqueueMediaJob(
+    `tts ${id}`,
+    async () => {
+      const live = openLiveNarration(campaignId, id);
+      try {
+        const backend = await withNarrationModel(ttsBackend());
+        if (backend.provider === "openai" && backend.apiKey !== "" && !isPrivateBackendHost(backend.v1) && !paidAiAllowedNow()) {
+          closeLiveNarration(id, live, "failed");
+          return;
+        }
+        const clips = await renderSpeech(speechRequests(passagePlan(opening, settings, backend, [], [])), backend, (audio) => {
+          const first = !live.chunks.length;
+          pushLiveNarration(live, audio);
+          if (first) {
+            logTiming("voice_opening", { ms: Date.now() - queuedAt });
+            publishEphemeral(campaignId, "tts_stream", { messageId: id, url: `${narrationAudioUrl(campaignId, id, queuedAt)}&live=1` });
+          }
+        });
+        keepLiveNarration(id, live);
+        heardOpenings().set(campaignId, { text: opening, audio: Buffer.concat(clips) });
+      } catch (error) {
+        closeLiveNarration(id, live, "failed");
+        console.warn(`[tts] an opening was not read ahead: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    },
+    `tts:${campaignId}`,
+  );
+}
+
 // Narration that has fallen behind. A table's passages are read in the
 // order they were written, so one stalled speech request used to hold every
 // later passage behind it, and the voice drifted further from the text with
@@ -230,7 +290,15 @@ export function enqueueNarrationAudio(
         // Prose in the narrator's voice, each attributed line in its
         // speaker's own, concatenated into the one file the transcript keys.
         const plan = passagePlan(speech, settings, backend, roster, said, speaker);
-        clips = await renderSpeech(speechRequests(plan), backend, (audio) => {
+        // The opening the table has heard already is not read to it twice.
+        const heard = options.onDemand ? undefined : heardOpenings().get(campaignId);
+        const [begins] = plan;
+        const left = heard && begins?.speaker === null && !begins.how ? afterOpening(begins.text, heard.text) : null;
+        if (!options.onDemand) {
+          forgetOpening(campaignId);
+        }
+        const toRead = left === null ? plan : [{ ...begins, text: left }, ...plan.slice(1)];
+        clips = await renderSpeech(speechRequests(toRead), backend, (audio) => {
           const first = !live.chunks.length;
           pushLiveNarration(live, audio);
           if (first) {
@@ -242,6 +310,9 @@ export function enqueueNarrationAudio(
             publishEphemeral(campaignId, "tts_stream", { messageId, url: `${url}&live=1` });
           }
         });
+        if (heard && left !== null) {
+          clips.unshift(heard.audio);
+        }
       } catch (error) {
         closeLiveNarration(messageId, live, "failed");
         const reason = error instanceof PaidAiRefusedError ? error.message : describeSpeechFailure(error, backend);

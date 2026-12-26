@@ -14,7 +14,13 @@ import type { DmTurn } from "@/lib/db/dm-turns";
 import { utilityOnAgentProgram } from "@/lib/dm/model";
 import { utilityReader, type StateReader } from "@/lib/dm/npc-state-guard";
 import { modelTextLines } from "@/lib/dm/speech-lines";
-import { voiceOpeningAhead } from "@/lib/tts";
+import { getActiveEncounter } from "@/lib/db/encounters";
+import { repeatsEarlierNarration } from "@/lib/dm/narration-tidy-logic";
+import { mostlyEnglishNarration } from "@/lib/language/text-logic";
+import { lineViolations } from "@/lib/dm/safety-lines-logic";
+import { recentGmNarrations } from "@/lib/dm/turn-context";
+import { forgetOpening, speakOpening, voiceOpeningAhead } from "@/lib/tts";
+import { settledOpening } from "@/lib/tts-opening-logic";
 
 // Only where the readers run beside each other: a local model server reads
 // one prompt at a time, and a second question would only push the first's
@@ -50,4 +56,57 @@ export function openingAhead(campaign: Campaign, narration: string): void {
   if (campaign.gameSettings.ttsEnabled) {
     void voiceOpeningAhead(campaign.id, narration, modelTextLines(campaign, narration, []), campaign.gameSettings);
   }
+}
+
+export type OpeningReader = {
+  // The next words one model call shows the table.
+  push: (text: string) => void;
+  // A new call begins.
+  begin: () => void;
+  // Whether the table was given an opening this run.
+  spoke: () => boolean;
+};
+
+// Reads the opening of the turn's story aloud while the rest is written, at
+// most once a run and only where it will most likely stand: the first
+// narration of the turn, not in a fight before anything was rolled (such a
+// telling is often sent back to the dice), nothing beside a private answer,
+// and none of what the checks at the end always take out (a line the table
+// drew, a passage told before, the wrong language).
+export function openingReader(campaign: Campaign, turn: DmTurn): OpeningReader {
+  let written = "";
+  let spoke = false;
+  const never = !campaign.gameSettings.ttsEnabled || !readsAhead(campaign) || turn.playerWhisperIds.length > 0;
+  // This call's words hold no opening to read; the next call's may.
+  let closed = false;
+  forgetOpening(campaign.id);
+  const settings = campaign.gameSettings;
+  return {
+    begin() {
+      written = "";
+      closed = false;
+    },
+    push(text) {
+      if (never || spoke || closed || turn.narrationParts.length) {
+        return;
+      }
+      written += text;
+      const opening = settledOpening(written);
+      if (opening === null || (opening && getActiveEncounter(campaign.id) && !turn.rollIds.length)) {
+        return;
+      }
+      if (
+        !opening ||
+        lineViolations(opening, settings.safety?.lines ?? [], settings.tableLanguage).length ||
+        mostlyEnglishNarration(opening, settings.tableLanguage) ||
+        repeatsEarlierNarration(opening, recentGmNarrations(campaign.id))
+      ) {
+        closed = true;
+        return;
+      }
+      spoke = true;
+      void speakOpening(campaign.id, opening, settings);
+    },
+    spoke: () => spoke,
+  };
 }
