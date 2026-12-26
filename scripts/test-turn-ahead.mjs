@@ -29,6 +29,7 @@ const { handleNpcState } = await import("../src/lib/dm/npc-state-tools.ts");
 const { getCampaignById } = await import("../src/lib/db/campaigns.ts");
 const { startDmTurn } = await import("../src/lib/dm/turn.ts");
 const { stateReaderOnce } = await import("../src/lib/dm/turn-ahead.ts");
+const { enqueueNarrationAudio, forgetOpening, speakOpening } = await import("../src/lib/tts.ts");
 const { afterOpening, settledOpening } = await import("../src/lib/tts-opening-logic.ts");
 const { readerEffort } = await import("../src/lib/harness/effort-choices.ts");
 const { handleMcpRequest } = await import("../src/lib/agents/mcp-server.ts");
@@ -140,9 +141,10 @@ await test("an opening is whole sentences of plain narration, before anybody spe
   assert.equal(settledOpening(`${first} „Kommt`), first);
   assert.equal(settledOpening("Der Wirt sagt: „Kommt"), "", "too short to start on");
   assert.equal(settledOpening(`${first} [roll:1] ${second} Die`), "", "marks are not prose");
-  assert.equal(afterOpening(`${first} ${second}`, first), second);
+  assert.deepEqual(afterOpening(`${first} ${second}`, first), { said: first, rest: second });
+  assert.deepEqual(afterOpening(first, first), { said: first, rest: "" }, "heard to its end, not unheard");
+  assert.deepEqual(afterOpening(`${first} Anders. Ende.`, `${first} ${second}`), { said: first, rest: "Anders. Ende." }, "on from the sentence that changed");
   assert.equal(afterOpening(`Anders. ${second}`, first), null);
-  assert.equal(afterOpening(first, first), null);
 });
 
 // What the table is told to play, and what each address answers with.
@@ -182,6 +184,42 @@ await test("the opening is heard while the rest is written, and only the rest af
   assert.ok(liveNarrationStream(campaign.id, heard[0].messageId), "whoever has it in line can still fetch it");
   const file = path.join(process.cwd(), "public", "generated-audio", campaign.id, `${message.id}.mp3`);
   assert.equal(fs.statSync(file).size, 4_000, "the saved passage is whole");
+});
+
+// Reported from play on 2026-12-26: whenever somebody spoke right after the
+// opening, everything up to that line was read twice.
+await test("an opening somebody speaks right after is not read again", async () => {
+  const lead1 = "The innkeeper sets down his cloth, looks from one face to the next and lowers his voice until the fire is almost louder than he is.";
+  const { events, message } = await play([[{ text: `${lead1} "Nobody goes down there," ` }, { wait: RUN_MS }, { text: `Rugo says. ${D}` }]], "I ask the innkeeper about the cellar.");
+  assert.equal(events.filter((event) => event.type === "tts_stream").length, 2);
+  assert.equal(spoken.filter((request) => request.input.includes("sets down his cloth")).length, 1, JSON.stringify(spoken));
+  assert.ok(spoken.length > 1 && spoken.some((request) => request.input.includes("Nobody goes down there")), JSON.stringify(spoken));
+  assert.ok(message.content.includes("sets down his cloth"));
+});
+
+await test("the next turn starting does not make the last passage forget its opening", async () => {
+  const settings = { ttsVoice: "reader" };
+  const words = "The bell tolls twice across the harbour, and every gull on the pier takes wing at once into the grey morning above the masts.";
+  spoken.length = 0;
+  void speakOpening(campaign.id, words, settings);
+  const passage = enqueueNarrationAudio(campaign.id, "m-next-turn", `${words} Then it is still.`, [], settings);
+  forgetOpening(campaign.id);
+  await passage;
+  assert.deepEqual(spoken.map((request) => request.input), [words, "Then it is still."]);
+});
+
+await test("a passage heard whole is saved and not offered to be played again", async () => {
+  const settings = { ttsVoice: "reader" };
+  const words = "The tide creeps over the flagstones and takes the last of the chalk marks with it, one careful line after another, until none is left.";
+  const chunks = [];
+  const stop = subscribe(campaign.id, (chunk) => chunks.push(chunk));
+  spoken.length = 0;
+  void speakOpening(campaign.id, words, settings);
+  await enqueueNarrationAudio(campaign.id, "m-heard", words, [], settings);
+  stop();
+  assert.equal(spoken.length, 1);
+  assert.ok(!chunks.some((chunk) => chunk.startsWith("event: tts_stream") && chunk.includes("m-heard")));
+  assert.ok(chunks.some((chunk) => chunk.includes("event: tts_ready") && chunk.includes('"heard":true')), "the replay button gets its file");
 });
 
 await test("a story told anew after its opening is read from its start", async () => {

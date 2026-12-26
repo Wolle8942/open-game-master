@@ -134,7 +134,11 @@ export async function voiceOpeningAhead(campaignId: string, text: string, lines:
 // behind it, what the finished passage has left to say. The passage's file
 // is saved whole. A passage that no longer begins with these words is read
 // from its start, as if nothing had been said.
-type HeardOpening = { text: string; audio: Buffer };
+//
+// Known from the moment it is asked for, so the passage takes it as it is
+// queued, whatever the next turn does while it waits its place; the audio is
+// there by the time the passage's turn on the lane comes, or never.
+type HeardOpening = { text: string; audio: Buffer | null };
 
 declare global {
   var __odmHeardOpenings: Map<string, HeardOpening> | undefined;
@@ -156,6 +160,8 @@ export function speakOpening(campaignId: string, text: string, settings: Narrati
   if (!opening || ttsBackend().provider === "off") {
     return Promise.resolve();
   }
+  const spoken: HeardOpening = { text: opening, audio: null };
+  heardOpenings().set(campaignId, spoken);
   const queuedAt = Date.now();
   const id = `opening-${crypto.randomUUID()}`;
   return enqueueMediaJob(
@@ -177,7 +183,7 @@ export function speakOpening(campaignId: string, text: string, settings: Narrati
           }
         });
         keepLiveNarration(id, live);
-        heardOpenings().set(campaignId, { text: opening, audio: Buffer.concat(clips) });
+        spoken.audio = Buffer.concat(clips);
       } catch (error) {
         closeLiveNarration(id, live, "failed");
         console.warn(`[tts] an opening was not read ahead: ${error instanceof Error ? error.message : String(error)}`);
@@ -237,6 +243,12 @@ export function enqueueNarrationAudio(
   const latest = (globalThis.__odmNarrationLatest ??= new Map());
   const seq = ++narrationSeq;
   latest.set(campaignId, seq);
+  // The opening this passage begins with, if the table was read one.
+  const waiting = options.onDemand || (speaker && speaker.kind !== "narrator") ? undefined : heardOpenings().get(campaignId);
+  const opening = waiting && afterOpening(speech.replace(/\s+/g, " "), waiting.text) ? waiting : undefined;
+  if (opening) {
+    forgetOpening(campaignId);
+  }
   const queuedAt = Date.now();
   return enqueueMediaJob(
     `tts ${messageId}`,
@@ -260,6 +272,8 @@ export function enqueueNarrationAudio(
       const url = narrationAudioUrl(campaignId, messageId, version);
       const live = openLiveNarration(campaignId, messageId);
       let clips: Buffer[];
+      // The table has heard the whole passage already.
+      let allHeard = false;
       try {
         let roster: RosterEntry[] = [];
         try {
@@ -291,13 +305,13 @@ export function enqueueNarrationAudio(
         // speaker's own, concatenated into the one file the transcript keys.
         const plan = passagePlan(speech, settings, backend, roster, said, speaker);
         // The opening the table has heard already is not read to it twice.
-        const heard = options.onDemand ? undefined : heardOpenings().get(campaignId);
+        const heard = opening?.audio ? opening : undefined;
         const [begins] = plan;
         const left = heard && begins?.speaker === null && !begins.how ? afterOpening(begins.text, heard.text) : null;
-        if (!options.onDemand) {
-          forgetOpening(campaignId);
-        }
-        const toRead = left === null ? plan : [{ ...begins, text: left }, ...plan.slice(1)];
+        // Somebody speaking right after the opening leaves the narrator's
+        // first part with nothing more to say.
+        const toRead = left === null ? plan : [...(left.rest ? [{ ...begins, text: left.rest }] : []), ...plan.slice(1)];
+        allHeard = !toRead.length;
         clips = await renderSpeech(speechRequests(toRead), backend, (audio) => {
           const first = !live.chunks.length;
           pushLiveNarration(live, audio);
@@ -310,8 +324,10 @@ export function enqueueNarrationAudio(
             publishEphemeral(campaignId, "tts_stream", { messageId, url: `${url}&live=1` });
           }
         });
-        if (heard && left !== null) {
-          clips.unshift(heard.audio);
+        if (heard?.audio && left !== null) {
+          // The saved passage says what it says now, not a sentence of the
+          // opening that was changed since.
+          clips.unshift(...(left.said === heard.text ? [heard.audio] : await renderSpeech(speechRequests([{ ...begins, text: left.said }]), backend)));
         }
       } catch (error) {
         closeLiveNarration(messageId, live, "failed");
@@ -336,7 +352,7 @@ export function enqueueNarrationAudio(
       closeLiveNarration(messageId, live, "done");
       logTiming("voice_done", { message: messageId, ms: Date.now() - queuedAt, chars: speech.length });
       narrationLists.delete(campaignId);
-      publishPersisted(campaignId, "tts_ready", { messageId, url });
+      publishPersisted(campaignId, "tts_ready", { messageId, url, ...(allHeard ? { heard: true } : {}) });
     },
     `tts:${campaignId}`,
   );

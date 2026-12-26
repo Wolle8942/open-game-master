@@ -44,9 +44,19 @@ export function settledOpening(written: string): string | null {
   return prose.length > OPENING_MOST ? "" : null;
 }
 
-// What is left to read of a passage whose opening the table has heard, or
-// null when the passage no longer begins with it.
-export function afterOpening(speech: string, opening: string): string | null {
-  const rest = speech.startsWith(opening) ? speech.slice(opening.length) : null;
-  return rest !== null && /^\s/.test(rest) && rest.trim() ? rest.trim() : null;
+// Where a passage goes on after the opening the table has heard: `said` is
+// what of the opening it still begins with, in whole sentences, and `rest`
+// what is left to read, "" when nothing is. A passage whose opening was
+// changed partway goes on from the first sentence that differs. Null when it
+// begins with none of it.
+export function afterOpening(speech: string, opening: string): { said: string; rest: string } | null {
+  const ends = [...opening.matchAll(SENTENCE_END)].map((match) => match.index + match[0].length);
+  for (const end of [opening.length, ...ends.reverse()]) {
+    const said = opening.slice(0, end);
+    const rest = speech.slice(said.length);
+    if (said && speech.startsWith(said) && (!rest || /^\s/.test(rest))) {
+      return { said, rest: rest.trim() };
+    }
+  }
+  return null;
 }

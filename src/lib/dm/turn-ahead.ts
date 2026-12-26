@@ -79,7 +79,10 @@ export function openingReader(campaign: Campaign, turn: DmTurn): OpeningReader {
   const never = !campaign.gameSettings.ttsEnabled || !readsAhead(campaign) || turn.playerWhisperIds.length > 0;
   // This call's words hold no opening to read; the next call's may.
   let closed = false;
-  forgetOpening(campaign.id);
+  // A turn that goes on after its dice may still begin with what was read.
+  if (!turn.narrationParts.length) {
+    forgetOpening(campaign.id);
+  }
   const settings = campaign.gameSettings;
   return {
     begin() {
