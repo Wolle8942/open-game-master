@@ -233,12 +233,17 @@ export function fallbackVoices(backend: Pick<TtsBackend, "provider" | "v1">): st
 // they would fail every passage, so a Kokoro id the server does not list
 // becomes the server's default voice. Anything else is sent as written: a
 // custom voice string is the server's to understand.
-export function effectiveVoice(voice: string, backend: Pick<TtsBackend, "provider" | "defaultVoice">, serverVoices: string[]): string {
+export function effectiveVoice(voice: string, backend: Pick<TtsBackend, "provider" | "defaultVoice"> & Partial<Pick<TtsBackend, "model">>, serverVoices: string[]): string {
   const asked = voice.trim() || backend.defaultVoice;
   if (backend.provider !== "openai" || !backend.defaultVoice) {
     return asked;
   }
   const kokoroId = TTS_VOICES.some((entry) => entry.id === asked);
+  // Kokoro's Bella shares her name with an ElevenLabs stock voice, which a
+  // bridge listed so: read as that one, as at the table it was picked at.
+  if (kokoroId && isElevenModelId(backend.model ?? "") && stockVoice(asked)) {
+    return asked;
+  }
   if (kokoroId) {
     return serverVoices.includes(asked) ? asked : backend.defaultVoice;
   }

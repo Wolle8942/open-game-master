@@ -80,6 +80,13 @@ export function modelsUrl(baseUrl: string, output?: "speech"): string {
   return base ? `${base}/models${output ? `?output_modalities=${output}` : ""}` : "";
 }
 
+// Where an images API lists its picture models. OpenRouter keeps them apart
+// from its other models, under an address of their own.
+export function imageModelsUrl(baseUrl: string, openRouter: boolean): string {
+  const base = normalizeBaseUrl(baseUrl);
+  return base ? `${base}${openRouter ? "/images/models" : "/models"}` : "";
+}
+
 export type ListedModel = {
   id: string;
   label: string;

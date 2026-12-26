@@ -8,11 +8,12 @@
 export type ImageShape = "square" | "portrait" | "landscape";
 export type ImageSize = { size: string; width: number; height: number };
 
-// What every model is asked for first.
-export const FIRST_SIZES: Record<ImageShape, ImageSize> = {
-  square: { size: "1024x1024", width: 1024, height: 1024 },
-  portrait: { size: "1024x1536", width: 1024, height: 1536 },
-  landscape: { size: "1536x1024", width: 1536, height: 1024 },
+// What every model is asked for first, with the shape as a ratio for an API
+// that takes one.
+export const FIRST_SIZES: Record<ImageShape, ImageSize & { ratio: string }> = {
+  square: { size: "1024x1024", width: 1024, height: 1024, ratio: "1:1" },
+  portrait: { size: "1024x1536", width: 1024, height: 1536, ratio: "2:3" },
+  landscape: { size: "1536x1024", width: 1536, height: 1024, ratio: "3:2" },
 };
 
 // The sizes a refusal lists, or null when it lists none ("auto" is not a
