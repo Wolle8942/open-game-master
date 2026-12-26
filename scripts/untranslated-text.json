@@ -686,8 +686,7 @@
       "Another NPC is already called \"{…}\". Merge them instead.",
       "Invalid request.",
       "NPC not found.",
-      "NPC not found.",
-      "Those two could not be merged."
+      "NPC not found."
     ],
     "app/api/campaigns/[campaignId]/overworld/describe/route.ts": [
       "Describe the region first.",

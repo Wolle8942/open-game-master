@@ -5,6 +5,7 @@ import { mergePeople } from "@/lib/codex/merge";
 import { dismissMerge, getNpcById } from "@/lib/db/npcs";
 import { pairKey } from "@/lib/dm/entity-review-logic";
 import { publishEphemeral } from "@/lib/events";
+import { requestT } from "@/lib/request-locale";
 import { recordsChanged } from "@/lib/workshop/record-events";
 
 export const runtime = "nodejs";
@@ -37,13 +38,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
   }
   const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
-    return Response.json({ error: "Say which two people are one." }, { status: 400 });
+    return Response.json({ error: requestT(request)("The two could not be merged, and nothing was changed. Try again.") }, { status: 400 });
   }
   const body = parsed.data;
   const listed = listedPeople(context);
   const [keep, gone] = [getNpcById(body.keepId), getNpcById(body.mergeId)];
   if (!keep || !gone || !listed.has(keep.id) || !listed.has(gone.id)) {
-    return Response.json({ error: "There is no such entry." }, { status: 404 });
+    return Response.json({ error: requestT(request)("No such entry.") }, { status: 404 });
   }
   if (body.action === "dismiss") {
     dismissMerge(campaignId, pairKey(keep.name, gone.name));

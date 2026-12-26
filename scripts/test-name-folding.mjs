@@ -187,7 +187,11 @@ test("a name that is a tracked NPC's but for its accents is that NPC: the call l
   assert.equal(reaction.error, undefined, String(reaction.error));
   assert.deepEqual(listNpcs(table.id).map((npc) => `${npc.name} (${npc.attitude})`).sort(), ["Señora Ibáñez (friendly)", "Émile (friendly)"]);
   assert.equal(handleSetNpc(table, JSON.stringify({ name: "ÉMILE" })).npc, "Émile", "case alone is still the same name");
-  assert.equal(handleSetNpc(table, JSON.stringify({ name: "Emile the baker", gender: "Male" })).npc, "Emile the baker", "someone else, told apart by more than an accent");
+  // Close enough to be asked about once (near-names.ts); the same call again
+  // says it is someone new.
+  const baker = JSON.stringify({ name: "Emile the baker", gender: "Male" });
+  assert.match(handleSetNpc(table, baker).error, /Émile is, and the names are close/);
+  assert.equal(handleSetNpc(table, baker).npc, "Emile the baker", "someone else, told apart by more than an accent");
   assert.deepEqual(listNpcs(table.id).map((npc) => `${npc.name} (${npc.attitude})`).sort(), ["Emile the baker (indifferent)", "Señora Ibáñez (friendly)", "Émile (friendly)"]);
   // A tool that only looks a name up finds them the same way.
   assert.equal(getNpcByName(table.id, "Senora Ibanez")?.name, "Señora Ibáñez");
