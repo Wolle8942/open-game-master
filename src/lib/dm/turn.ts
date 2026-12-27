@@ -1584,9 +1584,9 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
         "refusal" in door
           ? door.refusal
           : locationCall.name !== "move_party"
-            ? handleLocationCall(campaign, locationCall.name, rawArguments, picturesAvailable)
+            ? handleLocationCall(campaign, locationCall.name, rawArguments, picturesAvailable, false, true)
             : (moveBesideSpell(toolCalls) ??
-              moveWithSpell(campaign, rawArguments, { sheets, sheetsById }, true, (raw) => handleLocationCall(campaign, "move_party", raw, picturesAvailable), hurtBy(campaign, turn.id, sheets, sheetsById)));
+              moveWithSpell(campaign, rawArguments, { sheets, sheetsById }, true, (raw) => handleLocationCall(campaign, "move_party", raw, picturesAvailable, false, true), hurtBy(campaign, turn.id, sheets, sheetsById)));
       if (result.movedToNewLocation) {
         delete result.movedToNewLocation;
         // Link the narration message finalize() writes to the new area so
