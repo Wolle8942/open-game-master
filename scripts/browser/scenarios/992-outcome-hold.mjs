@@ -69,7 +69,7 @@ export default {
     const tv = await page.context().newPage();
     try {
       check((await api.patch(`${base}/api/admin/settings`, { data: { speech: { ttsProvider: "kokoro", kokoroUrl: model.url } } })).ok(), "the stand-in voice is set");
-      check((await api.patch(`${table}/settings`, { data: { ttsEnabled: true } })).ok(), "the table is read aloud");
+      check((await api.patch(`${table}/settings`, { data: { ttsEnabled: true, dmMode: "steered" } })).ok(), "the table is read aloud, and a person steers it");
       check((await api.patch(`${table}/story-settings`, { data: { textProvider: "custom", customBaseUrl: `${model.url}/v1`, customModel: "stand-in" } })).ok(), "the stand-in narrator is set");
 
       await page.addInitScript(() => {
@@ -105,18 +105,25 @@ export default {
       await eventually(async () => (await (await api.get(table)).json()).encounter === null, { timeoutMs: 40_000, label: "the server ending the fight" });
       await page.waitForTimeout(3_000);
       await fighting("while the narrator writes");
+      // The last blow falls on the player's own turn, so End turn is what
+      // they press next, and it must not give the ending away.
+      await t.tap(page.getByRole("button", { name: "End turn", exact: true }).locator("visible=true").first());
+      await page.getByText("The GM is setting the scene").first().waitFor({ timeout: 10_000 });
+      await fighting("after End turn is pressed");
       await t.shot("writing");
 
       model.tell();
       await eventually(() => page.evaluate(() => window.odmPlayed.includes("start")), { timeoutMs: 40_000, label: "the passage being read" });
       await page.waitForTimeout(1_000);
       check(await page.evaluate(() => !window.odmPlayed.includes("end")), "the clip is still playing");
-      check((await page.getByText("bolts between the trees", { exact: false }).count()) > 0, "the passage itself is there to read");
+      const words = page.getByText("bolts between the trees", { exact: false });
+      check((await words.count()) === 0, "the passage cannot be read ahead of the voice");
       await fighting("while the passage is read");
       await t.shot("reading");
 
       await eventually(() => page.evaluate(() => window.odmPlayed.includes("end")), { timeoutMs: 40_000, label: "the passage read to its end" });
       await eventually(() => over.count(), { timeoutMs: 3_000, label: "the line saying the fight is over" });
+      await eventually(() => words.count(), { timeoutMs: 3_000, label: "the passage in the transcript" });
       await eventually(async () => (await board.count()) === 0, { timeoutMs: 3_000, label: "the round's banner gone" });
       await eventually(async () => (await tvBoard.count()) === 0, { timeoutMs: 3_000, label: "the TV leaving the fight with it" });
       await t.shot("over");

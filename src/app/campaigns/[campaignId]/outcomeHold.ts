@@ -4,8 +4,8 @@ import { createOutcomeHold, type OutcomeHold } from "@/app/campaigns/[campaignId
 
 // The hold of the table this page shows (outcome-hold-logic.ts). At module
 // level, as liveStore.ts is, because the stream feeds it, the narration
-// player reports to it and a refused End turn opens it, and none of the
-// three knows the others.
+// player reports to it and the board asks it, and none of the three knows
+// the others.
 let current: OutcomeHold | null = null;
 
 export function openOutcomeHold(campaignId: string): OutcomeHold {
@@ -34,7 +34,10 @@ export function closeOutcomeHold(hold: OutcomeHold) {
 
 // The table's views, as this seat reads them. With no table open they show
 // at once.
-export const outcomeSnapshot = (next: Parameters<OutcomeHold["snapshot"]>[0]) => current?.snapshot(next);
+export function offerSnapshot(next: Parameters<OutcomeHold["offerSnapshot"]>[0], show: () => void) {
+  if (current) current.offerSnapshot(next, show);
+  else show();
+}
 
 export function offerFight(fight: Parameters<OutcomeHold["offerFight"]>[0], show: () => void) {
   if (current) current.offerFight(fight, show);
@@ -49,6 +52,7 @@ export function offerBoard(up: boolean, show: () => void) {
 export const narrationPlaying = (messageId: string) => current?.playing(messageId);
 export const narrationDone = (messageId: string) => current?.done(messageId);
 
-// Shows a held ending now: this player tried to act in a fight that is over,
-// and the server's refusal must not stand beside a board that says otherwise.
-export const showHeldOutcome = () => current?.release();
+// What to say when the server refuses a move in a fight. While its end is
+// held the reason would give it away ("no active encounter"), and the player
+// is told what they are waiting for instead.
+export const refusalWhileTold = (reason: string, waiting: string) => (current?.holding ? waiting : reason);
