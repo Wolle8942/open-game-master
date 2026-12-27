@@ -40,6 +40,16 @@ export async function POST(
     return Response.json({ error: "Narration is switched off on this server (Admin > Speech)." }, { status: 409 });
   }
 
+  // A take already on disk is answered with, not paid for again: a client
+  // knows the takes of the passages its snapshot carried, so an older one's
+  // replay asks here though it was voiced long ago. One whose last render
+  // failed is made anew, since what is on disk may be read from older words.
+  const failed = takeNarrationFailure(message.id) !== null;
+  const kept = failed ? undefined : listNarrationAudio(campaignId)[message.id];
+  if (kept) {
+    return Response.json({ ok: true, url: kept });
+  }
+
   await enqueueNarrationAudio(
     campaignId,
     message.id,
