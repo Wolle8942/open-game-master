@@ -23,7 +23,7 @@
     "lib/dm/level-up-tracks.ts#partial": [["parse", 2, "a stat block's line of condition immunities searched for a condition word"]],
     "lib/dm/encounter-tools-extra.ts#helper": [["parse", 2, "a stat block's line of condition immunities searched for a condition word (level-up-tracks.ts)"]],
     "lib/dm/fight-return.ts#whole-single": [["identity", 3, "the spell a caster holds now against the one it held when the creature left, whole and folded by textKey, to drop a hold whose spell ended"], ["key", 1, "a kept column's value against the row's, both the database's own"]],
-    "lib/dm/known-portraits.ts#partial": [["parse", 1, "the story's passage cut at its blank lines, for the paragraphs about a person; names no record"]],
+    "lib/dm/known-portraits.ts#partial": [["parse", 1, "the story's passage cut at its blank lines, for the paragraphs about a person; names no record"], ["key", 1, "a stored spoken line found again in the passage it was quoted from, both the message's own words; the speaker is matched by id"]],
     "lib/dm/fight-return.ts#keyed": [["key", 1, "the spells held read by the caster's own id; decides no record"]],
     "app/campaigns/[campaignId]/outcome-hold-logic.ts#keyed": [["key",1,"record keys"]],
     "app/campaigns/[campaignId]/outcome-hold-logic.ts#switch": [["key",1,"switches on tool names, event kinds, key names and kinds"]],

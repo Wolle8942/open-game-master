@@ -29,7 +29,8 @@ export function SpeechLine({
   className?: string;
   faces?: readonly string[];
 }) {
-  const painted = castFaces(cast.find((member) => member.id === speaker.id || textKey(member.name) === textKey(speaker.name)));
+  const member = cast.find((one) => one.id === speaker.id || textKey(one.name) === textKey(speaker.name));
+  const painted = castFaces(member);
   // A picture that fails to load gives way to the next, and to the initial
   // once none is left (useFaceChain).
   const [face, onFaceError] = useFaceChain(given?.length ? given : painted.length ? painted : undefined);
@@ -39,7 +40,7 @@ export function SpeechLine({
   return (
     <div className={cn("flex items-start gap-2.5", className)} style={face ? faceStyle : undefined}>
       {face ? (
-        <FacePortrait src={face} name={speaker.name} onError={onFaceError} className="speech-face mt-0.5 shrink-0 rounded-full border border-amber-700/60 shadow-glow-gold" />
+        <FacePortrait src={face} name={speaker.name} onError={onFaceError} npcId={given?.length ? undefined : member?.id} className="speech-face mt-0.5 shrink-0 rounded-full border border-amber-700/60 shadow-glow-gold" />
       ) : (
         <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-700 bg-stone-900 font-display text-sm text-amber-100">
           {speaker.name.charAt(0).toUpperCase()}

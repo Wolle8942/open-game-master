@@ -1,5 +1,6 @@
 "use client";
 
+import { RepaintProvider } from "./repaint-context";
 import { ShareCampaignProvider } from "@/components/share/share-context";
 import { useShownMessages } from "@/app/campaigns/[campaignId]/translated-words";
 import { romanceCueAllowed } from "@/lib/dm/director-logic";
@@ -1544,6 +1545,7 @@ export function SessionView({
 
   return (
     <ShareCampaignProvider value={shareWhere}>
+    <RepaintProvider campaignId={runsTable && campaign?.settings.npcPortraits && campaign.settings.imageGenerationEnabled ? campaign.id : null}>
     <ChronicleJumpProvider value={chronicleJump}>
     <EquipmentArtProvider genre={campaign.genre}>
     <GmDeskProvider value={gmDesk}>
@@ -2026,6 +2028,7 @@ export function SessionView({
     </GmDeskProvider>
     </EquipmentArtProvider>
     </ChronicleJumpProvider>
+    </RepaintProvider>
     </ShareCampaignProvider>
   );
 }

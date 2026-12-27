@@ -4,6 +4,7 @@ import { canonAdmits, canonTag, eventLine, pickEvents } from "./canon.ts";
 import type { Named } from "./text.ts";
 import { accountOf } from "./account.ts";
 import { textKey } from "../language/text-logic.ts";
+import { TRUE_FACE } from "../portrait-prompt.ts";
 
 // WorldForge's AI tools, the pure half (the model calls are in
 // src/lib/dm/world-ai.ts), after WorldForge's forge, ask and draft (by
@@ -251,7 +252,7 @@ export function paintPrompt(shelf: Shelf, typeName: string, about: string, style
           : /artifact|item|relic|weapon|object/i.test(typeName)
             ? "A single legendary object on its own, museum-quality rendering on a dark background, no people, no figures"
             : "Detailed fantasy illustration of the subject described, evocative and painterly";
-  return [what, style, about.replace(/\s+/g, " ").slice(0, 400), "No text, no letters"].filter(Boolean).join(". ");
+  return [what, style, about.replace(/\s+/g, " ").slice(0, 400), shelf === "npc" ? TRUE_FACE : "", "No text, no letters"].filter(Boolean).join(". ");
 }
 
 // ---- what an apply did ----

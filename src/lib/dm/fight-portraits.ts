@@ -53,6 +53,11 @@ export function paintFightingCast(
     if (facesAsked().has(npc.id)) {
       continue;
     }
+    // Nothing written of their looks, and a table that paints whoever it
+    // knows: they wait for the story's words (known-portraits.ts).
+    if (campaign.settings.npcPortraits && !npc.trait.trim()) {
+      continue;
+    }
     facesAsked().add(npc.id);
     queue(campaign, {
       id: npc.id,
