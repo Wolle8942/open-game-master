@@ -1,6 +1,6 @@
 "use client";
 
-import { showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { refusalWhileTold } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
 import { mapCard } from "@/lib/share/specs-logic";
@@ -597,7 +597,7 @@ export function BattleMapPanel({
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
       if (!response.ok) {
-        setError(data.error ?? t("That was not allowed."));
+        setError(refusalWhileTold(data.error ?? t("That was not allowed."), t("The GM is setting the scene")));
         return null;
       }
       return data;
@@ -810,8 +810,7 @@ export function BattleMapPanel({
       // engine's sentence, shown on the board's own error line.
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? t("The turn could not be ended."));
-        showHeldOutcome();
+        setError(refusalWhileTold(data.error ?? t("The turn could not be ended."), t("The GM is setting the scene")));
       }
     } catch {
       setError(t("Could not reach the table."));

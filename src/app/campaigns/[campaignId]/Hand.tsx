@@ -1,6 +1,6 @@
 "use client";
 
-import { showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { refusalWhileTold } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { borrowerReactors, companionReactors, gmTurnCompanion, gmTurnDominated, initiativeCharacter, offTurnReactors, selectedCharacter } from "@/lib/player-characters";
 
 import { ChevronDown, CircleHelp, SlidersHorizontal } from "lucide-react";
@@ -830,8 +830,7 @@ function HandInner({
             return;
           }
         } else {
-          say(data.error || t("Could not send your action."));
-          showHeldOutcome();
+          say(refusalWhileTold(data.error || t("Could not send your action."), t("The GM is setting the scene")));
           return;
         }
       }

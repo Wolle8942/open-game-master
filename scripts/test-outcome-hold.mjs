@@ -6,7 +6,7 @@ import { register } from "node:module";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { createOutcomeHold, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
+const { aiTellsTheEnd, createOutcomeHold, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
   "../src/app/campaigns/[campaignId]/outcome-hold-logic.ts"
 );
 
@@ -32,7 +32,7 @@ function table({ narrated = true, voiced = true, dmStatus = "awaiting_rolls", en
     },
     report: (id, state) => reports.push(`${id} ${state}`),
   });
-  hold.snapshot({ narrated, voiced, dmStatus, fight: fight(enemies), lastSeq: 10, paused: false });
+  hold.offerSnapshot({ narrated, voiced, dmStatus, fight: fight(enemies), lastSeq: 10, paused: false }, () => {});
   let seq = 10;
   const send = (type, payload = {}, tag = type) => hold.offer(type, (seq += 1), payload, () => shown.push(tag));
   return {
@@ -60,7 +60,11 @@ function table({ narrated = true, voiced = true, dmStatus = "awaiting_rolls", en
       send("encounter_updated", { encounter: null }, "fight gone");
       send("ambience_changed", {}, "music");
     },
-    tell: (id = "m1", content = "The goblin falls.") => send("message_added", { message: { id, authorType: "dm", content } }, `told ${id}`),
+    // A turn's close, as the server publishes it.
+    tell(id = "m1", content = "The goblin falls.") {
+      send("message_added", { message: { id, authorType: "dm", content } }, `told ${id}`);
+      send("dm_status", { state: "idle" });
+    },
   };
 }
 const ALL = ["foe falls", "over line", "xp", "level", "summary", "floor", "fight gone", "music"];
@@ -79,9 +83,11 @@ test("the end shows once the passage telling it was heard, in the order it happe
   t.pass(30_000);
   t.send("tts_ready", { messageId: "m1" });
   assert.ok(!ALL.some((each) => t.shown.includes(each)));
-  assert.ok(t.shown.includes("chat") && t.shown.includes("told m1"), "talk and the story are not held");
+  assert.ok(t.shown.includes("chat"), "talk is not held");
+  assert.ok(!t.shown.includes("told m1"), "the words wait for the voice");
+  assert.ok(t.shown.includes("tts_stream"), "the voice itself is not held");
   t.hold.done("m1");
-  assert.deepEqual(t.shown.slice(-ALL.length), ALL);
+  assert.deepEqual(t.shown.slice(-ALL.length - 1), [...ALL, "told m1"]);
   assert.deepEqual(t.reports, ["m1 playing", "m1 done"]);
 });
 
@@ -143,7 +149,7 @@ test("without a voice the end shows as the text lands", () => {
 });
 
 test("every wait has an end", () => {
-  const quiet = table();
+  const quiet = table({ dmStatus: "idle" });
   quiet.win();
   quiet.pass(NARRATOR_GRACE_MS);
   assert.ok(!quiet.hold.holding, "nobody narrates");
@@ -180,7 +186,7 @@ test("every wait has an end", () => {
   });
 });
 
-test("a voice that fails or is skipped, a halted turn and a roll to make end it at once", () => {
+test("a voice that fails or is skipped and a halted turn end it at once", () => {
   for (const state of ["failed", "skipped"]) {
     const t = table();
     t.win();
@@ -189,10 +195,74 @@ test("a voice that fails or is skipped, a halted turn and a roll to make end it 
     t.send("media_status", { kind: "tts", targetId: "m1", state });
     assert.ok(!t.hold.holding, state);
   }
-  const rolls = table();
-  rolls.win();
-  rolls.send("dm_status", { state: "awaiting_rolls" });
-  assert.ok(!rolls.hold.holding);
+});
+
+test("the passage still being read as the last blow falls is not the one that tells it", () => {
+  for (const dmStatus of ["awaiting_rolls", "idle"]) {
+    const t = table({ dmStatus: "idle" });
+    t.send("dm_status", { state: "thinking" });
+    t.tell("m0", "Roll your damage.");
+    t.send("media_status", { kind: "tts", targetId: "m0", state: "queued" });
+    t.send("tts_stream", { messageId: "m0" });
+    t.hold.playing("m0");
+    t.send("dm_status", { state: dmStatus });
+    t.win();
+    t.send("dm_status", { state: "narrating" });
+    t.hold.done("m0");
+    t.pass(60_000);
+    assert.ok(t.hold.holding, `the end waits for its own passage (${dmStatus})`);
+    t.tell();
+    t.send("media_status", { kind: "tts", targetId: "m1", state: "queued" });
+    t.send("tts_stream", { messageId: "m1" });
+    t.hold.playing("m1");
+    assert.ok(t.hold.holding);
+    t.hold.done("m1");
+    assert.ok(!t.hold.holding);
+  }
+});
+
+test("a line of the turn's own ahead of its narration, and the turns after it", () => {
+  const t = table();
+  t.win();
+  t.send("dm_status", { state: "narrating" });
+  t.send("message_added", { message: { id: "line", authorType: "dm", content: "Run!" } }, "line");
+  t.pass(60_000);
+  assert.ok(t.hold.holding, "a line in the middle of the turn is not its end");
+  t.tell();
+  for (const id of ["m1", "line"]) t.send("media_status", { kind: "tts", targetId: id, state: "queued" });
+  t.send("tts_stream", { messageId: "m1" });
+  t.hold.playing("m1");
+  t.send("dm_status", { state: "thinking" });
+  t.hold.done("m1");
+  assert.ok(t.hold.holding, "the line is still to be read");
+  t.send("tts_stream", { messageId: "line" });
+  t.hold.playing("line");
+  t.hold.done("line");
+  assert.ok(!t.hold.holding, "and the next turn is not waited for");
+});
+
+test("a fight that ends as its turn closes waits for the passage just landed", () => {
+  const t = table({ dmStatus: "idle" });
+  t.send("dm_status", { state: "thinking" });
+  t.tell();
+  t.win();
+  t.send("media_status", { kind: "tts", targetId: "m1", state: "queued" });
+  t.send("tts_stream", { messageId: "m1" });
+  t.hold.playing("m1");
+  t.pass(60_000);
+  assert.ok(t.hold.holding);
+  t.hold.done("m1");
+  assert.ok(!t.hold.holding);
+});
+
+test("dice the narrator asks for on the way do not show the end", () => {
+  const t = table();
+  t.win();
+  t.send("dm_status", { state: "rolling" });
+  t.send("dm_status", { state: "awaiting_rolls" });
+  t.send("roll_pending", {}, "card");
+  t.pass(60_000);
+  assert.ok(t.hold.holding && t.shown.includes("card"), "the card itself shows");
 });
 
 test("a fight that goes on is shown going on", () => {
@@ -236,12 +306,33 @@ test("an answer fetched ahead of its event is held too", () => {
   assert.ok(!up);
 });
 
-test("a snapshot is taken as it is, with only what came after it on top", () => {
+test("a snapshot read while the end is held waits with it, and one of a fight does not", () => {
   const t = table();
   t.win();
-  t.hold.snapshot({ narrated: true, voiced: true, dmStatus: "idle", fight: null, lastSeq: 17, paused: false });
-  assert.deepEqual(t.shown, ["roll", "fight gone", "music"]);
-  assert.ok(!t.hold.holding);
+  const next = { narrated: true, voiced: true, dmStatus: "narrating", fight: null, lastSeq: 17, paused: false };
+  t.hold.offerSnapshot(next, () => t.shown.push("snapshot"));
+  assert.deepEqual(t.shown, ["roll"]);
+  t.hold.offerSnapshot({ ...next, dmStatus: "idle" }, () => t.shown.push("later snapshot"));
+  t.pass(NARRATOR_GRACE_MS);
+  assert.deepEqual(t.shown, ["roll", "later snapshot", "fight gone", "music"], "with only what came after it on top");
+
+  const on = table();
+  on.win();
+  on.hold.offerSnapshot({ ...next, fight: fight([goblin("alive")]) }, () => on.shown.push("snapshot"));
+  assert.ok(!on.hold.holding && on.shown.includes("snapshot"));
+});
+
+test("the end is held where the AI tells it, also at a table a person steers", () => {
+  assert.deepEqual(["ai", "steered", "assisted", "human", undefined].map(aiTellsTheEnd), [true, true, false, false, false]);
+});
+
+test("reading aloud switched on since the page loaded counts", () => {
+  const t = table({ voiced: false });
+  t.send("campaign_updated", { gameSettings: { ttsEnabled: true } });
+  t.win();
+  t.send("dm_status", { state: "narrating" });
+  t.tell();
+  assert.ok(t.hold.holding);
 });
 
 test("a break stops the clock", () => {
@@ -251,7 +342,7 @@ test("a break stops the clock", () => {
   t.pass(PASSAGE_MAX_MS * 2);
   assert.ok(t.hold.holding);
   t.send("table_resumed");
-  t.pass(NARRATOR_GRACE_MS);
+  t.pass(PASSAGE_MAX_MS);
   assert.ok(!t.hold.holding);
 });
 

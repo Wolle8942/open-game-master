@@ -6,15 +6,20 @@
 // the ending away. This holds those events back on each screen from the
 // moment the fight is decided until the passage that tells it has been read:
 // to the end of its audio where the table has a voice, else until its text
-// lands. What the server knows does not change, only when a screen shows it.
+// lands. Where there is a voice the passage's words wait with the rest, or a
+// glance at the transcript would run ahead of the narrator. What the server
+// knows does not change, only when a screen shows it.
 //
-// It must never strand a table, so every wait has a limit, and anything the
-// table has to act on (a roll, a fight that goes on, a halted turn) ends it.
+// Nothing a player does on the board ends it: the last blow falls on their
+// own turn, and End turn is what they press next. It must never strand a
+// table either, so every wait has a limit, and a fight that goes on or a
+// halted turn ends it.
 //
 // Pure: timers and the clock's units come from outside, so
 // scripts/test-outcome-hold.mjs can walk it.
 
 import { isHaltedTurnNotice } from "@/lib/campaign-types";
+import type { DmMode } from "@/lib/dm/viewer";
 
 // Nobody is narrating as the fight ends: how long until it shows anyway.
 export const NARRATOR_GRACE_MS = 8_000;
@@ -30,7 +35,7 @@ export const LISTENER_MS = 10_000;
 // The longest a passage is listened to: slow speech, and time for the
 // passages queued ahead of it.
 export function listenMaxMs(length: number): number {
-  return 90_000 + length * 110;
+  return 180_000 + length * 150;
 }
 
 // The events that give the ending away, or follow from it.
@@ -80,8 +85,12 @@ export function foesStand(fight: FightLike | null | undefined): boolean {
 
 // How far a passage's voice has got on its way to the table.
 type Voice = "none" | "coming" | "ready" | "heard" | "over";
-type Passage = { id: string; length: number; voice: Voice; here: boolean };
+type Passage = { length: number; voice: Voice; here: boolean };
 type Held = { seq: number | null; type: string; messageId?: string; run: () => void };
+
+// Whether the AI tells how a fight ends: at its own table, and at one a
+// person steers. A GM who narrates has the last word there without it.
+export const aiTellsTheEnd = (mode: DmMode | undefined) => mode === "ai" || mode === "steered";
 
 export type OutcomeTable = {
   // An AI narrates and the table plays for real: where a person runs the
@@ -97,7 +106,15 @@ export type OutcomeHoldDeps = {
   report: (messageId: string, state: "playing" | "done") => void;
 };
 
-const BUSY: ReadonlySet<string> = new Set(["thinking", "rolling", "narrating"]);
+// The narrator's turn is under way: it owes the table a passage yet. A turn
+// parked on dice is, and goes on once they land.
+const BUSY: ReadonlySet<string> = new Set(["thinking", "rolling", "narrating", "awaiting_rolls"]);
+
+// The narrator's words, kept back only where a voice will say them.
+const WORDS: ReadonlySet<string> = new Set(["dm_delta", "dm_draft_reset", "dm_draft_seq"]);
+// The voice's own events: they start the reading the hold waits for.
+const VOICE: ReadonlySet<string> = new Set(["tts_stream", "tts_ready", "media_status", "narration_heard"]);
+const STAGES: readonly Voice[] = ["none", "coming", "ready", "heard", "over"];
 
 export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldDeps) {
   let table: OutcomeTable = { narrated: false, voiced: false };
@@ -106,9 +123,13 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   let standing = false;
   let busy = false;
   let paused = false;
-  // The last DM passage that landed, and whether it is the one that tells
-  // the ending being held.
-  let passage: Passage | null = null;
+  // The passages of the narrator's latest turn that are not yet heard out: a
+  // turn can land several, a person's own line beside the narration.
+  const passages = new Map<string, Passage>();
+  // Whether one landed since the hold began, and whether the turn that
+  // landed it is done: then the ending is told, and what the narrator does
+  // next is another matter.
+  let landed = false;
   let told = false;
   let timer: unknown = null;
 
@@ -124,6 +145,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       return;
     }
     holding = false;
+    landed = false;
     told = false;
     stopTimer();
     const due = queue;
@@ -147,12 +169,17 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       return;
     }
     let ms = busy ? PASSAGE_MAX_MS : NARRATOR_GRACE_MS;
-    if (told && passage) {
-      if (!table.voiced || passage.voice === "over") {
+    if (told) {
+      const waits = [...passages.values()].filter((passage) => passage.voice !== "over");
+      if (!table.voiced || !waits.length) {
         release();
         return;
       }
-      ms = { none: VOICE_ASKED_MS, coming: VOICE_READY_MS, ready: LISTENER_MS, heard: listenMaxMs(passage.length) }[passage.voice];
+      ms = Math.max(
+        ...waits.map((passage) =>
+          passage.voice === "heard" ? listenMaxMs(passage.length) : passage.voice === "ready" ? LISTENER_MS : passage.voice === "coming" ? VOICE_READY_MS : VOICE_ASKED_MS,
+        ),
+      );
     }
     timer = setTimer(() => {
       timer = null;
@@ -165,11 +192,13 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       return;
     }
     holding = true;
-    // An ending settled just after its passage landed is told by that one,
-    // while it is still being voiced.
-    told = !busy && table.voiced && passage !== null && passage.voice !== "none" && passage.voice !== "over";
-    if (told && passage?.here) {
-      report(passage.id, "playing");
+    // An ending settled as its turn closed, just after its passage landed, is
+    // told by that one.
+    told = !busy && table.voiced && [...passages.values()].some((passage) => passage.voice !== "over");
+    for (const [id, passage] of passages) {
+      if (passage.here) {
+        report(id, "playing");
+      }
     }
     wait();
   };
@@ -177,8 +206,8 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   // The voice only moves forward: the finished file (tts_ready) arrives while
   // its live stream is already being heard.
   const voiceAt = (messageId: string, voice: Voice) => {
-    const order: Voice[] = ["none", "coming", "ready", "heard", "over"];
-    if (passage?.id === messageId && order.indexOf(voice) > order.indexOf(passage.voice)) {
+    const passage = passages.get(messageId);
+    if (passage && STAGES.indexOf(voice) > STAGES.indexOf(passage.voice)) {
       passage.voice = voice;
       if (told) {
         wait();
@@ -187,11 +216,21 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   };
 
   const setBusy = (next: boolean) => {
-    if (busy !== next) {
-      busy = next;
-      if (holding && !told) {
-        wait();
-      }
+    if (busy === next) {
+      return;
+    }
+    busy = next;
+    if (landed && !next) {
+      // The turn that told the ending is done.
+      told = true;
+    } else if (next && !landed) {
+      // A new turn: what the last one landed is not the passage waited for,
+      // though it may still be being read.
+      passages.clear();
+      told = false;
+    }
+    if (holding) {
+      wait();
     }
   };
 
@@ -199,12 +238,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   const read = (type: string, payload: Record<string, unknown>) => {
     switch (type) {
       case "dm_status":
-        if (payload.state === "awaiting_rolls") {
-          busy = false;
-          release();
-        } else {
-          setBusy(BUSY.has(String(payload.state)));
-        }
+        setBusy(BUSY.has(String(payload.state)));
         return;
       case "dm_delta":
         setBusy(true);
@@ -215,16 +249,24 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
           busy = false;
           release();
         } else if (message?.authorType === "dm") {
-          busy = false;
-          // A passage voiced after the one that tells the ending (a
-          // creature's own line) does not start the wait over.
           if (!told) {
-            passage = { id: message.id, length: message.content?.length ?? 0, voice: "none", here: false };
-            told = holding;
+            passages.set(message.id, { length: message.content?.length ?? 0, voice: "none", here: false });
+            landed = holding;
+            // A passage of no turn (a scene carried on) has no close to wait for.
+            told = holding && (!busy || !table.voiced);
             wait();
           }
         } else if (payload.fightOver === true) {
           begin();
+        }
+        return;
+      }
+      case "campaign_updated": {
+        // Reading aloud switched on or off since the page loaded.
+        const voiced = (payload.gameSettings as { ttsEnabled?: boolean } | undefined)?.ttsEnabled;
+        if (voiced !== undefined && voiced !== table.voiced) {
+          table = { ...table, voiced };
+          if (holding) wait();
         }
         return;
       }
@@ -239,7 +281,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
         return;
       case "narration_heard":
         // A screen that plays it itself goes by its own ears.
-        if (!passage?.here) {
+        if (!passages.get(String(payload.messageId ?? ""))?.here) {
           voiceAt(String(payload.messageId ?? ""), payload.state === "done" ? "over" : "heard");
         }
         return;
@@ -281,10 +323,12 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
 
   const tells = (type: string, payload: Record<string, unknown>) =>
     TELLING.has(type) ||
+    (table.voiced && WORDS.has(type)) ||
     // What changes a line that is itself kept (its translation).
-    queue.some((entry) => entry.messageId !== undefined && entry.messageId === messageOf(payload)) ||
-    // The engine's own lines ("The fight is over"), not what people say.
-    (type === "message_added" && (payload.message as { authorType?: string } | undefined)?.authorType === "system");
+    (!VOICE.has(type) && queue.some((entry) => entry.messageId !== undefined && entry.messageId === messageOf(payload))) ||
+    // The engine's own lines ("The fight is over") and the narrator's, not
+    // what people say.
+    (type === "message_added" && (!table.voiced ? ["system"] : ["system", "dm"]).includes((payload.message as { authorType?: string } | undefined)?.authorType ?? ""));
 
   return {
     // Hands an event over: runs it now, or keeps it for the end of the wait.
@@ -323,29 +367,44 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       }
     },
     // A snapshot is the whole table as it stands: nothing is left to keep but
-    // what happened after it was taken.
-    snapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean }) {
+    // what happened after it was taken. One read while an ending is held (the
+    // stream dropped and came back) waits with it, unless a fight is on.
+    offerSnapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean }, run: () => void) {
+      queue = queue.filter((entry) => entry.seq !== null && entry.seq > next.lastSeq);
       table = { narrated: next.narrated, voiced: next.voiced };
+      paused = next.paused;
+      if (holding && next.narrated && !foesStand(next.fight)) {
+        queue.unshift({ seq: next.lastSeq, type: "snapshot", run });
+        setBusy(BUSY.has(next.dmStatus));
+        return;
+      }
+      const after = queue;
+      queue = [{ seq: null, type: "snapshot", run }, ...after];
       standing = foesStand(next.fight);
       busy = BUSY.has(next.dmStatus);
-      paused = next.paused;
-      queue = queue.filter((entry) => entry.seq !== null && entry.seq > next.lastSeq);
-      release();
+      if (holding) {
+        release();
+      } else {
+        queue = [];
+        run();
+      }
     },
     // This screen's own player took up a passage, or is through with it.
     playing(messageId: string) {
-      if (passage?.id === messageId) {
+      const passage = passages.get(messageId);
+      if (passage) {
         passage.here = true;
-        if (told) {
+        if (holding) {
           report(messageId, "playing");
         }
       }
       voiceAt(messageId, "heard");
     },
     done(messageId: string) {
-      if (passage?.id === messageId && passage.here) {
+      const passage = passages.get(messageId);
+      if (passage?.here) {
         passage.here = false;
-        if (told) {
+        if (holding) {
           report(messageId, "done");
         }
         voiceAt(messageId, "over");
@@ -355,9 +414,10 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     // The page is leaving the table.
     drop() {
       holding = false;
+      landed = false;
       told = false;
       queue = [];
-      passage = null;
+      passages.clear();
       standing = false;
       stopTimer();
     },

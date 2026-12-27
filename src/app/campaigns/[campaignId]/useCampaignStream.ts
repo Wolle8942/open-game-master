@@ -9,7 +9,8 @@ import { isHaltedTurnNotice, type CampaignMember, type SessionUser } from "@/lib
 import type { CoordinationPhase } from "@/lib/dm/coordination-logic";
 import type { TableWaitView } from "@/lib/dm/table-wait-logic";
 import { coalesceRefresh } from "@/app/campaigns/[campaignId]/coalesce";
-import { closeOutcomeHold, offerBoard, offerFight, openOutcomeHold, outcomeSnapshot, showHeldOutcome } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { closeOutcomeHold, offerBoard, offerFight, offerSnapshot, openOutcomeHold } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { aiTellsTheEnd } from "@/app/campaigns/[campaignId]/outcome-hold-logic";
 import { createStreamNotice, createStreamWatchdog } from "@/app/campaigns/[campaignId]/streamWatchdog";
 import {
   appendDmDraft,
@@ -1740,76 +1741,79 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
       registerBrowserFeatureEffects(data.featureEffects, campaignId);
       // And their actions, each a card (an older host sends none).
       registerBrowserFeatureActions(data.featureActions, campaignId);
-      dispatch({
-        type: "snapshot",
-        payload: {
-          answeredBy,
-          campaign: data.campaign,
-          prepArc: Boolean(data.prepArc),
-          testFight: (data.testFight as CampaignState["testFight"]) ?? null,
-          coordination: (data.coordination as CoordinationPhase | null) ?? null,
-          tableWait: (data.tableWait as TableWaitView | null) ?? null,
-          caps: data.caps ?? capsForRole("player", "ai"),
-          me: data.me,
-          members: data.members,
-          blockedUserIds: data.blockedUserIds ?? [],
-          cast: data.cast ?? [],
-          sheets: data.sheets,
-          messages: data.messages,
-          // An older host says nothing of it: everyone reads the table's words.
-          storyLanguage: data.storyLanguage ?? { reader: null, cost: "none", languages: [] },
-          translating: Object.fromEntries(((data.storyLanguage?.underWay as string[] | undefined) ?? []).map((id) => [id, "working" as const])),
-          rolls: data.rolls,
-          pendingRolls: data.pendingRolls ?? [],
-          auditLog: data.auditLog ?? [],
-          clockTurns: data.clockTurns ?? [],
-          turnChanges: data.turnChanges ?? [],
-          locations: data.locations ?? [],
-          chapters: data.chapters ?? [],
-          notes: data.notes ?? [],
-          characterEvents: data.characterEvents ?? [],
-          encounter: data.encounter ?? null,
-          itemProposals: data.itemProposals ?? [],
-          disputes: data.disputes ?? [],
-          beats: data.beats ?? [],
-          // The DM's "waiting on you" queue, rebuilt from the transcript: the
-          // live events that fed it are never replayed after a reload.
-          dmIntents: data.caps?.adjudicates
-            ? queuedIntents(data.messages ?? [], (data.beats ?? []).map((beat: { messageId: string }) => beat.messageId))
-            : [],
+      const show = () => {
+        dispatch({
+          type: "snapshot",
+          payload: {
+            answeredBy,
+            campaign: data.campaign,
+            prepArc: Boolean(data.prepArc),
+            testFight: (data.testFight as CampaignState["testFight"]) ?? null,
+            coordination: (data.coordination as CoordinationPhase | null) ?? null,
+            tableWait: (data.tableWait as TableWaitView | null) ?? null,
+            caps: data.caps ?? capsForRole("player", "ai"),
+            me: data.me,
+            members: data.members,
+            blockedUserIds: data.blockedUserIds ?? [],
+            cast: data.cast ?? [],
+            sheets: data.sheets,
+            messages: data.messages,
+            // An older host says nothing of it: everyone reads the table's words.
+            storyLanguage: data.storyLanguage ?? { reader: null, cost: "none", languages: [] },
+            translating: Object.fromEntries(((data.storyLanguage?.underWay as string[] | undefined) ?? []).map((id) => [id, "working" as const])),
+            rolls: data.rolls,
+            pendingRolls: data.pendingRolls ?? [],
+            auditLog: data.auditLog ?? [],
+            clockTurns: data.clockTurns ?? [],
+            turnChanges: data.turnChanges ?? [],
+            locations: data.locations ?? [],
+            chapters: data.chapters ?? [],
+            notes: data.notes ?? [],
+            characterEvents: data.characterEvents ?? [],
+            encounter: data.encounter ?? null,
+            itemProposals: data.itemProposals ?? [],
+            disputes: data.disputes ?? [],
+            beats: data.beats ?? [],
+            // The DM's "waiting on you" queue, rebuilt from the transcript: the
+            // live events that fed it are never replayed after a reload.
+            dmIntents: data.caps?.adjudicates
+              ? queuedIntents(data.messages ?? [], (data.beats ?? []).map((beat: { messageId: string }) => beat.messageId))
+              : [],
+            dmStatus: data.dmStatus ?? "idle",
+            dmJob: data.dmJob ?? null,
+            utilityCalls: sortCalls(data.utilityCalls ?? []),
+            narrationAudio: data.narrationAudio ?? {},
+            ambience: data.ambience ?? EMPTY_AMBIENCE,
+            // The sky, the character in play, and what a late joiner walks in
+            // on: the handout on the table, the X-card pause, the title card.
+            // Their events were published before this snapshot, so the stream
+            // never replays them; the snapshot is the only way in.
+            scene: data.scene ?? null,
+            activeSheetId: data.activeSheetId ?? "",
+            handout: data.handout ?? null,
+            safetyPause: data.safetyPause ?? null,
+            tableBreak: data.tableBreak ?? null,
+            tableTimer: timerFrom({ timer: data.tableTimer ?? null }),
+            curtain: data.curtain ? curtainFrom({ ...data.curtain, down: true }) : null,
+            sessionHold: data.sessionHold ?? null,
+            titleCard: data.titleCard ?? null,
+            titleCardQueue: [],
+            lastSeq,
+          },
+        });
+      };
+      shownRef.current = true;
+      offerSnapshot(
+        {
+          narrated: aiTellsTheEnd(data.campaign?.gameSettings?.dmMode) && !data.testFight,
+          voiced: Boolean(data.campaign?.gameSettings?.ttsEnabled),
+          fight: data.encounter ?? null,
           dmStatus: data.dmStatus ?? "idle",
-          dmJob: data.dmJob ?? null,
-          utilityCalls: sortCalls(data.utilityCalls ?? []),
-          narrationAudio: data.narrationAudio ?? {},
-          ambience: data.ambience ?? EMPTY_AMBIENCE,
-          // The sky, the character in play, and what a late joiner walks in
-          // on: the handout on the table, the X-card pause, the title card.
-          // Their events were published before this snapshot, so the stream
-          // never replays them; the snapshot is the only way in.
-          scene: data.scene ?? null,
-          activeSheetId: data.activeSheetId ?? "",
-          handout: data.handout ?? null,
-          safetyPause: data.safetyPause ?? null,
-          tableBreak: data.tableBreak ?? null,
-          tableTimer: timerFrom({ timer: data.tableTimer ?? null }),
-          curtain: data.curtain ? curtainFrom({ ...data.curtain, down: true }) : null,
-          sessionHold: data.sessionHold ?? null,
-          titleCard: data.titleCard ?? null,
-          titleCardQueue: [],
+          paused: Boolean(data.tableBreak),
           lastSeq,
         },
-      });
-      shownRef.current = true;
-      // After the dispatch, so what it kept from after this snapshot lands
-      // on top of it.
-      outcomeSnapshot({
-        narrated: data.campaign?.gameSettings?.dmMode === "ai" && !data.testFight,
-        voiced: Boolean(data.campaign?.gameSettings?.ttsEnabled),
-        fight: data.encounter ?? null,
-        dmStatus: data.dmStatus ?? "idle",
-        paused: Boolean(data.tableBreak),
-        lastSeq,
-      });
+        show,
+      );
       return lastSeq;
     } catch {
       // Only a page with nothing to show says the server is out of reach. A
@@ -2231,14 +2235,6 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   // same channel as the server's so volume and muting apply.
   const playSting = useCallback((cue: string) => dispatch({ type: "sting", cue }), []);
 
-  // Handed to the controls that act on the board: a player who acts in a
-  // fight whose end is still held is shown it rather than left with a board
-  // that no longer answers.
-  const refreshBoardAfterActing = useCallback(() => {
-    showHeldOutcome();
-    return refreshBattleMap();
-  }, [refreshBattleMap]);
-
   return {
     state,
     markFxPlayed,
@@ -2254,7 +2250,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
     refreshWhispers,
     refreshAsks,
     refreshFacts,
-    refreshBattleMap: refreshBoardAfterActing,
+    refreshBattleMap,
     refreshEncounter,
   };
 }
