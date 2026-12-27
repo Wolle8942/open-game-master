@@ -49,13 +49,15 @@ export function paintFightingCast(
   enemies: ReadonlyArray<{ npcId?: string | null }>,
   queue: typeof queueNpcPortrait = queueNpcPortrait,
 ): void {
+  // A table that paints whoever it knows waits for the story's words, which
+  // reach the painter once the passage is stored (known-portraits.ts). Here
+  // there are only the storyteller's notes, which may hold a secret, and the
+  // face would be seen before a word was said of it.
+  if (campaign.settings.npcPortraits) {
+    return;
+  }
   for (const npc of castToPaint(campaign, enemies)) {
     if (facesAsked().has(npc.id)) {
-      continue;
-    }
-    // Nothing written of their looks, and a table that paints whoever it
-    // knows: they wait for the story's words (known-portraits.ts).
-    if (campaign.settings.npcPortraits && !npc.trait.trim()) {
       continue;
     }
     facesAsked().add(npc.id);

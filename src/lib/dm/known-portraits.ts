@@ -2,7 +2,8 @@
 // it registers, and a fight paints only who takes the field
 // (src/lib/dm/fight-portraits.ts), so the shopkeeper a party talked with for
 // an hour kept a stand-in face. With the table's switch on (StorySettings
-// npcPortraits) everyone the party has met, or has heard speak, gets one.
+// npcPortraits) everyone the party has met, has heard speak or has fought
+// gets one.
 // Someone only talked about does not: the table has not seen them.
 //
 // Every seat sees the face, so it is painted from what every seat has read:
@@ -48,6 +49,14 @@ function haveSpoken(campaignId: string): Set<string> {
   return new Set(rows.map((row) => row.id));
 }
 
+// Who took the field against or beside the party, and when first, by id.
+function haveFought(campaignId: string): Map<string, string> {
+  const rows = getDatabase()
+    .prepare(`SELECT npc_id AS id, MIN(created_at) AS at FROM encounter_enemies WHERE campaign_id = ? AND npc_id IS NOT NULL AND npc_id != '' GROUP BY npc_id`)
+    .all(campaignId) as Array<{ id: string; at: string }>;
+  return new Map(rows.map((row) => [row.id, row.at]));
+}
+
 // The people of this table who want a face, first met first.
 export function knownToPaint(campaign: Pick<Campaign, "id" | "settings">): Npc[] {
   if (!campaign.settings.npcPortraits || !campaign.settings.imageGenerationEnabled) {
@@ -58,8 +67,9 @@ export function knownToPaint(campaign: Pick<Campaign, "id" | "settings">): Npc[]
     return [];
   }
   const spoken = haveSpoken(campaign.id);
+  const fought = haveFought(campaign.id);
   return faceless
-    .filter((npc) => npc.metAt || spoken.has(npc.id))
+    .filter((npc) => npc.metAt || spoken.has(npc.id) || fought.has(npc.id))
     .sort((a, b) => Date.parse(a.metAt || a.heardAt) - Date.parse(b.metAt || b.heardAt));
 }
 
@@ -191,9 +201,11 @@ export function paintKnownCast(
   // by and came out as the style's young hero; the passage, once stored,
   // looks here again (src/lib/dm/cast.ts noteNamesHeard).
   const shown = (npc: Npc) => {
-    const { about, sinceMet } = passagesAbout(campaignId, npc);
+    // A foe nobody met before the fight was at most a rumour until then.
+    const { about, sinceMet } = passagesAbout(campaignId, { ...npc, metAt: npc.metAt || (fought.get(npc.id) ?? "") });
     return about.length > 0 && (again || sinceMet);
   };
+  const fought = haveFought(campaignId);
   let sent = 0;
   for (const npc of waiting) {
     if (sent >= AT_ONCE) {

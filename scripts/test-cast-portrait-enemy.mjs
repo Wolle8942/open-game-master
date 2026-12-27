@@ -18,6 +18,9 @@ const kit = await combatKit(world);
 const { patchEnemyHp, renameEnemy } = await import("../src/lib/db/encounters.ts");
 const { createNpcFromDraft, getNpcById, markNpcMet, setNpcArchived, setNpcPortrait, upsertNpc } = await import("../src/lib/db/npcs.ts");
 const { castToPaint, paintFightingCast } = await import("../src/lib/dm/fight-portraits.ts");
+const { knownToPaint, paintKnownCast } = await import("../src/lib/dm/known-portraits.ts");
+const { insertCampaignMessage } = await import("../src/lib/db/messages.ts");
+const { allocateSeq, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
 const { normalizeNpcDraft } = await import("../src/lib/npcs/forge.ts");
 const { castForSeat } = await import("../src/lib/dm/cast.ts");
 const { activePublicEncounter } = await import("../src/lib/db/encounter-view.ts");
@@ -249,8 +252,38 @@ await test("a Cast member who takes the field with no face is sent to the painte
   paintFightingCast(campaign, fielded, painter);
   assert.equal(sent.length, 1, "queued once, however often she is fielded before it lands");
   assert.deepEqual({ id: sent[0].id, gender: sent[0].gender, race: sent[0].race, trait: sent[0].trait }, { id: witch.id, gender: "Female", race: "human", trait: "milk-white eyes" });
+  globalThis.__odmFightPortraits?.clear();
+  paintFightingCast(off({ npcPortraits: true }), fielded, painter);
+  assert.equal(sent.length, 1, "a table that paints whoever it knows waits for the story: the trait is the storyteller's note");
+  globalThis.__odmFightPortraits?.clear();
   assert.equal(fightPortraitWanted(campaign.settings, null), false, "nobody in the Cast");
   assert.equal(fightPortraitWanted(campaign.settings, { portraitUrl: MALK }), false, "already painted");
+});
+
+await test("where people are painted from the story, a foe is painted once the fight's own passage names them", async () => {
+  const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
+  saveGlobalConfig({ images: { defaultBackend: "openai", openaiBaseUrl: "http://127.0.0.1:9/v1", openaiApiKey: "sk-not-real", openaiModel: "painter" } });
+  updateStorySettings(world.campaignId, { npcPortraits: true });
+  const says = (content) => insertCampaignMessage({ campaignId: world.campaignId, seq: allocateSeq(world.campaignId), authorType: "dm", content, speech: [], imageRequest: null });
+  const widow = upsertNpc({ campaignId: world.campaignId, name: "Widow Karst", trait: "secretly the abbot's sister" });
+  says("They whisper of Widow Karst in the taproom.");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const sent = [];
+  const paint = () => paintKnownCast(world.campaignId, { queue: (_campaign, npc) => sent.push(npc) });
+  const hers = () => sent.filter((npc) => npc.id === widow.id);
+  assert.ok(!knownToPaint(world.campaign()).some((npc) => npc.id === widow.id), "only talked about");
+  for (const enemy of world.enemies()) patchEnemyHp(enemy.id, 0, "dead");
+  await added([{ monster: "cultist", name: "Widow Karst" }]);
+  assert.ok(knownToPaint(world.campaign()).some((npc) => npc.id === widow.id));
+  globalThis.__odmFightPortraits?.clear();
+  paint();
+  assert.equal(hers().length, 0, "a rumour is not what she looks like");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  says("Widow Karst steps out, bent and toothless, a sickle in her fist.");
+  for (let each = 0; each < 6; each += 1) paint();
+  assert.equal(hers().length, 1);
+  assert.equal(hers()[0].trait, "", "nothing of the notes");
+  updateStorySettings(world.campaignId, { npcPortraits: false });
 });
 
 await test("the rule itself: who is shown a Cast portrait", () => {
