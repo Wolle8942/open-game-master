@@ -64,6 +64,7 @@ import { curtainOn } from "@/lib/dm/table-curtain";
 import { sessionHoldOn } from "@/lib/dm/session-hold";
 import { latestEventOfType, publishPersisted, publishWithSeq } from "@/lib/events";
 import type { HandoutShown, TitleCard } from "@/lib/scene/state";
+import { heardLately } from "@/lib/dm/narration-heard";
 import { narrationAudioFor } from "@/lib/tts";
 import { tableAuthors, workshopClassesFor } from "@/lib/db/homebrew";
 import { testFightSource } from "@/lib/db/test-fights";
@@ -269,6 +270,10 @@ export async function GET(
     // Which messages already have narration on disk, so read-aloud plays them
     // straight from a fresh load instead of rendering a second take.
     narrationAudio: narrationAudioFor(campaignId, messages.map((message) => message.id)),
+    // Which passages a screen is reading aloud or has read: told by events that
+    // are never replayed, so a screen that lost its stream for a moment cannot
+    // know it otherwise (outcome-hold-logic.ts).
+    narrationHeard: heardLately(campaignId),
     // What is playing. The ambience_changed event keeps it live from here;
     // without the snapshot a reload mid-scene would sit in silence until the
     // next place or fight changed it.

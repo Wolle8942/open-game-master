@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { getCampaignMessage } from "@/lib/db/messages";
+import { noteHeard } from "@/lib/dm/narration-heard";
 import { publishEphemeral } from "@/lib/events";
 import { requestT } from "@/lib/request-locale";
 
@@ -22,6 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
   if (!parsed.success || message?.campaignId !== campaignId || message.authorType !== "dm") {
     return Response.json({ error: requestT(request)("Message not found.") }, { status: 404 });
   }
+  noteHeard(campaignId, messageId, parsed.data.state);
   publishEphemeral(campaignId, "narration_heard", { messageId, state: parsed.data.state });
   return Response.json({ ok: true });
 }

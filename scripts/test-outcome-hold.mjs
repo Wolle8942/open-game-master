@@ -6,7 +6,7 @@ import { register } from "node:module";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { aiTellsTheEnd, createOutcomeHold, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
+const { aiTellsTheEnd, createOutcomeHold, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, snapshotVoice, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
   "../src/app/campaigns/[campaignId]/outcome-hold-logic.ts"
 );
 
@@ -320,6 +320,65 @@ test("a snapshot read while the end is held waits with it, and one of a fight do
   on.win();
   on.hold.offerSnapshot({ ...next, fight: fight([goblin("alive")]) }, () => on.shown.push("snapshot"));
   assert.ok(!on.hold.holding && on.shown.includes("snapshot"));
+});
+
+// A tablet that wakes while the TV still reads: the reading was told by events
+// nobody repeats, and the end showed there within seconds.
+test("a screen that lost its stream follows the reading from the snapshot", () => {
+  const passage = (voice, more = {}) => ({ id: "m1", seq: 30, turnId: "t1", length: 400, voice, ...more });
+  const next = { narrated: true, voiced: true, dmStatus: "idle", fight: null, lastSeq: 40, paused: false };
+  const away = () => {
+    const t = table();
+    t.win();
+    t.send("dm_status", { state: "narrating" });
+    return t;
+  };
+  for (const replayFirst of [false, true]) {
+    const t = away();
+    if (replayFirst) t.send("message_added", { message: { id: "m1", authorType: "dm", content: "x".repeat(400) } }, "told m1");
+    t.hold.offerSnapshot({ ...next, passages: [passage("heard")] }, () => t.shown.push("snapshot"));
+    t.pass(60_000);
+    assert.ok(t.hold.holding, "the TV still reads");
+    // The same snapshot again does not start the limit over.
+    t.hold.offerSnapshot({ ...next, passages: [passage("heard")] }, () => t.shown.push("snapshot"));
+    t.send("narration_heard", { messageId: "m1", state: "done" });
+    assert.ok(!t.hold.holding);
+    assert.equal(t.shown.filter((each) => each === "snapshot").length, 1);
+    assert.ok(!t.shown.includes("summary"), "the snapshot holds what came before it");
+  }
+  const over = away();
+  over.hold.offerSnapshot({ ...next, passages: [passage("over")] }, () => over.shown.push("snapshot"));
+  assert.ok(!over.hold.holding, "read to its end while this screen was away");
+
+  const later = away();
+  later.hold.offerSnapshot({ ...next, dmStatus: "thinking", passages: [passage("over"), passage("coming", { id: "m2", seq: 35, turnId: "t2" })] }, () => {});
+  assert.ok(!later.hold.holding, "a later turn is not the ending");
+
+  const before = away();
+  before.hold.offerSnapshot({ ...next, dmStatus: "narrating", passages: [passage("over", { seq: 5 })] }, () => {});
+  before.pass(60_000);
+  assert.ok(before.hold.holding, "a passage from before the last blow does not tell it");
+  assert.deepEqual([snapshotVoice("playing", true), snapshotVoice("done", true), snapshotVoice(undefined, true), snapshotVoice(undefined, false)], ["heard", "over", "ready", "coming"]);
+});
+
+test("events replayed behind a waiting snapshot are not laid over it", () => {
+  const t = table();
+  t.win();
+  t.hold.offerSnapshot({ narrated: true, voiced: true, dmStatus: "narrating", fight: null, lastSeq: 40, paused: false }, () => t.shown.push("snapshot"));
+  t.hold.offer("encounter_updated", 12, { encounter: null }, () => t.shown.push("old fight"));
+  t.hold.offer("sheet_audit", 41, {}, () => t.shown.push("news"));
+  t.hold.release();
+  assert.deepEqual(t.shown, ["roll", "snapshot", "news"]);
+});
+
+test("a board fetched while the end is held survives a snapshot, which does not carry it", () => {
+  const t = table();
+  t.win();
+  let up = true;
+  t.hold.offerBoard(false, () => (up = false));
+  t.hold.offerSnapshot({ narrated: true, voiced: true, dmStatus: "narrating", fight: null, lastSeq: 40, paused: false }, () => {});
+  t.hold.release();
+  assert.ok(!up);
 });
 
 test("the end is held where the AI tells it, also at a table a person steers", () => {

@@ -86,11 +86,22 @@ export function foesStand(fight: FightLike | null | undefined): boolean {
 // How far a passage's voice has got on its way to the table.
 type Voice = "none" | "coming" | "ready" | "heard" | "over";
 type Passage = { length: number; voice: Voice; here: boolean };
+// A passage as a snapshot carries it.
+export type ToldPassage = { id: string; seq: number; turnId: string | null; length: number; voice: Voice };
 type Held = { seq: number | null; type: string; messageId?: string; run: () => void };
 
 // Whether the AI tells how a fight ends: at its own table, and at one a
 // person steers. A GM who narrates has the last word there without it.
 export const aiTellsTheEnd = (mode: DmMode | undefined) => mode === "ai" || mode === "steered";
+
+// How far a snapshot's passage has got: what a screen reported of it, else
+// whether its audio is on disk. One with neither is most likely being voiced.
+export function snapshotVoice(heard: "playing" | "done" | undefined, audio: boolean): Voice {
+  if (heard) {
+    return heard === "done" ? "over" : "heard";
+  }
+  return audio ? "ready" : "coming";
+}
 
 export type OutcomeTable = {
   // An AI narrates and the table plays for real: where a person runs the
@@ -123,6 +134,11 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   let standing = false;
   let busy = false;
   let paused = false;
+  // The newest numbered event read, where the hold began, and how far the
+  // snapshot waiting in the queue already goes.
+  let lastSeq = 0;
+  let beganAt = 0;
+  let snapshotAt = 0;
   // The passages of the narrator's latest turn that are not yet heard out: a
   // turn can land several, a person's own line beside the narration.
   const passages = new Map<string, Passage>();
@@ -147,6 +163,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     holding = false;
     landed = false;
     told = false;
+    snapshotAt = 0;
     stopTimer();
     const due = queue;
     queue = [];
@@ -192,6 +209,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       return;
     }
     holding = true;
+    beganAt = lastSeq;
     // An ending settled as its turn closed, just after its passage landed, is
     // told by that one.
     told = !busy && table.voiced && [...passages.values()].some((passage) => passage.voice !== "over");
@@ -213,6 +231,35 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
         wait();
       }
     }
+  };
+
+  // What a snapshot says of the passages, for a screen that missed the events
+  // that told them: the first turn told since the hold began is the ending.
+  const catchUp = (read_: readonly ToldPassage[], nowBusy: boolean): boolean => {
+    let news = false;
+    if (!told) {
+      const since = read_.filter((each) => each.seq > beganAt);
+      const ending = since.filter((each) => each.turnId === since[0].turnId);
+      if (ending.length) {
+        const kept = new Map(passages);
+        passages.clear();
+        for (const each of ending) {
+          passages.set(each.id, kept.get(each.id) ?? { length: each.length, voice: "none", here: false });
+        }
+        news = true;
+        landed = true;
+        told = !nowBusy || ending.length < since.length;
+      }
+    }
+    for (const each of read_) {
+      const passage = passages.get(each.id);
+      // This screen's own player knows better.
+      if (passage && !passage.here && STAGES.indexOf(each.voice) > STAGES.indexOf(passage.voice)) {
+        passage.voice = each.voice;
+        news = true;
+      }
+    }
+    return news;
   };
 
   const setBusy = (next: boolean) => {
@@ -249,7 +296,8 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
           busy = false;
           release();
         } else if (message?.authorType === "dm") {
-          if (!told) {
+          // One a snapshot already brought keeps what is known of its voice.
+          if (!told && !passages.has(message.id)) {
             passages.set(message.id, { length: message.content?.length ?? 0, voice: "none", here: false });
             landed = holding;
             // A passage of no turn (a scene carried on) has no close to wait for.
@@ -333,8 +381,15 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   return {
     // Hands an event over: runs it now, or keeps it for the end of the wait.
     offer(type: string, seq: number | null, payload: Record<string, unknown>, run: () => void) {
+      if (seq !== null) {
+        lastSeq = Math.max(lastSeq, seq);
+      }
       read(type, payload);
       if (holding && tells(type, payload)) {
+        if (seq !== null && seq <= snapshotAt) {
+          // Replayed behind the snapshot that waits: it holds this already.
+          return;
+        }
         queue.push({ seq, type, ...(type === "message_added" ? { messageId: messageOf(payload) } : {}), run });
       } else {
         run();
@@ -369,19 +424,27 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     // A snapshot is the whole table as it stands: nothing is left to keep but
     // what happened after it was taken. One read while an ending is held (the
     // stream dropped and came back) waits with it, unless a fight is on.
-    offerSnapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean }, run: () => void) {
-      queue = queue.filter((entry) => entry.seq !== null && entry.seq > next.lastSeq);
+    offerSnapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean; passages?: readonly ToldPassage[] }, run: () => void) {
+      // The board is fetched on its own and no snapshot holds it; the same
+      // answer is not applied twice (coalesce.ts), so it is not to be lost.
+      queue = queue.filter((entry) => entry.type === "board" || (entry.seq !== null && entry.seq > next.lastSeq));
       table = { narrated: next.narrated, voiced: next.voiced };
       paused = next.paused;
       if (holding && next.narrated && !foesStand(next.fight)) {
         queue.unshift({ seq: next.lastSeq, type: "snapshot", run });
-        setBusy(BUSY.has(next.dmStatus));
+        snapshotAt = next.lastSeq;
+        const nowBusy = BUSY.has(next.dmStatus);
+        const news = catchUp(next.passages ?? [], nowBusy);
+        setBusy(nowBusy);
+        // A snapshot that says nothing new does not start the limit over.
+        if (news) wait();
         return;
       }
       const after = queue;
       queue = [{ seq: null, type: "snapshot", run }, ...after];
       standing = foesStand(next.fight);
       busy = BUSY.has(next.dmStatus);
+      lastSeq = Math.max(lastSeq, next.lastSeq);
       if (holding) {
         release();
       } else {

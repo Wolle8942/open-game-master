@@ -10,7 +10,7 @@ import type { CoordinationPhase } from "@/lib/dm/coordination-logic";
 import type { TableWaitView } from "@/lib/dm/table-wait-logic";
 import { coalesceRefresh } from "@/app/campaigns/[campaignId]/coalesce";
 import { closeOutcomeHold, offerBoard, offerFight, offerSnapshot, openOutcomeHold } from "@/app/campaigns/[campaignId]/outcomeHold";
-import { aiTellsTheEnd } from "@/app/campaigns/[campaignId]/outcome-hold-logic";
+import { aiTellsTheEnd, snapshotVoice } from "@/app/campaigns/[campaignId]/outcome-hold-logic";
 import { createStreamNotice, createStreamWatchdog } from "@/app/campaigns/[campaignId]/streamWatchdog";
 import {
   appendDmDraft,
@@ -1811,6 +1811,15 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
           dmStatus: data.dmStatus ?? "idle",
           paused: Boolean(data.tableBreak),
           lastSeq,
+          passages: ((data.messages ?? []) as CampaignMessage[])
+            .filter((message) => message.authorType === "dm")
+            .map((message) => ({
+              id: message.id,
+              seq: message.seq,
+              turnId: message.dmTurnId ?? null,
+              length: message.content.length,
+              voice: snapshotVoice(data.narrationHeard?.[message.id], Boolean(data.narrationAudio?.[message.id])),
+            })),
         },
         show,
       );
