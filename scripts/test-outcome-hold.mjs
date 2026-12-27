@@ -6,7 +6,7 @@ import { register } from "node:module";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { aiTellsTheEnd, createOutcomeHold, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, snapshotVoice, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
+const { aiTellsTheEnd, createOutcomeHold, FALL_MS, foesStand, listenMaxMs, LISTENER_MS, NARRATOR_GRACE_MS, PASSAGE_MAX_MS, snapshotVoice, VOICE_ASKED_MS, VOICE_READY_MS } = await import(
   "../src/app/campaigns/[campaignId]/outcome-hold-logic.ts"
 );
 
@@ -20,7 +20,7 @@ function test(name, fn) {
 const goblin = (status, more = {}) => ({ id: "g1", status, ...more });
 const fight = (enemies, more = {}) => ({ status: "active", enemies, order: [], ...more });
 
-function table({ narrated = true, voiced = true, dmStatus = "awaiting_rolls", enemies = [goblin("alive")] } = {}) {
+function table({ narrated = true, voiced = true, dmStatus = "awaiting_rolls", enemies = [goblin("alive")], boardViewed } = {}) {
   let now = 0;
   let timer = null;
   const shown = [];
@@ -31,6 +31,7 @@ function table({ narrated = true, voiced = true, dmStatus = "awaiting_rolls", en
       if (timer === each) timer = null;
     },
     report: (id, state) => reports.push(`${id} ${state}`),
+    ...(boardViewed ? { boardViewed } : {}),
   });
   hold.offerSnapshot({ narrated, voiced, dmStatus, fight: fight(enemies), lastSeq: 10, paused: false }, () => {});
   let seq = 10;
@@ -410,6 +411,72 @@ test("who still stands: a knocked-out or turned creature does not, a hero turned
   assert.equal(foesStand(fight([goblin("alive")], { sides: { g1: "party" } })), false);
   assert.equal(foesStand(fight([], { order: [{ kind: "pc", id: "h" }], sides: { h: "foe" } })), true);
   assert.equal(foesStand(null), false);
+});
+
+// The last blow with its fall, as a board gets them.
+const winOnBoard = (t) => {
+  t.win();
+  t.send("fx", { id: "a", kind: "attack" }, "late swing");
+  t.send("fx", { id: "d", kind: "death" }, "fall");
+};
+const ending = (t) => t.shown.filter((each) => !["dm_status", "table_paused"].includes(each));
+
+test("on an addon's view the last foe falls once the story is told, and the rest follows a moment later", () => {
+  const t = table({ boardViewed: () => true });
+  winOnBoard(t);
+  t.send("dm_status", { state: "narrating" });
+  t.tell();
+  t.hold.playing("m1");
+  assert.deepEqual(ending(t), ["roll"], "nothing falls while the passage is read");
+  t.hold.done("m1");
+  assert.deepEqual(ending(t), ["roll", "fall"], "the fall alone shows first, without the blow's own flash");
+  t.send("sheet_updated", {}, "late sheet");
+  t.send("dm_status", { state: "thinking" });
+  t.send("table_paused");
+  t.pass(FALL_MS - 1);
+  assert.deepEqual(ending(t), ["roll", "fall"]);
+  t.pass(1);
+  assert.ok(!t.hold.holding);
+  assert.deepEqual(t.shown.filter((each) => ALL.includes(each)), ALL);
+  assert.equal(t.shown.filter((each) => each === "fall").length, 1);
+  assert.ok(t.shown.includes("late sheet"));
+});
+
+test("without such a view the end shows at once, and no fall is replayed", () => {
+  const t = table();
+  winOnBoard(t);
+  t.send("dm_status", { state: "narrating" });
+  t.tell();
+  t.hold.playing("m1");
+  t.hold.done("m1");
+  assert.ok(!t.hold.holding);
+  assert.ok(!t.shown.includes("fall"));
+  assert.deepEqual(t.shown.filter((each) => ALL.includes(each)), ALL);
+});
+
+test("a view with nobody left to fall keeps nothing longer (they fled)", () => {
+  const t = table({ boardViewed: () => true });
+  t.win();
+  t.send("dm_status", { state: "narrating" });
+  t.tell();
+  t.hold.playing("m1");
+  t.hold.done("m1");
+  assert.ok(!t.hold.holding);
+});
+
+test("a fight that goes on while the last foe falls shows at once", () => {
+  const u = table({ boardViewed: () => true });
+  winOnBoard(u);
+  u.send("dm_status", { state: "narrating" });
+  u.tell();
+  u.hold.playing("m1");
+  u.hold.done("m1");
+  assert.ok(u.hold.holding);
+  u.send("encounter_updated", { encounter: fight([goblin("alive", { id: "g2" })]) }, "new fight");
+  assert.ok(!u.hold.holding);
+  assert.equal(u.shown.at(-1), "new fight");
+  u.pass(FALL_MS);
+  assert.equal(u.shown.at(-1), "new fight", "the old limit does nothing more");
 });
 
 console.log(`\n${passed} outcome hold tests passed`);

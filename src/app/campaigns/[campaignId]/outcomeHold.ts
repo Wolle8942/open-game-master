@@ -7,12 +7,23 @@ import { createOutcomeHold, type OutcomeHold } from "@/app/campaigns/[campaignId
 // player reports to it and the board asks it, and none of the three knows
 // the others.
 let current: OutcomeHold | null = null;
+// How many addon views of a board are on this screen, up and drawing.
+let boardViews = 0;
+
+// An addon's view of the board came up. Returns what to call as it leaves.
+export function boardViewShown(): () => void {
+  boardViews += 1;
+  return () => {
+    boardViews -= 1;
+  };
+}
 
 export function openOutcomeHold(campaignId: string): OutcomeHold {
   current?.drop();
   current = createOutcomeHold({
     setTimer: (run, ms) => window.setTimeout(run, ms),
     clearTimer: (timer) => window.clearTimeout(timer as number),
+    boardViewed: () => boardViews > 0,
     report: (messageId, state) => {
       // A report that is lost costs the other screens only their own limit.
       void fetch(`/api/campaigns/${campaignId}/messages/${messageId}/heard`, {
