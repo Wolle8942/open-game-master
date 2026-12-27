@@ -15,6 +15,10 @@
 // table either, so every wait has a limit, and a fight that goes on or a
 // halted turn ends it.
 //
+// An addon's view of the board goes away with the fight, so its last figure
+// was gone before it could fall. Where one is on screen the ending comes in
+// two steps: first the falls that were kept, then, a moment later, the rest.
+//
 // Pure: timers and the clock's units come from outside, so
 // scripts/test-outcome-hold.mjs can walk it.
 
@@ -31,6 +35,8 @@ export const VOICE_ASKED_MS = 4_000;
 export const VOICE_READY_MS = 90_000;
 // There is something to hear: how long until a screen says it plays it.
 export const LISTENER_MS = 10_000;
+// The last foe falls on a view of the board: how long until the board goes.
+export const FALL_MS = 2_600;
 
 // The longest a passage is listened to: slow speech, and time for the
 // passages queued ahead of it.
@@ -88,7 +94,7 @@ type Voice = "none" | "coming" | "ready" | "heard" | "over";
 type Passage = { length: number; voice: Voice; here: boolean };
 // A passage as a snapshot carries it.
 export type ToldPassage = { id: string; seq: number; turnId: string | null; length: number; voice: Voice };
-type Held = { seq: number | null; type: string; messageId?: string; run: () => void };
+type Held = { seq: number | null; type: string; messageId?: string; fall?: boolean; run: () => void };
 
 // Whether the AI tells how a fight ends: at its own table, and at one a
 // person steers. A GM who narrates has the last word there without it.
@@ -115,6 +121,8 @@ export type OutcomeHoldDeps = {
   clearTimer: (timer: unknown) => void;
   // Tells the other screens this one plays a passage, or is done with it.
   report: (messageId: string, state: "playing" | "done") => void;
+  // Whether this screen shows the fight on an addon's view (AddonBoardView.tsx).
+  boardViewed?: () => boolean;
 };
 
 // The narrator's turn is under way: it owes the table a passage yet. A turn
@@ -127,7 +135,7 @@ const WORDS: ReadonlySet<string> = new Set(["dm_delta", "dm_draft_reset", "dm_dr
 const VOICE: ReadonlySet<string> = new Set(["tts_stream", "tts_ready", "media_status", "narration_heard"]);
 const STAGES: readonly Voice[] = ["none", "coming", "ready", "heard", "over"];
 
-export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldDeps) {
+export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = () => false }: OutcomeHoldDeps) {
   let table: OutcomeTable = { narrated: false, voiced: false };
   let holding = false;
   let queue: Held[] = [];
@@ -147,6 +155,8 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
   // next is another matter.
   let landed = false;
   let told = false;
+  // The ending is told and its last fall is being shown.
+  let falling = false;
   let timer: unknown = null;
 
   const stopTimer = () => {
@@ -163,6 +173,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     holding = false;
     landed = false;
     told = false;
+    falling = false;
     snapshotAt = 0;
     stopTimer();
     const due = queue;
@@ -179,8 +190,34 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     }
   };
 
+  // The ending may show. With a view of the board on screen the kept falls go
+  // first and the rest a moment after; a break does not hold them up.
+  const finish = () => {
+    const falls = boardViewed() ? queue.filter((entry) => entry.fall) : [];
+    if (!falls.length) {
+      release();
+      return;
+    }
+    falling = true;
+    queue = queue.filter((entry) => !entry.fall);
+    for (const entry of falls) {
+      try {
+        entry.run();
+      } catch {
+        // A fall that cannot be shown does not keep the ending.
+      }
+    }
+    timer = setTimer(() => {
+      timer = null;
+      release();
+    }, FALL_MS);
+  };
+
   // The wait the hold is in now, with its limit.
   const wait = () => {
+    if (falling) {
+      return;
+    }
     stopTimer();
     if (!holding || paused) {
       return;
@@ -189,7 +226,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     if (told) {
       const waits = [...passages.values()].filter((passage) => passage.voice !== "over");
       if (!table.voiced || !waits.length) {
-        release();
+        finish();
         return;
       }
       ms = Math.max(
@@ -200,7 +237,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
     }
     timer = setTimer(() => {
       timer = null;
-      release();
+      finish();
     }, ms);
   };
 
@@ -390,7 +427,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
           // Replayed behind the snapshot that waits: it holds this already.
           return;
         }
-        queue.push({ seq, type, ...(type === "message_added" ? { messageId: messageOf(payload) } : {}), run });
+        queue.push({ seq, type, ...(type === "message_added" ? { messageId: messageOf(payload) } : {}), ...(type === "fx" ? { fall: payload.kind === "death" } : {}), run });
       } else {
         run();
       }
@@ -479,6 +516,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report }: OutcomeHoldD
       holding = false;
       landed = false;
       told = false;
+      falling = false;
       queue = [];
       passages.clear();
       standing = false;

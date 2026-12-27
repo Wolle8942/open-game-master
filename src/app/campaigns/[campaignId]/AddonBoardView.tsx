@@ -21,6 +21,7 @@ import {
   type ViewMessage,
 } from "@/lib/addons/board-bridge";
 import type { OfferedBoardView } from "@/lib/addons/offered";
+import { boardViewShown } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { normalizeOptionValues } from "@/lib/addons/contracts";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import { boardScenery, loadManifests } from "@/lib/battlemap/render/painted";
@@ -284,6 +285,10 @@ export function AddonBoardView({
   useEffect(() => {
     if (readyAt && view) postTo(frame.current, { type: "ruler", mapId: view.mapId, ruler: boardRuler(view, ruler) });
   }, [readyAt, view, ruler]);
+
+  // A fight's held ending lets its last foe fall here before the board goes.
+  const drawing = Boolean(readyAt && view);
+  useEffect(() => (drawing ? boardViewShown() : undefined), [drawing]);
 
   // The moments, each sent once: effects by id, a ping and a camera move by
   // when they happened. A frame that loads late hears only what follows.
