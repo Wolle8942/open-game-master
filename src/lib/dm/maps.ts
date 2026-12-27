@@ -23,6 +23,7 @@ function publishLocation(campaignId: string, locationId: string) {
 
 declare global {
   var __odmMapPlans: Map<string, MapPlan> | undefined;
+  var __odmMapPaints: Map<string, { running: boolean; done: Promise<void> }> | undefined;
 }
 
 function plans(): Map<string, MapPlan> {
@@ -32,6 +33,18 @@ function plans(): Map<string, MapPlan> {
 // What a place's next render was asked for and has not painted yet.
 export function waitingMapPlan(locationId: string): MapPlan | undefined {
   return plans().get(locationId);
+}
+
+// Settles once a place's picture is no longer about to change: at once when
+// nothing is being painted. A plan leaves the list as its render starts and
+// the picture is stored as it ends, so a map read in between saw neither and
+// had the same room painted a second time. `queued` waits for a render that
+// has not started too, for who cannot read its plan.
+export async function mapPainted(locationId: string, { queued = false } = {}): Promise<void> {
+  const paint = globalThis.__odmMapPaints?.get(locationId);
+  if (paint && (paint.running || queued)) {
+    await paint.done;
+  }
 }
 
 // Says a place's map is on its way, before what it shows is settled.
@@ -73,15 +86,18 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
     plans().delete(locationId);
   }
   announceLocationMap(campaign.id, locationId);
-  return enqueueMediaJob(`map ${locationId}`, async () => {
+  const paints = (globalThis.__odmMapPaints ??= new Map());
+  const paint = { running: false, done: Promise.resolve() };
+  paint.done = enqueueMediaJob(`map ${locationId}`, async () => {
+    paint.running = true;
     const plan = waitingMapPlan(locationId);
     plans().delete(locationId);
-    const location = getLocation(locationId);
-    if (!location) {
-      return;
-    }
-    publishMediaStatus(campaign.id, "map", locationId, "generating");
     try {
+      const location = getLocation(locationId);
+      if (!location) {
+        return;
+      }
+      publishMediaStatus(campaign.id, "map", locationId, "generating");
       // The campaign as it is now: a style picked since the map was queued
       // is the one a redraw asked for.
       const current = getCampaignById(campaign.id) ?? campaign;
@@ -134,6 +150,13 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
         publishLocation(campaign.id, locationId);
       }
       throw error;
+    } finally {
+      // A newer render of the same place may be waiting behind this one.
+      if (paints.get(locationId) === paint) {
+        paints.delete(locationId);
+      }
     }
   });
+  paints.set(locationId, paint);
+  return paint.done;
 }

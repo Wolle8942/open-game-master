@@ -48,6 +48,8 @@ async function test(name, fn) {
 }
 
 const painted = [];
+// Set by a test that looks on while a render is under way.
+let brush = null;
 let editDoor = true;
 const order = [];
 const server = http.createServer(async (req, res) => {
@@ -65,6 +67,10 @@ const server = http.createServer(async (req, res) => {
   const kind = req.url === "/v1/images/edits" ? "edit" : "new";
   painted.push({ kind, body: body.toString("latin1") });
   order.push("painted");
+  if (brush) {
+    brush.started();
+    await brush.release;
+  }
   res.setHeader("content-type", "application/json");
   if (kind === "edit" && !editDoor) {
     res.statusCode = 500;
@@ -193,6 +199,47 @@ try {
     await told("Dust everywhere.");
     assert.equal(painted.length, 0);
     assert.equal(getLocation(loft.id).mapImage.url, loft.mapImage.url);
+  });
+
+  // A picture under way was seen by nobody: the plan had left the list and
+  // the painting was not stored, so the next passage had the room painted a
+  // second time and it looked different.
+  await test("a passage told while the room is being painted is read against that painting", async () => {
+    let started;
+    let release;
+    const begun = new Promise((resolve) => (started = resolve));
+    brush = { started, release: new Promise((resolve) => (release = resolve)) };
+    const turn = (narration, answer) => {
+      says(answer);
+      return settleTurnMap(campaign(), { id: "t", conversation: [] }, narration);
+    };
+    painted.length = 0;
+    await turn("You are down in the vault now.", { map: "draw", layout: "A vault with nine stone pillars." });
+    await begun;
+    globalThis.__odmFakeHarnessLog = [];
+    const second = turn("You talk among the pillars.", { map: "keep" });
+    // The same room, given a name only now.
+    const args = JSON.stringify({ visionClear: true, name: "Pillar Vault", layoutDescription: "a vault" });
+    const moved = handleLocationCall(campaign(), "move_party", args, true, false, true);
+    const third = settleTurnMap(
+      campaign(),
+      { id: "t", conversation: [
+        { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "move_party", arguments: args } }] },
+        { role: "tool", tool_call_id: "c1", content: JSON.stringify(moved) },
+      ] },
+      "This is the Pillar Vault.",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(asks().length, 0, "nobody is asked before the picture is there");
+    brush = null;
+    release();
+    await second;
+    await third;
+    await enqueueMediaJob(`drain ${Math.random()}`, async () => {});
+    assert.equal(asks().length, 2);
+    for (const ask of asks()) assert.match(ask, /The map now shows:[^]*nine stone pillars/);
+    assert.equal(painted.length, 1, "one room, one picture");
+    assert.match(getCurrentLocation(id).mapImage.prompt, /nine stone pillars/);
   });
 
   await test("a map somebody uploaded is never painted over", async () => {

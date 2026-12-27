@@ -10,7 +10,7 @@ import { getCurrentLocation, getLocation, setLocationMap, setLocationPeople } fr
 import { imagesAvailable } from "@/lib/capabilities";
 import { mapPeopleOn } from "@/lib/dm/map-people";
 import { mapReadMessages, parseMapReading, shownAfter } from "@/lib/dm/map-read-logic";
-import { announceLocationMap, enqueueLocationMap, waitingMapPlan } from "@/lib/dm/maps";
+import { announceLocationMap, enqueueLocationMap, mapPainted, waitingMapPlan } from "@/lib/dm/maps";
 import { utilityOnAgentProgram } from "@/lib/dm/model";
 import { askReader } from "@/lib/dm/reader-call";
 import { turnCalls } from "@/lib/dm/turn-context";
@@ -77,7 +77,7 @@ export function settleTurnMap(campaign: Campaign, turn: DmTurn, narration: strin
 
 async function readMap(campaignId: string, locationId: string, beforeId: string | undefined, narration: string, asked: boolean): Promise<void> {
   const campaign = getCampaignById(campaignId);
-  const place = getLocation(locationId);
+  let place = getLocation(locationId);
   // A map somebody uploaded is theirs, and is never painted over.
   if (!campaign || !place || (place.mapImage && !isGeneratedImagePath(place.mapImage.url)) || !(await imagesAvailable(campaign.settings))) {
     return;
@@ -86,6 +86,19 @@ async function readMap(campaignId: string, locationId: string, beforeId: string 
   const owed = asked && !place.mapImage;
   if (owed) {
     announceLocationMap(campaignId, locationId);
+  }
+  // The story is compared with the picture the table will have, not with the
+  // one a render under way is about to replace. That render holds the painter,
+  // so nothing asked for here could start before it is done.
+  await mapPainted(locationId);
+  place = getLocation(locationId);
+  if (place && !place.mapImage && !waitingMapPlan(locationId) && beforeId) {
+    await mapPainted(beforeId, { queued: true });
+    place = getLocation(locationId);
+  }
+  // Somebody may have hung their own map in the meantime.
+  if (!place || (place.mapImage && !isGeneratedImagePath(place.mapImage.url))) {
+    return;
   }
   const plan = waitingMapPlan(locationId);
   // The map still in front of the table, for a place with none of its own.

@@ -68,6 +68,8 @@ const REGISTRY = {
   "cast.ts:__odmCastNames": { kind: PLUMBING, what: "the cast's names as last seen: empty, the next table open records them and the backfill reads the transcript again" },
   "fight-portraits.ts:__odmFightPortraits": { kind: PLUMBING, what: "Cast members sent to the painter at a fight: empty, one still without a face is asked for again at their next fight" },
   "maps.ts:__odmMapPlans": { kind: PLUMBING, what: "what a map still waiting for the painter is to show: empty, the map stays as it was until the next turn is read" },
+  "maps.ts:__odmMapPaints": { kind: PLUMBING, what: "the map renders under way or queued, which a restart drops with the queue: empty, nothing is waited for" },
+  "narration-heard.ts:__odmNarrationHeard": { kind: PLUMBING, what: "how far the latest passages were read aloud: empty, a screen that lost its stream goes by its own limits" },
   "near-names.ts:__odmNearNamesAsked": { kind: PLUMBING, what: "close names the narrator was already asked about: empty, it is asked once more" },
   "map-read.ts:__odmMapReads": { kind: PLUMBING, what: "a table's map read still running: empty, the map stays as it was until the next turn is read" },
   "map-read.ts:__odmMapInFront": { kind: PLUMBING, what: "the place whose map the table looked at last: empty, a room given a new name in the first turn after a start is painted afresh" },
