@@ -200,7 +200,7 @@ try {
     assert.doesNotMatch(styled, /digital painting/);
     assert.match(characterPortraitPrompt(LOOK, "high fantasy"), /^high fantasy\. Character portrait.*Detailed digital painting/);
     const npc = npcPortraitPrompt({ gender: "Female", role: "Guard", trait: "a broken nose", personality: "gruff" }, "ink wash", { picked: true });
-    assert.match(npc, /^ink wash\. Character portrait, head and shoulders, centered, looking at viewer\. Female Guard\. a broken nose\. gruff\. Plain dark background$/);
+    assert.match(npc, /^ink wash\. Character portrait, head and shoulders, centered, looking at viewer\. Female Guard\. a broken nose\. gruff\. A believable individual[^.]*not idealized[^.]*\. Plain dark background$/);
   });
 
   await test("a cover takes the table's look for faces, and the setting's words when it has none", () => {

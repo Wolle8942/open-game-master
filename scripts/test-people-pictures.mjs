@@ -33,7 +33,7 @@ const { getNpcById, markNpcMet, setNpcPortrait, upsertNpc } = await import("../s
 const { enqueueLocationMap } = await import("../src/lib/dm/maps.ts");
 const { dmTurnTools } = await import("../src/lib/dm/turn-tools.ts");
 const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
-const { knownToPaint, paintKnownCast, passagesAbout } = await import("../src/lib/dm/known-portraits.ts");
+const { knownToPaint, paintKnownCast, passagesAbout, repaintKnown } = await import("../src/lib/dm/known-portraits.ts");
 const { imageVariantsSettled } = await import("../src/lib/image-variants.ts");
 
 let passed = 0;
@@ -139,9 +139,32 @@ try {
 
   await test("the painter reads the passages that name them and no others", () => {
     says("Rain falls on the empty yard.");
-    const about = passagesAbout(id, keeper);
+    const { about } = passagesAbout(id, keeper);
     assert.equal(about.length, 1);
     assert.match(about[0], /lavender coat/);
+  });
+
+  await test("a look told before the name, and a line spoken without it, are read too", () => {
+    const smith = person("Odda Brandt");
+    says("An old smith with a burnt cheek and three teeth squints at you.");
+    says(`She spits.\n\n"Odda Brandt. Remember it."\n\nHer apron is black with soot.`);
+    const unnamed = "Mind the step.";
+    says(`"${unnamed}" The smith limps ahead.`, [{ line: unnamed, speaker: { kind: "npc", id: smith.id, name: "Odda Brandt" } }]);
+    const { before, about } = passagesAbout(id, smith);
+    assert.match(before.join("\n"), /burnt cheek and three teeth/);
+    assert.match(about[0], /black with soot/);
+    assert.match(about[1], /limps ahead/);
+    setNpcPortrait(smith.id, "/uploads/odda.webp");
+  });
+
+  await test("a face that is wrong is painted again on request, and nobody the story has not shown", () => {
+    const asked = [];
+    const queue = (_campaign, npc) => asked.push(npc);
+    assert.equal(repaintKnown(campaign(), getNpcById(keeper.id), queue), true);
+    assert.deepEqual(asked.map((npc) => npc.id), [keeper.id]);
+    assert.doesNotMatch(JSON.stringify(asked), /assassin|duke/);
+    assert.equal(repaintKnown(campaign(), getNpcById(unseen.id), queue), false);
+    assert.equal(asked.length, 1);
   });
 
   await test("a person met later is painted by the table itself, from the looks the story gave", async () => {
@@ -152,14 +175,19 @@ try {
       JSON.stringify([[{ text: JSON.stringify({ looks: "a stooped gnome in a patched grey cloak" }) }]]),
     );
     globalThis.__odmFakeHarnessLog = [];
-    says("Merrow, a stooped gnome in a patched grey cloak, waves you closer.");
+    // A tool marks them met before the passage that shows them is stored:
+    // no face is painted from nothing.
     markNpcMet(unseen.id);
+    await settle();
+    assert.ok(!prompts().some((prompt) => prompt.includes("Character portrait")), "nothing painted before the story showed them");
+    says("Merrow, a stooped gnome in a patched grey cloak, waves you closer.");
     for (let waited = 0; waited < 10_000 && !prompts().some((prompt) => prompt.includes("Character portrait")); waited += 25) {
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     const painted = prompts().find((prompt) => prompt.includes("Character portrait"));
     assert.ok(painted, prompts().join("\n---\n"));
     assert.match(painted, /patched grey cloak/);
+    assert.match(painted, /not idealized/);
     assert.doesNotMatch(prompts().join(" "), /assassin/);
     assert.equal(getNpcById(rumour.id).portraitUrl, "");
   });

@@ -15,6 +15,7 @@ import { listCastNpcs, type Npc } from "@/lib/db/npcs";
 import { heardKey, namesHeard } from "@/lib/dm/cast-logic";
 import { facesAsked } from "@/lib/dm/fight-portraits";
 import { requestUtilityMessage } from "@/lib/dm/model";
+import { normalizeSpokenLines } from "@/lib/dm/speech";
 import { imageProducerReady } from "@/lib/image-generate";
 import { parseImageEnglish } from "@/lib/image-english-logic";
 import { arcTextTimeoutMs } from "@/lib/model-client";
@@ -29,6 +30,9 @@ const AT_ONCE = 2;
 
 const PASSAGES = 6;
 const PASSAGE_CHARS = 700;
+// How far back the words before a first naming are read.
+const BEFORE = 2;
+const BEFORE_PARAGRAPHS = 6;
 
 // Who the lines on show were spoken by, by id.
 function haveSpoken(campaignId: string): Set<string> {
@@ -59,46 +63,111 @@ export function knownToPaint(campaign: Pick<Campaign, "id" | "settings">): Npc[]
     .sort((a, b) => Date.parse(a.metAt || a.heardAt) - Date.parse(b.metAt || b.heardAt));
 }
 
-// What the story has said of them to the whole table: the passages that name
+type Passages = {
+  // What the table read just before they were first named: a stranger is
+  // often described at length and gives a name an hour later.
+  before: string[];
+  // The passages that name them, or that they speak in.
+  about: string[];
+};
+
+// What the story has said of them to the whole table: the passages about
 // them, the first ones (where a person is described) before the latest.
-export function passagesAbout(campaignId: string, npc: Pick<Npc, "id" | "name">): string[] {
-  const rows = getDatabase()
-    .prepare(`SELECT content FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' ORDER BY seq`)
-    .all(campaignId) as Array<{ content: string }>;
-  const names = (text: string) => namesHeard([npc], [heardKey(text, [])]).length > 0;
-  const named = rows.flatMap((row) => {
-    // Their paragraph and the one before it: a stranger is often described
-    // first and named in the next breath.
-    const paragraphs = row.content.split(/\n\s*\n/);
-    const at = paragraphs.findIndex(names);
-    return at < 0 ? [] : [paragraphs.slice(Math.max(0, at - 1), at + 1).map((text) => text.slice(0, PASSAGE_CHARS)).join("\n")];
+// `sinceMet` is whether one of them was told once they were met: a person is
+// marked met while the passage that shows them is still being written.
+export function passagesAbout(campaignId: string, npc: Pick<Npc, "id" | "name" | "metAt">): Passages & { sinceMet: boolean } {
+  const rows = (
+    getDatabase()
+      .prepare(`SELECT content, speech_json, created_at FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' ORDER BY seq`)
+      .all(campaignId) as Array<{ content: string; speech_json: string | null; created_at: string }>
+  ).map((row) => ({ ...row, paragraphs: row.content.split(/\n\s*\n/) }));
+  const met = Date.parse(npc.metAt);
+  const about: string[] = [];
+  let before: string[] | null = null;
+  let sinceMet = false;
+  rows.forEach((row, index) => {
+    const theirs = linesOf(row.speech_json, npc.id);
+    const at = row.paragraphs.findIndex(
+      (text) => namesHeard([npc], [heardKey(text, [])]).length > 0 || theirs.some((line) => text.includes(line)),
+    );
+    if (at < 0) {
+      return;
+    }
+    sinceMet ||= !Number.isFinite(met) || theirs.length > 0 || Date.parse(row.created_at) >= met;
+    if (!before) {
+      before = [...rows.slice(Math.max(0, index - BEFORE), index).flatMap((earlier) => earlier.paragraphs), ...row.paragraphs.slice(0, at)]
+        .slice(-BEFORE_PARAGRAPHS)
+        .map((text) => text.slice(0, PASSAGE_CHARS));
+    }
+    // Their paragraph with its neighbours: the look may come a breath before
+    // the name or a breath after it.
+    about.push(row.paragraphs.slice(Math.max(0, at - 1), at + 2).map((text) => text.slice(0, PASSAGE_CHARS)).join("\n"));
   });
-  return named.length > PASSAGES ? [...named.slice(0, PASSAGES - 2), ...named.slice(-2)] : named;
+  return {
+    before: before ?? [],
+    about: about.length > PASSAGES ? [...about.slice(0, PASSAGES - 2), ...about.slice(-2)] : about,
+    sinceMet,
+  };
+}
+
+// The quoted lines this person speaks in one stored message.
+function linesOf(speechJson: string | null, npcId: string): string[] {
+  try {
+    return normalizeSpokenLines(JSON.parse(speechJson ?? "null")).flatMap((spoken) =>
+      spoken.speaker.kind === "npc" && spoken.speaker.id === npcId ? [spoken.line] : [],
+    );
+  } catch {
+    return [];
+  }
 }
 
 export const LOOKS_SYSTEM =
-  'You prepare text for an image generator that paints one person\'s portrait and reads only English. You get a JSON object with a person\'s name and passages of a tabletop RPG story. Reply with only a JSON object {"looks": "..."}: at most 60 words of plain English on what that person visibly looks like (build, skin, hair, age, clothing, expression, what they visibly do for a living). Use only what the passages say of this person. Leave out names, other people, events, secrets and guesses. If the passages say nothing about their looks, "looks" is "an ordinary person".';
+  'You prepare text for an image generator that paints one person\'s portrait and reads only English. You get a JSON object with a person\'s name, their gender where it is known, "about" (passages of a tabletop RPG story that name them or that they speak in) and "before" (what the table read just before they were first named, where they may appear without a name). Reply with only a JSON object {"looks": "..."}: at most 80 words of plain English on what that person visibly looks like. Begin with their age ("a woman of about seventy"), then what kind of being they are if not human, build, face, skin, hair, clothing, expression. Keep every unflattering thing the story says, in words as strong as its own: wrinkles, scars, dirt, missing teeth, rags, a bent back. Never soften it and never add beauty, youth, armor or finery the story does not give them. Use "before" only for what is clearly this person. Leave out names, other people, events and secrets. Where the passages do not give the age or the clothing, choose what fits how they are spoken of and how they live (someone called old is old); where they say nothing at all, describe a plain, everyday person of middle age in simple clothes.';
 
-// Their looks in English. A failed or unreadable reply throws, so the job
-// fails rather than keeping a face that has nothing to do with them.
+// Their looks in English, asked for a second time when the first reply cannot
+// be read. A second failure throws, so the job fails rather than keeping a
+// face that has nothing to do with them.
 async function looksFromStory(campaign: Campaign, npc: Npc): Promise<string> {
-  const passages = passagesAbout(campaign.id, npc);
-  if (!passages.length) {
-    return "";
+  const { before, about } = passagesAbout(campaign.id, npc);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { message, error } = await requestUtilityMessage(
+      campaign.settings,
+      [
+        { role: "system", content: LOOKS_SYSTEM },
+        { role: "user", content: JSON.stringify({ name: npc.name, gender: npc.gender, before, about }) },
+      ],
+      { meta: { task: "npc_looks" }, timeoutMs: arcTextTimeoutMs(), thinking: false },
+    );
+    const reply = error ? null : parseImageEnglish(stripReasoningArtifacts(String(message?.content ?? "")), ["looks"]);
+    if (reply) {
+      return reply.looks.slice(0, 700);
+    }
   }
-  const { message, error } = await requestUtilityMessage(
-    campaign.settings,
-    [
-      { role: "system", content: LOOKS_SYSTEM },
-      { role: "user", content: JSON.stringify({ name: npc.name, passages }) },
-    ],
-    { meta: { task: "npc_looks" }, timeoutMs: arcTextTimeoutMs(), thinking: false },
-  );
-  const reply = error ? null : parseImageEnglish(stripReasoningArtifacts(String(message?.content ?? "")), ["looks"]);
-  if (!reply) {
-    throw new Error("The looks for the portrait could not be read from the story.");
+  throw new Error("The looks for the portrait could not be read from the story.");
+}
+
+function paintFromStory(campaign: Campaign, npc: Npc, queue: typeof queueNpcPortrait) {
+  facesAsked().add(npc.id);
+  queue(campaign, {
+    id: npc.id,
+    gender: npc.gender,
+    race: npc.race,
+    role: "",
+    trait: "",
+    personality: "",
+    looks: () => looksFromStory(campaign, npc),
+  });
+}
+
+// A new face for one person the table knows, asked for by whoever runs it
+// from the portrait itself. False when the story has not shown them yet, so
+// there is nothing to paint from.
+export function repaintKnown(campaign: Campaign, npc: Npc, queue: typeof queueNpcPortrait = queueNpcPortrait): boolean {
+  if ((!npc.metAt && !npc.heardAt) || !passagesAbout(campaign.id, npc).about.length) {
+    return false;
   }
-  return reply.looks.slice(0, 600);
+  paintFromStory(campaign, npc, queue);
+  return true;
 }
 
 // Fire-and-forget. Each person is asked for once until the server restarts or
@@ -117,16 +186,22 @@ export function paintKnownCast(
   if (again) {
     waiting.forEach((npc) => facesAsked().delete(npc.id));
   }
-  for (const npc of waiting.filter((one) => !facesAsked().has(one.id)).slice(0, AT_ONCE)) {
-    facesAsked().add(npc.id);
-    queue(campaign, {
-      id: npc.id,
-      gender: npc.gender,
-      race: npc.race,
-      role: "",
-      trait: "",
-      personality: "",
-      looks: () => looksFromStory(campaign, npc),
-    });
+  // Nobody is painted before the story has shown them. A tool marks a person
+  // met in the middle of a turn, and a face painted then had no words to go
+  // by and came out as the style's young hero; the passage, once stored,
+  // looks here again (src/lib/dm/cast.ts noteNamesHeard).
+  const shown = (npc: Npc) => {
+    const { about, sinceMet } = passagesAbout(campaignId, npc);
+    return about.length > 0 && (again || sinceMet);
+  };
+  let sent = 0;
+  for (const npc of waiting) {
+    if (sent >= AT_ONCE) {
+      break;
+    }
+    if (!facesAsked().has(npc.id) && shown(npc)) {
+      sent += 1;
+      paintFromStory(campaign, npc, queue);
+    }
   }
 }

@@ -4523,6 +4523,8 @@ const facePortraitTables = {};
     const hero = sheets.createSheet(table.id, world.owner.id, 3, heroInput({ name: "Corra Venn", class: "fighter", level: 3 }));
     const marla = npcsDb.upsertNpc({ campaignId: table.id, name: "Marla Venn", gender: "Female" });
     npcsDb.setNpcPortrait(marla.id, portrait);
+    // Its people are painted, so whoever runs it may ask for a new face.
+    campaigns.updateStorySettings(table.id, { npcPortraits: true, imageGenerationEnabled: true });
     messages.insertCampaignMessage({
       campaignId: table.id,
       seq: campaigns.allocateSeq(table.id),

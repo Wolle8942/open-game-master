@@ -6,6 +6,7 @@ import { haptic } from "@/lib/effects-mode";
 import { variantUrl } from "@/lib/image-variant-url";
 import { useT } from "@/lib/locale";
 import { LightboxDialog } from "@/components/ui/ImageLightbox";
+import { RepaintFace } from "./RepaintFace";
 
 // The wait and the drift of the cards' own long press (ContextMenu.tsx).
 const LONG_PRESS_MS = 480;
@@ -17,11 +18,13 @@ const MOVE_CANCEL_PX = 10;
 // that fetched every speaker's painting took megabytes to open; the enlarged
 // view asks for the original, and only once it is opened. It shows nothing
 // but the picture and the name already beside the line.
-export function FacePortrait({ src, name, onError, className }: {
+export function FacePortrait({ src, name, onError, className, npcId }: {
   src: string;
   name: string;
   onError: () => void;
   className?: string;
+  // Set for an NPC of the cast, whose face the table may have painted again.
+  npcId?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -98,7 +101,7 @@ export function FacePortrait({ src, name, onError, className }: {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={variantUrl(src, 256)} alt="" draggable={false} onError={onError} />
       </button>
-      {used ? <LightboxDialog src={src} alt={name} caption={name} open={open} onOpenChange={setOpen} returnFocus={button} /> : null}
+      {used ? <LightboxDialog src={src} alt={name} caption={name} open={open} onOpenChange={setOpen} returnFocus={button} below={npcId ? <RepaintFace npcId={npcId} src={src} /> : null} /> : null}
     </>
   );
 }

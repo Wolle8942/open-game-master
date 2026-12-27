@@ -30,6 +30,7 @@ export function LightboxDialog({
   open,
   onOpenChange,
   returnFocus,
+  below,
   children,
 }: {
   src: string;
@@ -40,6 +41,8 @@ export function LightboxDialog({
   // What takes the focus back on closing when no Dialog.Trigger is given:
   // Radix returns it only to its own trigger.
   returnFocus?: RefObject<HTMLElement | null>;
+  // Shown under the caption.
+  below?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -66,11 +69,12 @@ export function LightboxDialog({
           <img
             src={src}
             alt={alt}
-            className="max-h-[88vh] max-w-full rounded-lg object-contain shadow-elev-1"
+            className="min-h-0 max-h-[88vh] max-w-full rounded-lg object-contain shadow-elev-1"
           />
           {caption ? (
             <p className="reveal max-w-2xl text-center text-sm text-stone-400">{caption}</p>
           ) : null}
+          {below}
           <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-center gap-2 sm:right-6 sm:top-6">
             <button
               type="button"

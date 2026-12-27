@@ -17,6 +17,11 @@ const FINISH = "Detailed digital painting, dramatic lighting, plain dark backgro
 // is still asked for.
 const PICKED_FINISH = "Plain dark background";
 
+// An image model left to itself paints a model: young, flawless, heroic. An
+// NPC is whoever the story says, so every one of their faces asks for that.
+export const TRUE_FACE =
+  "A believable individual with exactly the age, build and flaws described, natural uneven features, not idealized, not glamorous, not a fashion model";
+
 // The style leads, as a scene's does (art-direction.ts scenePrompt): image
 // models weigh the first words most, and a CLIP encoder cuts a long prompt
 // off at the end, so the backstory is what goes first, never the look.
@@ -81,7 +86,7 @@ export type NpcLook = {
 };
 
 export function npcPortraitPrompt(npc: NpcLook, style = "", { picked = false }: StyleOptions = {}): string {
-  return [style.trim(), FRAME, npcIdentity(npc), npc.trait, npc.personality, picked ? PICKED_FINISH : FINISH]
+  return [style.trim(), FRAME, npcIdentity(npc), npc.trait, npc.personality, TRUE_FACE, picked ? PICKED_FINISH : FINISH]
     .filter(Boolean)
     .join(". ");
 }

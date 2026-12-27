@@ -40,6 +40,15 @@ export default {
     const box = await picture.boundingBox();
     check(box && box.width >= (viewport === "phone" ? 350 : 800), `shown large (${box?.width})`);
     await t.shot("large");
+    // Whoever runs the table may have an NPC's face painted again; this
+    // server paints nothing, so the button says so and can be pressed again.
+    const again = dialog.getByTestId("repaint-face");
+    check((await again.count()) === 1, "an NPC's face offers a new portrait");
+    const button = await again.boundingBox();
+    check(button && button.height >= 40 && button.y + button.height <= (page.viewportSize()?.height ?? 800), "the button fits the screen");
+    await t.tap(again);
+    await eventually(() => dialog.getByRole("alert").count(), { label: "the refusal is told" });
+    check(await again.isEnabled(), "and it can be asked again");
     // A press beside the picture closes it.
     await page.mouse.click(12, (page.viewportSize()?.height ?? 800) - 12);
     await closed();
@@ -62,6 +71,7 @@ export default {
       const point = { x: at.x + at.width / 2, y: at.y + at.height / 2 };
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
       await opened(name);
+      check((await dialog.getByTestId("repaint-face").count()) === (name === "Marla Venn" ? 1 : 0), `${name}: only an NPC's face is painted again here`);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await page.waitForTimeout(400);
       check((await visible(dialog).count()) === 1, `${name}: still open once the finger lifts`);
