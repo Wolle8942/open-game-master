@@ -20,6 +20,7 @@ import { check, eventually } from "../lib.mjs";
 
 // Any short MP3 serves; the dice library ships some it is never asked to play.
 const CLIP = path.resolve(import.meta.dirname, "../../../node_modules/@3d-dice/dice-box-threejs/public/sounds/dicehit/dicehit_coin1.mp3");
+const TAKES = path.resolve(import.meta.dirname, "../../../public/generated-audio");
 
 function speechServer() {
   const clip = fs.readFileSync(CLIP);
@@ -97,6 +98,9 @@ export default {
       const voiceUntilHeld = async (passage, said) => {
         const heard = () => banner.filter({ hasText: said }).count();
         for (let attempt = 0; attempt < 4; attempt += 1) {
+          // A passage with a take on disk is answered with it, and nothing is
+          // announced: without one it is voiced, and heard, anew.
+          fs.rmSync(path.join(TAKES, ids.campaignId, `${passage.id}.mp3`), { force: true });
           const voiced = await api.post(`${base}/api/campaigns/${ids.campaignId}/messages/${passage.id}/narrate`);
           check(voiced.ok(), `narrating passage ${passage.id} answered ${voiced.status()}`);
           if (await eventually(heard, { timeoutMs: 6_000, label: `"${said}"` }).catch(() => false)) return;
