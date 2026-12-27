@@ -35,7 +35,8 @@ import { followSceneAmbience } from "@/lib/dm/ambience-tools";
 import { placeIsWritten, populateSettlement } from "@/lib/dm/settlement";
 
 // move_party / update_location: record the structured area state, keep the
-// campaign scene in sync, and kick off a map render when vision allows.
+// campaign scene in sync, and kick off a map render when vision allows (for
+// the AI's turn, once it is told: `mapWaits`).
 // Exported for the adjudication façade (src/lib/dm/invoke.ts).
 //
 // picturesAvailable is the caller's answer to imagesAvailable(), asked before
@@ -50,6 +51,9 @@ export function handleLocationCall(
   // A person at the console naming who goes (invoke-dispatch, not the AI):
   // their pick stands even on the table's first move.
   byPerson = false,
+  // The AI's turn, whose map is settled once the scene is told (map-read.ts):
+  // painted here, it would show the layout and not the narration.
+  mapWaits = false,
 ): ToolResult {
   let args: {
     name?: unknown;
@@ -338,7 +342,7 @@ export function handleLocationCall(
     picturesAvailable &&
     imageProducerReady(campaign.settings) &&
     (!location.mapImage || layoutRevised);
-  if (mapEnqueued) {
+  if (mapEnqueued && !mapWaits) {
     void enqueueLocationMap(campaign, location.id);
   }
 
