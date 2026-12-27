@@ -22,7 +22,8 @@ import type { StockLine } from "@/lib/dm/shop-logic";
 import type { MarketRequest } from "@/lib/dm/table-tabs";
 import { GameTerm } from "@/components/ui/GameTerm";
 import { useTourPrepare } from "@/lib/tours/prepare";
-import { useT } from "@/lib/locale";
+import { carriedItemLabel } from "@/lib/content/item-labels";
+import { useLocale, useT } from "@/lib/locale";
 import { StarterPicker } from "@/app/workshop/StarterPicker";
 import { shopStarterOf } from "@/lib/workshop/starters/saved-logic";
 
@@ -38,7 +39,7 @@ import { shopStarterOf } from "@/lib/workshop/starters/saved-logic";
 
 // forRank: goods a faction sells only to holders of a rank (src/lib/dm/
 // faction-standing.ts), named by that rank; its supply never runs out.
-type StockView = { itemName: string; qty: number; priceCp: number; askingCp: number; note: string; forRank?: string };
+type StockView = { itemName: string; srdName?: string; qty: number; priceCp: number; askingCp: number; note: string; forRank?: string };
 type ShopView = {
   id: string;
   name: string;
@@ -153,6 +154,10 @@ export function MarketPanel({
 }) {
   const genre = useEquipmentGenre();
   const t = useT();
+  const locale = useLocale();
+  // The shelf is stored under the pack's English names, which is what the
+  // counter trades by; only the words on screen are the reader's.
+  const shelfLabel = (line: { itemName: string; srdName?: string }) => carriedItemLabel({ name: line.itemName, srdName: line.srdName }, locale);
   const [shops, setShops] = useState<ShopView[] | null>(null);
   const [here, setHere] = useState<{ id: string; name: string } | null>(null);
   const [places, setPlaces] = useState<Named[]>([]);
@@ -357,8 +362,8 @@ export function MarketPanel({
         <InfoDialog
           open
           onOpenChange={(open) => !open && setDetails(null)}
-          title={details.itemName}
-          meta={t("{price} here, {qty} on the shelf", { price: formatPrice(details.askingCp), qty: details.qty })}
+          title={shelfLabel(details)}
+          meta={t("{price} here, {qty} on the shelf", { price: formatPrice(details.askingCp, " ", locale), qty: details.qty })}
           note={details.note || undefined}
           reference={{ kind: "items", slug: contentSlug(details.itemName), name: details.itemName }}
           icon={cardArtwork({ kind: "item", key: details.itemName, family: "item-gear" }, genre)}
@@ -371,7 +376,7 @@ export function MarketPanel({
         aside={
           mySheet ? (
             <span key={coinFx?.at ?? 0} className="pk-chip relative py-0.5 text-xs text-amber-200">
-              <GameIcon icon={{ kind: "glyph", key: "coin-purse" }} size="size-5" /> {formatCopper(purse)}
+              <GameIcon icon={{ kind: "glyph", key: "coin-purse" }} size="size-5" /> {formatCopper(purse, locale)}
               {coinFx ? <span aria-hidden className={cn("coin-arc pointer-events-none absolute -left-3 top-1/2 text-amber-300", coinFx.direction === "out" && "coin-arc-out")}>●</span> : null}
             </span>
           ) : null
@@ -382,9 +387,9 @@ export function MarketPanel({
       {writeError ? <PanelError>{writeError}</PanelError> : null}
       {unpriced ? (
         <p role="status" className="live-in flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-300/90">
-          <span className="min-w-0">{t("The shopkeeper will name a price for {item}.", { item: unpriced.item })}</span>
+          <span className="min-w-0">{t("The shopkeeper will name a price for {item}.", { item: shelfLabel({ itemName: unpriced.item }) })}</span>
           {onAskKeeper ? (
-            <KitButton onClick={() => onAskKeeper(t("I offer my {item} to the keeper of {shop} and ask what they would pay.", { item: unpriced.item, shop: unpriced.shop }))}>
+            <KitButton onClick={() => onAskKeeper(t("I offer my {item} to the keeper of {shop} and ask what they would pay.", { item: shelfLabel({ itemName: unpriced.item }), shop: unpriced.shop }))}>
               {t("Ask at the counter")}
             </KitButton>
           ) : null}
@@ -429,7 +434,7 @@ export function MarketPanel({
             ) : null}
             {draft.stock ? (
               <p className="live-in basis-full text-xs leading-relaxed text-stone-400">
-                {t("On its shelf: {items}.", { items: draft.stock.map((line) => `${line.itemName} (${formatPrice(line.priceCp)})`).join(", ") })}
+                {t("On its shelf: {items}.", { items: draft.stock.map((line) => `${shelfLabel(line)} (${formatPrice(line.priceCp, " ", locale)})`).join(", ") })}
               </p>
             ) : (
             <SettingToggle on={draft.stockFromPack} onToggle={() => setDraft({ ...draft, stockFromPack: !draft.stockFromPack })}>
@@ -583,27 +588,27 @@ export function MarketPanel({
                   <ContextMenu
                     as="li"
                     key={line.itemName}
-                    label={line.itemName}
+                    label={shelfLabel(line)}
                     items={[
                       { id: "details", label: t("Details"), glyph: "system-rules", onSelect: () => setDetails(line) },
-                      ...(trades ? [{ id: "buy", label: t("Buy for {price}", { price: formatPrice(line.askingCp) }), glyph: coinGlyph(line.askingCp), disabled: cannotBuy, onSelect: () => void counter(shop, "buy", line.itemName) }] : []),
+                      ...(trades ? [{ id: "buy", label: t("Buy for {price}", { price: formatPrice(line.askingCp, " ", locale) }), glyph: coinGlyph(line.askingCp), disabled: cannotBuy, onSelect: () => void counter(shop, "buy", line.itemName) }] : []),
                     ]}
                     className="flex flex-col justify-between rounded-lg border border-stone-700/60 bg-stone-900/50 p-2 transition-transform duration-[var(--dur-quick,150ms)] hover:-translate-y-0.5 hover:border-amber-500/40"
                   >
                     <button
                       type="button"
                       onClick={() => setDetails(line)}
-                      aria-label={t("Details of {item}", { item: line.itemName })}
+                      aria-label={t("Details of {item}", { item: shelfLabel(line) })}
                       className="pk-tap flex min-w-0 items-center gap-1.5 rounded text-left text-xs text-stone-200 hover:text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
                     >
                       <GameIcon icon={{ kind: "item", key: line.itemName, family: "item-gear" }} size="size-7" />
-                      <span className="truncate">{line.itemName}</span>
+                      <span className="truncate">{shelfLabel(line)}</span>
                       <Info aria-hidden className="size-3.5 shrink-0 text-stone-500" />
                     </button>
                     <span className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
                       <span className="pk-chip max-w-full whitespace-normal text-amber-200">
                         <GameIcon icon={{ kind: "glyph", key: coinGlyph(line.askingCp) }} size="size-4" />
-                        {formatPrice(line.askingCp)}
+                        {formatPrice(line.askingCp, " ", locale)}
                       </span>
                       {line.forRank ? (
                         <span className="text-[11px] text-amber-300/80" title={t("Sold only to {rank}", { rank: line.forRank })}>
@@ -634,7 +639,7 @@ export function MarketPanel({
                     <li key={item.name}>
                       <KitButton disabled={Boolean(busy)} onClick={() => void counter(shop, "sell", item.name)}>
                         <GameIcon icon={{ kind: "item", key: item.name, family: "item-gear" }} size="size-4" />
-                        {item.name}
+                        {carriedItemLabel(item, locale)}
                         {item.qty > 1 ? ` x${item.qty}` : ""}
                       </KitButton>
                     </li>

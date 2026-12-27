@@ -5,6 +5,7 @@ import { PortraitMedallion } from "@/components/sheet/SheetParts";
 import { FxSprite } from "@/components/ui/FxSprite";
 import { GameIcon } from "@/components/ui/GameIcon";
 import type { AuditEntry, CampaignLocation } from "@/app/campaigns/[campaignId]/useCampaignStream";
+import { carriedItemLabel } from "@/lib/content/item-labels";
 import { prefersReducedMotion, useLowEffects } from "@/lib/effects-mode";
 import { useLocale, useT } from "@/lib/locale";
 import type { CharacterSheet, EquipmentItem } from "@/lib/schemas/sheet";
@@ -209,6 +210,7 @@ export function LootMoment({ sheet }: { sheet: CharacterSheet | null | undefined
     return shareDialog;
   }
   const tier = lootTier(current.item);
+  const shownName = carriedItemLabel(current.item, t.locale);
   return (
     <>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- a click anywhere skips the find for a mouse; Escape skips it from the keyboard (useEscapeToSkip), and it ends on its own */}
@@ -220,7 +222,7 @@ export function LootMoment({ sheet }: { sheet: CharacterSheet | null | undefined
         </span>
         <span className="moment-loot-kicker">{tier === "epic" ? t("A treasure") : tier === "rare" ? t("A rare find") : t("Added to your pack")}</span>
         <span className="moment-loot-name">
-          {current.name}
+          {shownName}
           {current.qty > 1 ? ` x${current.qty}` : ""}
         </span>
         {tier !== "common" ? (
@@ -232,8 +234,8 @@ export function LootMoment({ sheet }: { sheet: CharacterSheet | null | undefined
               event.stopPropagation();
               share({
                 kind: "card",
-                label: current.name,
-                spec: lootCard({ t, item: current.name, tier, finder: sheet?.name, campaignName: where?.campaignName }),
+                label: shownName,
+                spec: lootCard({ t, item: shownName, tier, finder: sheet?.name, campaignName: where?.campaignName }),
                 sources: {},
                 campaignId: where?.campaignId,
               });
