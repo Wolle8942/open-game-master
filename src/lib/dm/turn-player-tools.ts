@@ -108,7 +108,8 @@ export function parseSpotlightSheets(
 }
 
 export const NOTHING_READ_YET =
-  "The players have read nothing from you this turn; anything you only thought out is not on their screen. Write the whole passage now: what their actions led to, what they see and hear, what is said to them, up to this question. Then stop.";
+  "The players have read nothing from you this turn; anything you only thought out is not on their screen.";
+const WHOLE_PASSAGE = "what their actions led to, what they see and hear, what is said to them, up to this question.";
 
 // A passage this short after a question sent with no prose is its closing
 // line and not the passage: the ones that lost their scene ran 57 to 180
@@ -120,6 +121,14 @@ export function closingLineOnly(narration: string): boolean {
   const text = narration.replace(/\s+/gu, " ").trim();
   const dense = text.replace(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, "").length;
   return Boolean(text) && text.length + dense * 1.5 < CLOSING_LINE_CHARS;
+}
+
+// Whether a question went out this turn before anything was told, so the
+// passage it ends is still owed. Read from the answer the call was given,
+// which is kept with the turn: a turn that waited for a player's dice in
+// between goes on with it.
+export function askedBeforeTelling(conversation: ReadonlyArray<{ role: string; content?: unknown }>): boolean {
+  return conversation.some((message) => message.role === "tool" && String(message.content ?? "").includes(NOTHING_READ_YET));
 }
 
 // Sent once when that happens, with the closing line held back.
@@ -135,13 +144,18 @@ export const CLOSING_LINE_NOTE =
 // nothing. An agent program thinks its passage out where nobody sees it, asks
 // the question it ends on, and, told only to "narrate the moment", wrote the
 // closing line alone: the scene the question belongs to never reached the
-// players (three times in one evening's play).
+// players (three times in one evening's play). "after" is a question sent
+// beside calls whose results the passage waits for.
 export function playerInputResult(
   spotlightSet: boolean,
   inFight: boolean,
-  narrateNow: boolean,
+  narrateNow: boolean | "after",
 ): { ok: boolean; note: string } {
-  const stop = narrateNow ? ` ${NOTHING_READ_YET}` : "";
+  const stop = !narrateNow
+    ? ""
+    : narrateNow === "after"
+      ? ` ${NOTHING_READ_YET} Once your other calls are answered, write the whole passage: ${WHOLE_PASSAGE}`
+      : ` ${NOTHING_READ_YET} Write the whole passage now: ${WHOLE_PASSAGE} Then stop.`;
   if (spotlightSet) {
     return { ok: true, note: narrateNow ? `The floor is theirs.${stop}` : "Floor updated." };
   }

@@ -213,7 +213,7 @@ import { castFillsArea, castListed, castSlotlessFor, ritualReadingHint, runItemC
 import { compactToolsThatFit, dmTurnToolCatalogue, dmTurnTools, dmTurnTuning, handleMoreTools, keepsToolsThroughFightEnd, keepsToolsThroughFightStart, modelCallArguments, offersTool } from "@/lib/dm/turn-tools";
 import { finalize, warmNextTurnFor } from "@/lib/dm/turn-finalize";
 import { handleLocationCall } from "@/lib/dm/turn-location";
-import { CLOSING_LINE_NOTE, closingLineOnly, handleRecordEvent, parseSpotlightSheets, playerInputResult } from "@/lib/dm/turn-player-tools";
+import { CLOSING_LINE_NOTE, askedBeforeTelling, closingLineOnly, handleRecordEvent, parseSpotlightSheets, playerInputResult } from "@/lib/dm/turn-player-tools";
 
 // World, party, scene, mount and gear calls: each one sends the turn to the
 // follow-up branch, where it runs.
@@ -1004,9 +1004,6 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   // that ended the loop came back empty (see narrateAfterToolLeak).
   let emptyRetried = false;
   let lastReplyEmpty = false;
-  // Whether a question went out before the turn had told anything, so the
-  // passage it ends is still owed (closingLineOnly).
-  let askedUntold = false;
   // One shot at a reply that was only the model's plan, not narration (the
   // reader's aside claims: src/lib/dm/claims-logic.ts).
   let planNudged = false;
@@ -1761,7 +1758,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     const ranAbove = (
       toolCall: { id?: string; name: string },
       inFight: boolean,
-      narrateNow: boolean,
+      narrateNow: boolean | "after",
     ): ToolResult | null => {
       // A call held for the roll before it did not run, here or below.
       const waits = heldAfterRoll.get(toolCall);
@@ -2319,7 +2316,6 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
           tool_calls: echoedToolCalls,
         });
         answerRanAbove(!spotlightSet && fightOwnsFloor(campaignId), true);
-        askedUntold = askedUntold || inputCalls.length > 0;
         // Saved before the call that narrates it, as the branches above are:
         // the calls already ran, and a restart during that call must leave a
         // turn whose Retry sees them, not one that runs them again.
@@ -2424,7 +2420,9 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       const cardKey = directCardKey(toolCall.id);
       // What a look-up, an ask or a piece of bookkeeping already answered
       // above; null for a call the engine carries out here.
-      const above = ranAbove(toolCall, inputInFight, false);
+      // A question beside such a call is told, like one sent alone, when the
+      // table has read nothing yet.
+      const above = ranAbove(toolCall, inputInFight, turn.narrationParts.length ? false : "after");
       const outcome: ToolResult =
         (cardKey ? castStopped.get(cardKey) : null) ??
         handOffsHeld.get(at) ??
@@ -2569,7 +2567,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   // stands after all, as every held reply does (`kept` below).
   const closingOnly =
     !failed &&
-    askedUntold &&
+    askedBeforeTelling(turn.conversation) &&
     campaign.settings.textProvider === "harness" &&
     turn.narrationParts.length === 1 &&
     closingLineOnly(turn.narrationParts[0]);
@@ -2600,7 +2598,10 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // table as "The GM had no answer" with nothing to say why (fork PR 1019).
       console.warn(`[dm-turn] turn ${turn.id}: the loop ended after ${turn.callIndex} call(s) with words and no narration; asking once more for the narration.`);
     }
-    failed = await narrateAfterToolLeak(context, turn, finalRepeated, [], closingOnly ? CLOSING_LINE_NOTE : "");
+    const stopped = await narrateAfterToolLeak(context, turn, finalRepeated, [], closingOnly ? CLOSING_LINE_NOTE : "");
+    // A second telling that went wrong costs the table nothing it had: the
+    // held closing line stands (`kept` below), and the turn is not stopped.
+    failed = closingOnly ? "" : stopped;
   }
   // Still nothing: the reply a correction held back is the turn's story.
   const kept = withheld as { narration: string; read: PartRead | null } | null;

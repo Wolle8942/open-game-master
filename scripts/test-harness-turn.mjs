@@ -351,6 +351,26 @@ await test("a closing line stands when the program has nothing more to tell", as
   setFloor(campaign.id, { mode: "open" });
 });
 
+await test("the same when the question came beside another call", async () => {
+  const mill = `The mill wheel groans and turns. ${"Water spills over the paddles, and the whole floor shivers under your boots as the stones begin to grind. ".repeat(4)}A child looks down from the loft. What do you say to it?`;
+  script([[{ parallel: [{ call: "record_event", args: { type: "discovery", summary: "The mill wheel turns again." } }, question] }, { text: "The child waits for you to speak." }], [{ text: mill }]]);
+  say("I pull the lever at the mill.");
+  await startDmTurn(campaign.id);
+  const content = getLatestDmMessage(campaign.id).content;
+  assert.ok(content.includes("The mill wheel groans"), content);
+  assert.ok(!content.includes("The child waits"), content);
+  setFloor(campaign.id, { mode: "open" });
+});
+
+await test("a second telling that only repeats an earlier passage leaves the closing line, and the turn stands", async () => {
+  const earlier = getLatestDmMessage(campaign.id).content;
+  script([[question, { text: "The child tilts its head and waits." }], [{ text: earlier }], [{ text: earlier }]]);
+  say("I wave to it.");
+  await startDmTurn(campaign.id);
+  assert.equal(getLatestDmMessage(campaign.id).content, "The child tilts its head and waits.");
+  setFloor(campaign.id, { mode: "open" });
+});
+
 await test("a whole passage after the question is left as it is", async () => {
   const whole = `Beyond the gate the road drops to a mill pond. ${"Three herons stand along the weir and follow every step with tilted heads, and reeds push up between the stones. ".repeat(3)}The mill door hangs from one hinge. What do you look at first?`;
   script([[question, { text: whole }], [{ text: "This second telling was never asked for." }]]);
