@@ -17,7 +17,7 @@ import { CoordinationPanel } from "@/app/campaigns/[campaignId]/CoordinationPane
 import { CorrectionReasonChips } from "@/components/CorrectionReasonChips";
 import { haptic, useEffectsRoot, useTurnChime, prefersReducedMotion } from "@/lib/effects-mode";
 import { levelForXp } from "@/lib/srd";
-import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import { fallenHero, heroJoinLevel } from "@/lib/characters/fallen-logic";
 import { SceneTitle } from "@/components/SceneTitle";
 import { askConcentrationSwap, isConcentrationQuestion } from "@/components/concentration-prompt";
@@ -1543,9 +1543,14 @@ export function SessionView({
     curtain: Boolean(state.curtain),
   } satisfies Omit<SidePanelRouterProps, "tab" | "visible" | "onOpenTab">;
 
+  // Only where a new face can come of it: this host has the route and a
+  // painter, and the table has its people painted.
+  const canRepaint =
+    runsTable && campaign?.settings.npcPortraits && campaign.settings.imageGenerationEnabled && offersImages(capabilities) && hostOffers(capabilities, "repaintFace");
+
   return (
     <ShareCampaignProvider value={shareWhere}>
-    <RepaintProvider campaignId={runsTable && campaign?.settings.npcPortraits && campaign.settings.imageGenerationEnabled ? campaign.id : null}>
+    <RepaintProvider campaignId={canRepaint ? campaign.id : null}>
     <ChronicleJumpProvider value={chronicleJump}>
     <EquipmentArtProvider genre={campaign.genre}>
     <GmDeskProvider value={gmDesk}>

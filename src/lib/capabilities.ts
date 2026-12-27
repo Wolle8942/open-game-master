@@ -118,6 +118,9 @@ export const SERVER_FEATURES = {
   // "Paint a portrait" on a companion's card (issue 569):
   // POST /api/campaigns/[id]/companions/[characterId]/portrait.
   companionPortrait: true,
+  // "Paint a new portrait" under an NPC's enlarged face:
+  // POST /api/campaigns/[id]/dm/npcs/[npcId]/repaint.
+  repaintFace: true,
   // A companion's Background and Skills in the GM console's "Add a
   // companion": add_companion's `background` and `skills`, which an older
   // host drops unread and picks the first skills on the class's list.

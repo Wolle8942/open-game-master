@@ -22,7 +22,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
   if (!npc || npc.campaignId !== campaignId) {
     return Response.json({ error: t("No such entry.") }, { status: 404 });
   }
-  if (!context.campaign.settings.imageGenerationEnabled || !(await imagesAvailable()) || !repaintKnown(context.campaign, npc)) {
+  if (!(await imagesAvailable())) {
+    return Response.json({ error: t("This server has no image model to paint with. Upload a portrait instead.") }, { status: 409 });
+  }
+  if (!context.campaign.settings.imageGenerationEnabled || !repaintKnown(context.campaign, npc)) {
     return Response.json({ error: t("Something went wrong.") }, { status: 409 });
   }
   return Response.json({ ok: true }, { status: 202 });

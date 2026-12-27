@@ -12,6 +12,14 @@ export default {
   viewports: ["desktop", "phone"],
   async run(t) {
     const { page, root, ids, viewport } = t;
+    // This server paints nothing; said to have a painter, it offers the
+    // button and refuses the picture.
+    let painter = true;
+    await page.route("**/api/capabilities", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, images: { ...body.images, configured: painter } } });
+    });
     await t.open(`/campaigns/${ids.facePortraitTables[viewport]}`);
     const face = (name) => visible(page.locator(`${root}[data-face-portrait][aria-label="Enlarge the portrait of ${name}"]`)).last();
     const marla = face("Marla Venn");
@@ -40,8 +48,8 @@ export default {
     const box = await picture.boundingBox();
     check(box && box.width >= (viewport === "phone" ? 350 : 800), `shown large (${box?.width})`);
     await t.shot("large");
-    // Whoever runs the table may have an NPC's face painted again; this
-    // server paints nothing, so the button says so and can be pressed again.
+    // Whoever runs the table may have an NPC's face painted again. Refused,
+    // the button says so and can be pressed again.
     const again = dialog.getByTestId("repaint-face");
     check((await again.count()) === 1, "an NPC's face offers a new portrait");
     const button = await again.boundingBox();
@@ -60,6 +68,12 @@ export default {
       await page.keyboard.press("Escape");
       await closed();
       check(await marla.evaluate((button) => button === document.activeElement), "the focus returns to the face");
+      painter = false;
+      await t.open(`/campaigns/${ids.facePortraitTables[viewport]}`);
+      await eventually(() => marla.count(), { timeoutMs: 30_000, label: "Marla's face again" });
+      await t.tap(marla);
+      await opened("Marla Venn");
+      check((await dialog.getByTestId("repaint-face").count()) === 0, "without a painter no new portrait is offered");
       return;
     }
     const cdp = await page.context().newCDPSession(page);
