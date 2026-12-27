@@ -1,5 +1,5 @@
 import { editStoryImage, generateStoryImage, imageEditsReady } from "@/lib/image-generate";
-import { getLocation, getLocationPeople, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
+import { getLocation, getLocationPeople, replaceMapPicture, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
 import { presetFor } from "@/lib/worlds/preset";
 // The realm the party is in may carry its own world pack and look (issue 1352).
 import { settingHere } from "@/lib/realms/realm-here";
@@ -7,10 +7,12 @@ import { publishPersisted } from "@/lib/events";
 import { pictureFailureReason, publishMediaStatus } from "@/lib/dm/images";
 import { mapPeopleOn } from "@/lib/dm/map-people";
 import { mapChangePrompt, plannedWith, withChanges, type MapOrder, type MapPlan } from "@/lib/dm/map-read-logic";
+import { patchedPicture } from "@/lib/picture-patch";
 import { isGeneratedImagePath } from "@/lib/uploads";
 import { enqueueMediaJob } from "@/lib/media-queue";
 import { toEnglishForImage } from "@/lib/image-english";
 import { getCampaignById, type Campaign } from "@/lib/db/campaigns";
+import type { GeneratedImage } from "@/lib/types";
 import { MAP_NEGATIVE, artDirection, locationMapPrompt, typedStyle } from "@/lib/art-direction";
 
 // The place as stored, to every client: its map failure is part of the row.
@@ -57,16 +59,21 @@ export function announceLocationMap(campaignId: string, locationId: string) {
 
 // Whether a painted map can be changed in place. ComfyUI repaints one fixed
 // region of a picture, which is not where the door is.
-function mapEditsReady(settings: Campaign["settings"]): boolean {
+export function mapEditsReady(settings: Campaign["settings"]): boolean {
   return settings.imageBackend !== "comfyui" && imageEditsReady(settings);
 }
+
+// How much of the picture one change, or one room more, may take up. Past it
+// the model painted another map.
+const CHANGE_SHARE = 0.35;
+const ADDED_SHARE = 0.5;
 
 // Renders a top-down map of a location on the serial media
 // queue (never blocks narration; one GPU job at a time machine-wide).
 //
 // `reading` is what the told scene asks of it (map-read.ts): a new picture of
-// the space it describes, or one change to the picture there is, which is
-// edited so that everything else stays where the table saw it. Without one
+// the space it describes, or one change to the picture there is, of which
+// only the changed spot is taken (picture-patch-logic.ts). Without one
 // the map is painted from the layout on record (a person's redraw).
 //
 // A failure is recorded on the place as well as announced: the
@@ -102,41 +109,52 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
       // is the one a redraw asked for.
       const current = getCampaignById(campaign.id) ?? campaign;
       const source = location.mapImage;
-      let image;
-      if (source && plan && !plan.layout) {
+      let layout = plan?.layout;
+      let people = plan?.people;
+      let changes = plan?.changes ?? [];
+      if (source && plan && !layout) {
         // Somebody hung their own map while this waited: it stays.
-        if (!isGeneratedImagePath(source.url)) {
+        const image = isGeneratedImagePath(source.url)
+          ? await changedMap(current, source, plan).catch((error: unknown) => {
+              if (!plan.instead) {
+                throw error;
+              }
+              return null;
+            })
+          : null;
+        if (image) {
+          for (const place of replaceMapPicture(campaign.id, source.url, image)) {
+            publishPersisted(campaign.id, "location_map_ready", { locationId: place, image });
+          }
+          return;
+        }
+        if (!plan.instead || !isGeneratedImagePath(source.url)) {
+          // The map stays as it was, and every screen stops waiting for one.
           publishPersisted(campaign.id, "location_map_ready", { locationId, image: source });
           return;
         }
-        const edited = await editStoryImage(current.settings, {
-          source,
-          prompt: mapChangePrompt(plan.changes),
-          mode: current.settings.imageMode,
-          aspect: "landscape",
-          negative: MAP_NEGATIVE,
-        });
-        // The next read compares the story with what the map shows, which the
-        // edit's own words do not say.
-        image = { ...edited, prompt: withChanges(source.prompt, plan.changes) };
-      } else {
-        const look = artDirection(current.settings, presetFor(settingHere(current)));
-        const typed = typedStyle(current.settings, "map");
-        const people = mapPeopleOn(current) ? (plan?.people ?? getLocationPeople(location.id)) : "";
-        // The reader answers in English already; the record is in the
-        // table's language.
-        const place = plan?.layout
-          ? { ...(await toEnglishForImage(campaign, { name: location.name, style: typed })), layout: plan.layout, people }
-          : await toEnglishForImage(campaign, { name: location.name, layout: location.layoutDescription, style: typed, people });
-        const layout = [place.layout, ...(plan?.changes ?? [])].filter(Boolean).join(" ");
-        image = await generateStoryImage(current.settings, {
-          prompt: locationMapPrompt(typed ? place.style : look.map, { ...place, layout }),
-          mode: current.settings.imageMode,
-          aspect: "landscape",
-          negative: MAP_NEGATIVE,
-        });
+        // The room more found no place on the sheet: it gets its own.
+        layout = plan.instead.layout;
+        people = plan.instead.people;
+        changes = [];
       }
-      if (!setLocationMap(location.id, image)) {
+      const look = artDirection(current.settings, presetFor(settingHere(current)));
+      const typed = typedStyle(current.settings, "map");
+      const inSight = mapPeopleOn(current) ? (people ?? getLocationPeople(location.id)) : "";
+      // The reader answers in English already; the record is in the
+      // table's language.
+      const place = layout
+        ? { ...(await toEnglishForImage(campaign, { name: location.name, style: typed })), layout, people: inSight }
+        : await toEnglishForImage(campaign, { name: location.name, layout: location.layoutDescription, style: typed, people: inSight });
+      const image = await generateStoryImage(current.settings, {
+        prompt: locationMapPrompt(typed ? place.style : look.map, { ...place, layout: [place.layout, ...changes].filter(Boolean).join(" "), margin: plan?.inside && mapEditsReady(current.settings) }),
+        mode: current.settings.imageMode,
+        aspect: "landscape",
+        negative: MAP_NEGATIVE,
+      });
+      // A new room's picture puts the last one by; a person's redraw is
+      // there to be rid of it.
+      if (!setLocationMap(location.id, image, { keepOld: Boolean(layout) })) {
         return;
       }
       publishPersisted(campaign.id, "location_map_ready", {
@@ -159,4 +177,20 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
   });
   paints.set(locationId, paint);
   return paint.done;
+}
+
+// The map with its changes in it and every other spot as it was, or null
+// when the model gave back a map of its own instead.
+async function changedMap(campaign: Campaign, source: GeneratedImage, plan: MapPlan): Promise<GeneratedImage | null> {
+  const edited = await editStoryImage(campaign.settings, {
+    source,
+    prompt: mapChangePrompt(plan.changes),
+    mode: campaign.settings.imageMode,
+    aspect: "landscape",
+    negative: MAP_NEGATIVE,
+  });
+  const patched = await patchedPicture(source, edited, plan.instead ? ADDED_SHARE : CHANGE_SHARE);
+  // The next read compares the story with what the map shows, which the
+  // edit's own words do not say.
+  return patched && { ...patched, prompt: withChanges(source.prompt, plan.changes) };
 }

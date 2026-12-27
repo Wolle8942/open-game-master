@@ -54,6 +54,8 @@ type WorkerReply = {
   written?: string[];
   skipped?: string[];
   encoder?: WebpEncoder;
+  picture?: { data: Uint8ClampedArray; width: number; height: number };
+  png?: Uint8Array;
   error?: string;
 };
 
@@ -158,7 +160,15 @@ async function main() {
     return { encoder: await probeEncoder(req, webpDir, quality) };
   }
 
-  const bytes = fs.readFileSync(source);
+  if (workerData.encode) {
+    const dir = packageDir("@jsquash/png");
+    const encoder = await load(dir, "encode.js");
+    await encoder.init(wasm(dir, "codec/pkg/squoosh_png_bg.wasm"));
+    const { data, width, height } = workerData.encode;
+    return { png: new Uint8Array(await encoder.default(new ImageData(data, width, height))) };
+  }
+
+  const bytes = workerData.bytes ? Buffer.from(workerData.bytes) : fs.readFileSync(source);
   let image;
   if (format === "png") {
     const dir = packageDir("@jsquash/png");
@@ -178,9 +188,17 @@ async function main() {
     throw new Error("unsupported format " + format);
   }
 
+  const fit = workerData.fit;
+  if (workerData.bytes && (!fit || (fit.width === image.width && fit.height === image.height))) {
+    return { picture: { data: image.data, width: image.width, height: image.height } };
+  }
   const resizeDir = packageDir("@jsquash/resize");
   const resizer = await load(resizeDir, "index.js");
   await resizer.initResize(wasm(resizeDir, "lib/resize/pkg/squoosh_resize_bg.wasm"));
+  if (workerData.bytes) {
+    const fitted = await resizer.default(image, { width: fit.width, height: fit.height, method: "lanczos3", premultiply: true, linearRGB: false });
+    return { picture: { data: fitted.data, width: fitted.width, height: fitted.height } };
+  }
   const encode = await webpEncoder(webpDir, simd ? "webp_enc_simd" : "webp_enc", quality);
 
   const longEdge = Math.max(image.width, image.height);
@@ -350,6 +368,28 @@ export async function writeImageVariants(
     return { written: [], skipped: [], error: reply.error ?? "failed" };
   }
   return { written: reply.written ?? [], skipped: [...skipped, ...(reply.skipped ?? [])] };
+}
+
+// A picture's pixels, at its own size or resized to `fit`, for code that
+// compares two pictures (src/lib/picture-patch.ts).
+export async function decodePicture(bytes: Buffer, fit?: { width: number; height: number }): Promise<{ data: Uint8ClampedArray; width: number; height: number }> {
+  const kind = sniffImage(bytes);
+  if (!kind || pixelBudget(bytes) !== "ok") {
+    throw new Error("The picture could not be read.");
+  }
+  const reply = await runWorker({ bytes, format: kind.format, fit });
+  if (!reply.picture) {
+    throw new Error(`The picture could not be read: ${reply.error ?? "no pixels"}`);
+  }
+  return reply.picture;
+}
+
+export async function encodePng(picture: { data: Uint8ClampedArray; width: number; height: number }): Promise<Uint8Array> {
+  const reply = await runWorker({ encode: picture });
+  if (!reply.png) {
+    throw new Error(`The picture could not be written: ${reply.error ?? "no bytes"}`);
+  }
+  return reply.png;
 }
 
 // One job at a time, keyed by the original's absolute path, so a burst of

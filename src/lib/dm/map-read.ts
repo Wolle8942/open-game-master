@@ -6,16 +6,17 @@ import type { Campaign } from "@/lib/db/campaigns";
 import { getCampaignById } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { getActiveEncounter } from "@/lib/db/encounters";
-import { getCurrentLocation, getLocation, setLocationMap, setLocationPeople } from "@/lib/db/locations";
+import { getCurrentLocation, getLocation, listKeptMaps, listLocations, setLocationMap, setLocationPeople } from "@/lib/db/locations";
 import { imagesAvailable } from "@/lib/capabilities";
 import { mapPeopleOn } from "@/lib/dm/map-people";
-import { mapReadMessages, parseMapReading, shownAfter } from "@/lib/dm/map-read-logic";
-import { announceLocationMap, enqueueLocationMap, mapPainted, waitingMapPlan } from "@/lib/dm/maps";
+import { OTHER_MAPS_MAX, hasBlankPaper, mapReadMessages, parseMapReading, shownAfter, toldInPassage, type MapOrder, type MapReading } from "@/lib/dm/map-read-logic";
+import { announceLocationMap, enqueueLocationMap, mapEditsReady, mapPainted, waitingMapPlan } from "@/lib/dm/maps";
 import { utilityOnAgentProgram } from "@/lib/dm/model";
 import { askReader } from "@/lib/dm/reader-call";
 import { turnCalls } from "@/lib/dm/turn-context";
 import { publishPersisted } from "@/lib/events";
 import { imageProducerReady } from "@/lib/image-generate";
+import type { GeneratedImage } from "@/lib/types";
 import { isGeneratedImagePath } from "@/lib/uploads";
 
 declare global {
@@ -103,6 +104,8 @@ async function readMap(campaignId: string, locationId: string, beforeId: string 
   const plan = waitingMapPlan(locationId);
   // The map still in front of the table, for a place with none of its own.
   const lent = !place.mapImage && !plan && beforeId ? (getLocation(beforeId)?.mapImage ?? null) : null;
+  const front = place.mapImage ?? lent;
+  const others = otherMaps(campaignId, locationId, front?.url);
   const people = mapPeopleOn(campaign);
   // A failed render is not tried again each turn, only when a turn asks.
   const reply =
@@ -110,28 +113,71 @@ async function readMap(campaignId: string, locationId: string, beforeId: string 
       ? null
       : await askReader(
           campaign.settings,
-          mapReadMessages({ name: place.name, layout: place.layoutDescription, shown: shownAfter((place.mapImage ?? lent)?.prompt ?? "", plan), narration, people }),
+          mapReadMessages({
+            name: place.name,
+            layout: place.layoutDescription,
+            shown: shownAfter(front?.prompt ?? "", plan),
+            others: others.map(({ name, image }) => ({ name, shown: image.prompt })),
+            narration,
+            people,
+          }),
           { task: "map_read" },
           (answer) => parseMapReading(answer) !== null,
         );
-  const reading = reply === null ? null : parseMapReading(reply);
-  if (lent && (reading?.map === "keep" || reading?.map === "change")) {
-    if (setLocationMap(locationId, lent)) {
-      publishPersisted(campaignId, "location_map_ready", { locationId, image: lent });
-    }
-    if (reading.map === "change") {
-      void enqueueLocationMap(campaign, locationId, reading);
+  const read = reply === null ? null : parseMapReading(reply);
+  // A place with a map of its own leaves it only on the passage's own words.
+  const reading: MapReading | null = read && "moved" in read && place.mapImage && !toldInPassage(narration, read.moved) ? { map: "keep" } : read;
+  const known = reading?.map === "other" ? others[reading.which - 1] : undefined;
+  if (known) {
+    // A room still waiting to be painted lands first, or it would come up
+    // over the one they are back in.
+    await mapPainted(locationId, { queued: true });
+    show(campaignId, locationId, known.image);
+    return;
+  }
+  if (lent && (reading?.map === "keep" || reading?.map === "change" || reading?.map === "add")) {
+    show(campaignId, locationId, lent);
+    if (reading.map !== "keep") {
+      void enqueueLocationMap(campaign, locationId, addable(campaign, lent.prompt, reading));
     }
     return;
   }
   const drawing = Boolean(place.mapImage) || place.mapPending;
-  if (reading?.map === "draw" || (reading?.map === "change" && drawing)) {
-    if (reading.map === "draw" && people) {
+  if (reading?.map === "draw" || ((reading?.map === "change" || reading?.map === "add") && drawing)) {
+    if (reading.map !== "change" && people) {
       setLocationPeople(locationId, reading.people);
     }
-    void enqueueLocationMap(campaign, locationId, reading);
+    void enqueueLocationMap(campaign, locationId, addable(campaign, shownAfter(front?.prompt ?? "", plan), reading));
   } else if (owed) {
     // Nothing usable was read: the layout on record, as before.
     void enqueueLocationMap(campaign, locationId);
   }
+}
+
+function show(campaignId: string, locationId: string, image: GeneratedImage) {
+  if (setLocationMap(locationId, image, { keepOld: true })) {
+    publishPersisted(campaignId, "location_map_ready", { locationId, image });
+  }
+}
+
+// A room more only where there is paper for it and a backend that can draw on
+// a picture; anywhere else it is a map of its own.
+function addable(campaign: Campaign, shown: string, reading: MapOrder): MapOrder {
+  return reading.map !== "add" || (hasBlankPaper(shown) && mapEditsReady(campaign.settings))
+    ? reading
+    : { map: "draw", layout: reading.layout, people: reading.people, inside: true, moved: reading.moved };
+}
+
+// The maps already painted that are not the one in front: this place's own
+// earlier ones, then the other places', the last visited first.
+function otherMaps(campaignId: string, locationId: string, frontUrl: string | undefined): Array<{ name: string; image: GeneratedImage }> {
+  const places = listLocations(campaignId);
+  const here = places.find((place) => place.id === locationId);
+  const seen = new Set([frontUrl]);
+  return [
+    ...(here ? listKeptMaps(here.id).map((image) => ({ name: here.name, image })) : []),
+    ...places.flatMap((place) => (place.id !== locationId && place.mapImage ? [{ name: place.name, image: place.mapImage }] : [])),
+  ]
+    .filter(({ image }) => isGeneratedImagePath(image.url) && !seen.has(image.url) && Boolean(seen.add(image.url)))
+    .slice(0, OTHER_MAPS_MAX);
 }

@@ -9,6 +9,9 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/map-read.ts#helper": [["key",1,"the map reader's protocol words and pictures by their stored address; names no record"]],
+    "lib/dm/map-read-logic.ts#helper": [["key",1,"the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],
+    "lib/dm/map-read-logic.ts#partial": [["key",5,"the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],
     "lib/dm/turn-ahead.ts#keyed": [["key",1,"a question to the reader by its whole wording, to ask it once; names no record"]],
     "lib/dm/resolved-area-fx.ts#keyed": [["key", 1, "a member's own id, marked as their TV's, for what that screen saw of the board; decides no record"]],
     "lib/dm/save-strain.ts#keyed": [["parse", 1, "a printed count (\"two levels\") as a number; decides no record"]],

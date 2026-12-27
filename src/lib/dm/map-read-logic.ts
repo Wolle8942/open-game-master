@@ -9,9 +9,17 @@
 // indoors with no location call kept the picture of the front door for as
 // long as the narrator forgot to say so (all three reported from play on
 // 2026-12-26).
+//
+// Then every room the party walked into was a new picture that took the last
+// one's place, and walking back painted that one again too (reported from
+// play on 2026-12-27). So a floor is one map with blank paper around it that
+// the next rooms are added to, and every map painted is kept and shown again
+// when the story returns there.
 
 import { z } from "zod";
 import { replyJsonObject } from "../reply-json-logic.ts";
+import { containsPhrase } from "../language/text-logic.ts";
+import { MAP_MARGIN, MAP_NO_TEXT } from "../art-direction.ts";
 import { stripReasoningArtifacts } from "../story-prompt.ts";
 
 export type MapReading =
@@ -20,28 +28,47 @@ export type MapReading =
   | { map: "none" }
   // One lasting thing about the place is different: the picture is edited.
   | { map: "change"; change: string }
-  // The picture shows another space, or there is none yet: painted new.
-  | { map: "draw"; layout: string; people: string };
+  // They stepped into an adjoining room the map leaves blank paper for: it is
+  // added there. `layout` is that room alone, for a picture that has no place
+  // for it after all.
+  | { map: "add"; change: string; layout: string; people: string; moved: string }
+  // They are where another map already painted shows, by its number.
+  | { map: "other"; which: number; moved: string }
+  // No map shows the space, or there is none yet: painted new. `inside`: a
+  // building or a dungeon, whose next rooms want blank paper.
+  | { map: "draw"; layout: string; people: string; inside: boolean; moved: string };
 
 // The readings that ask for a picture.
-export type MapOrder = Extract<MapReading, { map: "change" | "draw" }>;
+export type MapOrder = Extract<MapReading, { map: "change" | "add" | "draw" }>;
 
 // What a render was asked to do, waiting for its turn on the media queue.
-export type MapPlan = { layout?: string; people?: string; changes: string[] };
+export type MapPlan = {
+  layout?: string;
+  people?: string;
+  inside?: boolean;
+  changes: string[];
+  // What to paint when an added room does not fit on the picture.
+  instead?: { layout: string; people: string };
+};
 
 export const MAP_READ_START = "You keep the painted top-down map of a tabletop RPG scene true to the story";
 
 function systemPrompt(people: boolean): string {
-  return `${MAP_READ_START}. You get the place on record, what the map shows now, and the passage the players were just told, in any language. The place on record may have just got a new name while the map in front of the players already shows it: judge the space itself, not the name. Compare the end of the passage with the map and answer with exactly one JSON object and nothing else: {"map":"keep"|"change"|"draw"|"none","change":"...","layout":"..."${people ? ',"people":"..."' : ""}}.
-map:
-- "keep": the characters are still in the space the map shows and nothing lasting about it changed. This is the usual answer. Talk, movement within that space, people coming and going, mood, light, sounds, small objects and details the map merely left out are all "keep". So is anything you are unsure of.
-- "change": they are still in the space the map shows, and the passage changed something fixed in it that is visible from above: a closed door now stands open, a wall is broken through, a table is overturned, a bridge has fallen, a fire has burned a corner out.
-- "draw": the characters now stand in a space the map does not show (they went in from outside, out from inside, into another room, floor, street or area that is not on it), or there is no map yet and they can see where they are. Only when they are really there now, never for a place they only see, plan or talk about.
-- "none": they are in another space than the map shows, or there is no map, and it is too dark for them to see where they are.
-change: for "change", one or two English sentences saying exactly what is different and where on the map it is. Otherwise "".
-layout: for "draw", 2 to 5 English sentences describing the space the characters are in now, as seen from straight above: its shape, exits, furniture and landmarks, and where they lie. Take the passage first and fill the rest from the record; where they disagree the passage is right. Use the record only if it is about this same space. Never name anything the passage treats as hidden, secret or unnoticed. Otherwise "".${
+  return `${MAP_READ_START}. A map is painted once and then stays: the players know it. You get the place on record, what the map in front of the players shows, the other maps already painted, and the passage the players were just told, in any language. The place on record may have just got a new name while the map in front of the players already shows it: judge the space itself, not the name. Work out where the characters stand at the end of the passage and answer with exactly one JSON object and nothing else: {"map":"keep"|"change"|"add"|"other"|"draw"|"none","moved":"...","which":0,"inside":true|false,"change":"...","layout":"..."${people ? ',"people":"..."' : ""}}.
+map, the first of these that fits:
+- "keep": the characters are in a space the map in front of the players shows, any room or corner of it, and nothing lasting about it changed. This is the usual answer. Talk, movement within what the map shows, people coming and going, mood, light, sounds, small objects, and details the map left out or shows differently from the passage are all "keep". So is anything you are unsure of.
+- "change": they are in a space that map shows, and the passage changed something fixed in it that is visible from above: a closed door now stands open, a wall is broken through, a table is overturned, a bridge has fallen, a fire has burned a corner out.
+- "other": they went to a space that one of the other maps shows. which is its number. Look through all of them before you answer "add" or "draw".
+- "add": they went into a room or passage on the same floor of the same building or dungeon, no map shows it, and the map in front of the players is marked as having blank paper left.
+- "draw": they went to a space no map shows and "add" does not fit (outdoors, another building, another floor), or there is no map yet and they can see where they are. Never because a map differs from the passage.
+- "none": they are in a space no map shows and it is too dark for them to see where they are.
+Only a space they are really in now counts, never one they only see, plan or talk about.
+moved: for "add", "other" and "draw", the words of the passage, copied exactly, that tell them going there or being there now. Otherwise "".
+inside: for "draw", true when the space is a room or passage of a building, ship, cellar or dungeon, false outdoors.
+change: for "change", one or two English sentences saying exactly what is different and where on the map it is. For "add", one or two English sentences saying what room to add, on which side of what the map shows, joined by which door, and what stands in it. Otherwise "".
+layout: for "draw" and "add", 2 to 5 English sentences describing the space the characters are in now, as seen from straight above: its shape, exits, furniture and landmarks, and where they lie. Take the passage first and fill the rest from the record; where they disagree the passage is right. Use the record only if it is about this same space. For "draw" inside, name the adjoining rooms the characters have already seen or been in as well. Never name anything the passage treats as hidden, secret or unnoticed. Otherwise "".${
     people
-      ? '\npeople: for "draw", in English, who the passage shows openly in sight there, how many and where, without the player characters. "" for nobody, and otherwise.'
+      ? '\npeople: for "draw" and "add", in English, who the passage shows openly in sight there, how many and where, without the player characters. "" for nobody, and otherwise.'
       : ""
   }`;
 }
@@ -56,11 +83,30 @@ function shownWords(text: string): string {
   return text.length <= SHOWN_BASE + SHOWN_TAIL ? text : `${text.slice(0, SHOWN_BASE)} … ${text.slice(-SHOWN_TAIL)}`;
 }
 
+// What a map is of, without the words about how it is drawn.
+function subject(words: string): string {
+  const at = words.indexOf(MAP_NO_TEXT);
+  return at < 0 ? words : words.slice(at + MAP_NO_TEXT.length).replace(/^[\s,]+/, "");
+}
+
+const ADDED = "Added beside it: ";
+// Past these the sheet is full and the next room gets a sheet of its own.
+const ADDED_MAX = 4;
+
+export function hasBlankPaper(words: string): boolean {
+  return words.includes(MAP_MARGIN) && words.split(ADDED).length - 1 < ADDED_MAX;
+}
+
+export const OTHER_MAPS_MAX = 8;
+const OTHER_WORDS = 420;
+
 export function mapReadMessages(input: {
   name: string;
   layout: string;
   // The words the map was painted from, "" while there is none.
   shown: string;
+  // The other maps the table has, by the place that holds each.
+  others: ReadonlyArray<{ name: string; shown: string }>;
   narration: string;
   // The table's maps show people (map-people.ts).
   people: boolean;
@@ -75,7 +121,12 @@ export function mapReadMessages(input: {
       content: [
         `Place on record: ${input.name}`,
         `Layout on record: ${input.layout.trim() || "none"}`,
-        input.shown ? `The map now shows: ${shownWords(input.shown)}` : "There is no map yet.",
+        input.shown
+          ? `The map in front of the players shows: ${shownWords(subject(input.shown))}\n(${hasBlankPaper(input.shown) ? "It has blank paper left around it for adjoining rooms." : "It has no blank paper left."})`
+          : "There is no map in front of the players yet.",
+        input.others.length
+          ? `Other maps already painted:\n${input.others.map((map, index) => `${index + 1}. ${map.name}: ${subject(map.shown).slice(0, OTHER_WORDS)}`).join("\n")}`
+          : "Other maps already painted: none",
         `Passage:\n${told}`,
       ].join("\n\n"),
     },
@@ -87,7 +138,15 @@ const text = (max: number) =>
     .string()
     .nullish()
     .transform((value) => (value ?? "").trim().slice(0, max));
-const replySchema = z.object({ map: z.enum(["keep", "change", "draw", "none"]), change: text(400), layout: text(1500), people: text(400) });
+const replySchema = z.object({
+  map: z.enum(["keep", "change", "add", "other", "draw", "none"]),
+  which: z.coerce.number().int().nullish().catch(null),
+  inside: z.boolean().nullish().catch(null),
+  moved: text(400),
+  change: text(400),
+  layout: text(1500),
+  people: text(400),
+});
 
 // The reader's answer, or null when it is not one: a change or a new map
 // that does not say what to paint is no answer either.
@@ -96,14 +155,26 @@ export function parseMapReading(reply: string): MapReading | null {
   if (!parsed.success) {
     return null;
   }
-  const { map, change, layout, people } = parsed.data;
+  const { map, which, inside, moved, change, layout, people } = parsed.data;
   if (map === "change") {
     return change ? { map, change } : null;
   }
+  if (map === "add") {
+    return change && layout ? { map, change, layout, people, moved } : null;
+  }
+  if (map === "other") {
+    return which && which > 0 ? { map, which, moved } : null;
+  }
   if (map === "draw") {
-    return layout ? { map, layout, people } : null;
+    return layout ? { map, layout, people, inside: inside === true, moved } : null;
   }
   return { map };
+}
+
+// A picture the table knows is only left on the passage's own words that the
+// party went somewhere. Quotation marks and line breaks come back changed.
+export function toldInPassage(narration: string, moved: string): boolean {
+  return containsPhrase(narration, moved);
 }
 
 // What the media queue still owes a place, with one more reading. A newer
@@ -111,14 +182,18 @@ export function parseMapReading(reply: string): MapReading | null {
 // carried along rather than lost; a new picture leaves the old one's changes
 // behind.
 export function plannedWith(plan: MapPlan | undefined, reading: MapOrder): MapPlan {
-  return reading.map === "draw"
-    ? { layout: reading.layout, people: reading.people, changes: [] }
-    : { ...plan, changes: [...(plan?.changes ?? []), reading.change] };
+  if (reading.map === "draw") {
+    return { layout: reading.layout, people: reading.people, inside: reading.inside, changes: [] };
+  }
+  if (reading.map === "add") {
+    return { ...plan, changes: [...(plan?.changes ?? []), `${ADDED}${reading.change}`], instead: { layout: reading.layout, people: reading.people } };
+  }
+  return { ...plan, changes: [...(plan?.changes ?? []), reading.change] };
 }
 
 // What the map will show once everything asked for is painted.
 export function shownAfter(painted: string, plan: MapPlan | undefined): string {
-  return withChanges(plan?.layout ?? painted, plan?.changes ?? []);
+  return withChanges(plan?.layout ? `${plan.inside ? `${MAP_MARGIN}, ` : ""}${MAP_NO_TEXT}, ${plan.layout}` : painted, plan?.changes ?? []);
 }
 
 const CHANGED = "Changed since: ";
@@ -128,5 +203,13 @@ export function withChanges(words: string, changes: readonly string[]): string {
 }
 
 export function mapChangePrompt(changes: readonly string[]): string {
-  return `Keep this exact top-down map: the same view from directly above, framing, walls, rooms, furniture, colors and drawing style. Nothing else in it moves, appears or disappears, and no text or lettering is added. Change only this: ${changes.join(" ")}`;
+  const added = changes.filter((change) => change.startsWith(ADDED)).map((change) => change.slice(ADDED.length));
+  const altered = changes.filter((change) => !change.startsWith(ADDED));
+  return [
+    "Keep this exact top-down map: the same view from directly above, framing, scale, walls, rooms, furniture, colors and drawing style. Nothing already in it moves, appears or disappears, and no text or lettering is added.",
+    altered.length ? `Change only this: ${altered.join(" ")}` : "",
+    added.length ? `Draw this on the blank paper beside the rooms, joined to them, at the same scale and in the same style, and leave the rest of the paper blank: ${added.join(" ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

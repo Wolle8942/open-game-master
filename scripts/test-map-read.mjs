@@ -24,14 +24,15 @@ process.chdir(dir);
 register("./lib/register-alias.mjs", new URL(`file://${path.join(home, "scripts", "x.mjs")}`));
 
 const logic = await import("../src/lib/dm/map-read-logic.ts");
-const { fakePng } = await import("../src/lib/harness/adapters/fake.ts");
+const { decodePicture, encodePng } = await import("../src/lib/image-variants.ts");
+const { MAP_MARGIN } = await import("../src/lib/art-direction.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { allocateSeq, createCampaign, getCampaignById, setCampaignStatus, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
 const { createSheet } = await import("../src/lib/db/sheets.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
 const { insertCampaignMessage } = await import("../src/lib/db/messages.ts");
-const { getCurrentLocation, getLocation, setLocationMap } = await import("../src/lib/db/locations.ts");
+const { getCurrentLocation, getLocation, listKeptMaps, listLocations, setLocationMap } = await import("../src/lib/db/locations.ts");
 const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
 const { settleTurnMap } = await import("../src/lib/dm/map-read.ts");
 const { startDmTurn } = await import("../src/lib/dm/turn.ts");
@@ -51,6 +52,39 @@ const painted = [];
 // Set by a test that looks on while a render is under way.
 let brush = null;
 let editDoor = true;
+// What an edit comes back as: one spot changed on a sheet a shade warmer, or
+// another picture altogether.
+let editHow = "spot";
+let sheets = 0;
+let edits = 0;
+const WIDTH = 480;
+const HEIGHT = 320;
+function newSheet() {
+  sheets += 1;
+  const data = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
+  for (let at = 0; at < data.length; at += 4) {
+    const x = (at / 4) % WIDTH;
+    const y = Math.floor(at / 4 / WIDTH);
+    const dark = (Math.floor(x / 40) + Math.floor(y / 32) * sheets) % 3 === 0;
+    const tile = (Math.floor(x / 48) * 37 + Math.floor(y / 32) * 59) * (sheets + 2);
+    data.set([dark ? 60 : 200, tile % 200, (sheets * 40 + tile) % 160, 255], at);
+  }
+  return { data, width: WIDTH, height: HEIGHT };
+}
+async function edited(body) {
+  if (editHow === "redraw") return newSheet();
+  edits += 1;
+  const start = body.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  const picture = await decodePicture(body.subarray(start, body.indexOf("IEND", start) + 8));
+  const data = new Uint8ClampedArray(picture.data);
+  for (let at = 0; at < data.length; at += 4) {
+    const x = (at / 4) % WIDTH;
+    const y = Math.floor(at / 4 / WIDTH);
+    if (x >= 200 && x < 248 && y >= 96 && y < 144) data.set(edits % 2 ? [255, 0, 255, 255] : [0, 255, 0, 255], at);
+    else data[at] += 4;
+  }
+  return { ...picture, data };
+}
 const order = [];
 const server = http.createServer(async (req, res) => {
   const chunks = [];
@@ -77,7 +111,7 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ error: { message: "busy" } }));
     return;
   }
-  res.end(JSON.stringify({ data: [{ b64_json: fakePng(48, 32).toString("base64") }] }));
+  res.end(JSON.stringify({ data: [{ b64_json: Buffer.from(await encodePng(kind === "edit" ? await edited(body) : newSheet())).toString("base64") }] }));
 });
 server.keepAliveTimeout = 0;
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -88,7 +122,10 @@ try {
   await test("a reading says what to paint or is none", () => {
     assert.deepEqual(logic.parseMapReading('{"map":"keep","change":"","layout":""}'), { map: "keep" });
     assert.deepEqual(logic.parseMapReading('```json\n{"map":"change","change":"The north door stands open."}\n```'), { map: "change", change: "The north door stands open." });
-    assert.deepEqual(logic.parseMapReading('{"map":"draw","layout":"A hall.","people":null}'), { map: "draw", layout: "A hall.", people: "" });
+    assert.deepEqual(logic.parseMapReading('{"map":"draw","layout":"A hall.","people":null}'), { map: "draw", layout: "A hall.", people: "", inside: false, moved: "" });
+    assert.deepEqual(logic.parseMapReading('{"map":"other","which":"2","moved":"back in the hall"}'), { map: "other", which: 2, moved: "back in the hall" });
+    assert.equal(logic.parseMapReading('{"map":"other","which":0}'), null);
+    assert.equal(logic.parseMapReading('{"map":"add","change":"A pantry."}'), null, "a room more says what it is on its own too");
     assert.equal(logic.parseMapReading('{"map":"change","change":""}'), null);
     assert.equal(logic.parseMapReading('{"map":"draw"}'), null);
     assert.equal(logic.parseMapReading("The door opens."), null);
@@ -98,8 +135,24 @@ try {
     const one = logic.plannedWith(undefined, { map: "change", change: "Door open." });
     const two = logic.plannedWith(one, { map: "change", change: "Table overturned." });
     assert.deepEqual(two.changes, ["Door open.", "Table overturned."]);
-    assert.deepEqual(logic.plannedWith(two, { map: "draw", layout: "A cellar.", people: "" }), { layout: "A cellar.", people: "", changes: [] });
+    assert.deepEqual(logic.plannedWith(two, { map: "draw", layout: "A cellar.", people: "", inside: true, moved: "" }), { layout: "A cellar.", people: "", inside: true, changes: [] });
     assert.match(logic.shownAfter("A hall.", two), /^A hall\. .*Door open\..*Table overturned\./);
+  });
+
+  await test("a map is left only on words the passage really has", () => {
+    assert.equal(logic.toldInPassage("Ihr tretet \u201ein die Halle\u201c\nund wartet.", "tretet in die Halle und"), true);
+    assert.equal(logic.toldInPassage("Ihr wartet.", "tretet in die Halle"), false);
+    assert.equal(logic.toldInPassage("Ihr wartet.", ""), false);
+  });
+
+  await test("the sheet has paper for a few rooms and then is full", () => {
+    let words = `${MAP_MARGIN}, a hall`;
+    assert.equal(logic.hasBlankPaper("a hall"), false, "a map from before has none");
+    for (let room = 0; room < 4; room += 1) {
+      assert.equal(logic.hasBlankPaper(words), true);
+      words = logic.shownAfter(words, logic.plannedWith(undefined, { map: "add", change: "A room.", layout: "A room.", people: "", moved: "" }));
+    }
+    assert.equal(logic.hasBlankPaper(words), false);
   });
 
   saveGlobalConfig({
@@ -135,13 +188,29 @@ try {
     await enqueueMediaJob(`drain ${Math.random()}`, async () => {});
   };
 
+  // How many pixels differ away from the spot the stand-in changes.
+  const outside = async (one, two) => {
+    const read = (url) => decodePicture(fs.readFileSync(path.join(dir, "public", url)));
+    const [a, b] = [await read(one), await read(two)];
+    let count = 0;
+    let within = 0;
+    for (let at = 0; at < a.data.length; at += 4) {
+      const x = (at / 4) % WIDTH;
+      const y = Math.floor(at / 4 / WIDTH);
+      const same = [0, 1, 2].every((c) => a.data[at + c] === b.data[at + c]);
+      if (x > 140 && x < 310 && y > 40 && y < 210) within += same ? 0 : 1;
+      else count += same ? 0 : 1;
+    }
+    return within || a.data.every((value, at) => value === b.data[at]) ? count : -1;
+  };
+
   await test("an arrival is painted from the narration, not from the layout sent before it", async () => {
     says({ map: "draw", layout: "A cobbled lane before a warehouse with one closed red door." });
     await told("You stop before the warehouse. Its red door is shut.", { name: "move_party", args: { name: "The Warehouse", layoutDescription: "a wide harbor square" } });
     assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
     assert.match(painted[0].body, /closed red door/);
     assert.doesNotMatch(painted[0].body, /harbor square/);
-    assert.match(asks()[0], /There is no map yet[^]*Its red door is shut/);
+    assert.match(asks()[0], /There is no map in front of the players yet[^]*Its red door is shut/);
   });
 
   await test("talk and searching leave the picture alone, whatever the layout says now", async () => {
@@ -160,6 +229,7 @@ try {
     assert.match(painted[0].body, /Keep this exact top-down map[^]*The red door stands open/);
     const after = getCurrentLocation(id).mapImage;
     assert.notEqual(after.url, before.url);
+    assert.deepEqual(await outside(before.url, after.url), 0, "every spot away from the door is the same to the pixel");
     assert.ok(after.prompt.startsWith(before.prompt) && after.prompt.includes("The red door stands open."), "the next read knows the door is open");
   });
 
@@ -173,11 +243,68 @@ try {
     assert.equal(getCurrentLocation(id).mapImage.url, before);
   });
 
+  await test("an answer that is another picture is not taken for the map with a change in it", async () => {
+    const before = getCurrentLocation(id).mapImage.url;
+    editHow = "redraw";
+    says({ map: "change", change: "A crate is smashed." });
+    await told("The crate splinters.");
+    editHow = "spot";
+    assert.deepEqual(painted.map((entry) => entry.kind), ["edit"]);
+    assert.equal(getCurrentLocation(id).mapImage.url, before);
+  });
+
+  await test("a new map the passage tells no going for is not painted", async () => {
+    const before = getCurrentLocation(id).mapImage.url;
+    says({ map: "draw", layout: "Quite another lane.", moved: "You leave the lane" });
+    await told("You wait in the rain.");
+    assert.equal(painted.length, 0);
+    assert.equal(getCurrentLocation(id).mapImage.url, before);
+  });
+
   await test("a scene that went indoors with no location call gets the room's map", async () => {
-    says({ map: "draw", layout: "A long hall stacked with crates." });
+    says({ map: "draw", layout: "A long hall stacked with crates.", inside: true, moved: "You step through" });
     await told("You step through and stand among the crates.");
     assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
     assert.match(painted[0].body, /long hall stacked with crates/);
+  });
+
+  let lane;
+  await test("back outside, the lane's own map hangs again, and back in, the hall's", async () => {
+    const hall = getCurrentLocation(id).mapImage.url;
+    lane = listKeptMaps(getCurrentLocation(id).id)[0];
+    assert.match(lane.prompt, /cobbled lane/);
+    says({ map: "other", which: 1, moved: "step back out" });
+    await told("You step back out into the rain.");
+    assert.match(asks()[0], /1\. The Warehouse: [^]*cobbled lane/);
+    assert.equal(getCurrentLocation(id).mapImage.url, lane.url);
+    says({ map: "other", which: 1, moved: "in again" });
+    await told("You go in again.");
+    assert.equal(getCurrentLocation(id).mapImage.url, hall);
+    assert.equal(painted.length, 0);
+    assert.equal(getCurrentLocation(id).kept, undefined, "no seat is sent the maps put by");
+    assert.doesNotMatch(JSON.stringify(getCurrentLocation(id)), /cobbled lane/);
+  });
+
+  await test("the room next door is added to the sheet, and one that finds no place gets its own", async () => {
+    const hall = getCurrentLocation(id).mapImage;
+    assert.ok(hall.prompt.includes(MAP_MARGIN), "indoors the sheet leaves paper");
+    const next = { map: "add", change: "East of the hall, through a door, a small office with a desk.", layout: "A small office with a desk.", moved: "into the office" };
+    says(next);
+    await told("You slip into the office.");
+    assert.deepEqual(painted.map((entry) => entry.kind), ["edit"]);
+    assert.match(painted[0].body, /blank paper beside the rooms[^]*small office/);
+    const grown = getCurrentLocation(id).mapImage;
+    assert.equal(await outside(hall.url, grown.url), 0);
+    assert.match(grown.prompt, /long hall[^]*small office/);
+    editHow = "redraw";
+    says(next);
+    await told("You slip into the office.");
+    editHow = "spot";
+    assert.deepEqual(painted.map((entry) => entry.kind), ["edit", "new"]);
+    assert.equal(listKeptMaps(getCurrentLocation(id).id)[0].url, grown.url, "the sheet it did not fit on is kept");
+    says({ map: "other", which: 1, moved: "back in the hall" });
+    await told("You are back in the hall.");
+    assert.equal(getCurrentLocation(id).mapImage.url, grown.url);
   });
 
   await test("the same room under a new name keeps its picture", async () => {
@@ -188,7 +315,16 @@ try {
     assert.notEqual(now.id, before.id);
     assert.equal(painted.length, 0);
     assert.equal(now.mapImage.url, before.mapImage.url);
-    assert.match(asks()[0], /The map now shows:[^]*long hall stacked with crates/);
+    assert.match(asks()[0], /The map in front of the players shows:[^]*long hall stacked with crates/);
+  });
+
+  await test("a door opened under one name is open under the other", async () => {
+    const here = getCurrentLocation(id);
+    says({ map: "change", change: "The skylight is broken." });
+    await told("The skylight shatters.");
+    const now = getCurrentLocation(id).mapImage.url;
+    assert.notEqual(now, here.mapImage.url);
+    assert.equal(listLocations(id).find((place) => place.name === "The Warehouse").mapImage.url, now);
   });
 
   await test("an unreadable answer paints an arrival from the record and touches no map there is", async () => {
@@ -214,7 +350,7 @@ try {
       return settleTurnMap(campaign(), { id: "t", conversation: [] }, narration);
     };
     painted.length = 0;
-    await turn("You are down in the vault now.", { map: "draw", layout: "A vault with nine stone pillars." });
+    await turn("You are down in the vault now.", { map: "draw", layout: "A vault with nine stone pillars.", moved: "down in the vault now" });
     await begun;
     globalThis.__odmFakeHarnessLog = [];
     const second = turn("You talk among the pillars.", { map: "keep" });
@@ -237,7 +373,7 @@ try {
     await third;
     await enqueueMediaJob(`drain ${Math.random()}`, async () => {});
     assert.equal(asks().length, 2);
-    for (const ask of asks()) assert.match(ask, /The map now shows:[^]*nine stone pillars/);
+    for (const ask of asks()) assert.match(ask, /The map in front of the players shows:[^]*nine stone pillars/);
     assert.equal(painted.length, 1, "one room, one picture");
     assert.match(getCurrentLocation(id).mapImage.prompt, /nine stone pillars/);
   });

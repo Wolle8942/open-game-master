@@ -67,12 +67,17 @@ type LocationRow = {
 // failed ({ failed }) or when the one on its way was queued ({ pending }):
 // both need to outlive their ephemeral media_status without a column of
 // their own.
-type StoredMap = GeneratedImage | { failed: string } | { pending: string };
+// Beside the map stand the ones the place showed before it (`kept`): the
+// other rooms the story went through under this one name. They are read by
+// the server alone (src/lib/dm/map-read.ts).
+type StoredMap = (GeneratedImage & { kept?: GeneratedImage[] }) | { failed: string } | { pending: string };
 
 function storedMap(raw: string | null): Pick<CampaignLocation, "mapImage" | "mapFailed" | "mapPending"> {
   const stored = parseJson<StoredMap | null>(raw, null);
   if (stored && "url" in stored) {
-    return { mapImage: stored, mapFailed: null, mapPending: false };
+    const image: GeneratedImage & { kept?: GeneratedImage[] } = { ...stored };
+    delete image.kept;
+    return { mapImage: image, mapFailed: null, mapPending: false };
   }
   return {
     mapImage: null,
@@ -434,7 +439,48 @@ export function fileUnderPlace(
 
 // null takes the map away: the panel shows the stand-in plate for the kind
 // of place it is until somebody draws or uploads another.
-export function setLocationMap(locationId: string, image: GeneratedImage | null): boolean {
+// `keepOld` puts the map it had by, for when the story goes back there.
+export const KEPT_MAPS_MAX = 12;
+
+export function setLocationMap(locationId: string, image: GeneratedImage | null, { keepOld = false } = {}): boolean {
+  if (image) {
+    const old = getLocation(locationId)?.mapImage;
+    const kept = [...(keepOld && old ? [old] : []), ...listKeptMaps(locationId)].filter((entry) => entry.url !== image.url).slice(0, KEPT_MAPS_MAX);
+    if (kept.length) {
+      return writeStoredMap(locationId, { ...image, kept });
+    }
+  }
+  return writeStoredMap(locationId, image);
+}
+
+// The maps a place showed before the one it shows now, newest first.
+export function listKeptMaps(locationId: string): GeneratedImage[] {
+  const row = getDatabase().prepare(`SELECT map_image_json FROM locations WHERE id = ?`).get(locationId) as { map_image_json: string | null } | undefined;
+  const stored = parseJson<StoredMap | null>(row?.map_image_json ?? null, null);
+  return stored && "url" in stored && Array.isArray(stored.kept) ? stored.kept : [];
+}
+
+// A changed picture takes the old one's place wherever it hangs: two names
+// for rooms of one floor share its map, and a door opened from one side is
+// open from the other. The places that now show it.
+export function replaceMapPicture(campaignId: string, oldUrl: string, image: GeneratedImage): string[] {
+  const shown: string[] = [];
+  for (const place of listLocations(campaignId)) {
+    const kept = listKeptMaps(place.id);
+    const current = place.mapImage?.url === oldUrl;
+    if (!place.mapImage || (!current && !kept.some((entry) => entry.url === oldUrl))) {
+      continue;
+    }
+    const rest = kept.map((entry) => (entry.url === oldUrl ? image : entry));
+    writeStoredMap(place.id, { ...(current ? image : place.mapImage), ...(rest.length ? { kept: rest } : {}) });
+    if (current) {
+      shown.push(place.id);
+    }
+  }
+  return shown;
+}
+
+function writeStoredMap(locationId: string, image: StoredMap | null): boolean {
   const result = getDatabase()
     .prepare(`UPDATE locations SET map_image_json = ?, updated_at = ? WHERE id = ?`)
     .run(image ? JSON.stringify(image) : null, nowIso(), locationId);
