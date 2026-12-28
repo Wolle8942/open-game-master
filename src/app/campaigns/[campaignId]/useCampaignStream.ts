@@ -48,6 +48,7 @@ import type { CampaignAsk } from "@/lib/db/asks";
 import type { WorldFact } from "@/lib/db/facts";
 import type { SideThread } from "@/lib/db/side-chat";
 import { EMPTY_AMBIENCE, type AmbienceState } from "@/lib/ambience/logic";
+import type { Scenery } from "@/lib/scene/scenery-logic";
 import type { PlayerMapView } from "@/lib/battlemap/view";
 import { redactFx, type FxEvent } from "@/lib/battlemap/fx-plan";
 import type { CameraEvent, HandoutShown, ScareEvent, SceneState, TitleCard } from "@/lib/scene/state";
@@ -202,7 +203,7 @@ export type CampaignLocation = {
   connections: string[];
   visited: boolean;
   isCurrent: boolean;
-  mapImage: { url: string } | null;
+  mapImage: { url: string; scenery?: Scenery | null } | null;
   // Why its last map render failed, while it has none, and whether one is
   // on its way (src/lib/db/locations.ts).
   mapFailed?: string | null;

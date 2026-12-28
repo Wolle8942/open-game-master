@@ -4397,6 +4397,8 @@
     "lib/dm/shift-ground.ts#str-list": [["key",1,"the tool's fixed choices of ground and deed"]],
     "lib/dm/shift-ground.ts#str-eq": [["key",1,"a tool argument that may arrive as the text true"]],
     "lib/battlemap/moving-parts-presets.ts#str-list": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
+    "lib/scene/scenery-logic.ts#str-list": [["key",2,"the reader's own protocol words: a picture it cannot read, and the fixed kinds of light and colour it answers with"]],
+    "lib/scene/sky-above.ts#str-list": [["key",1,"a place's stored scene, one of the ambience catalog's fixed ids"]],
     "lib/battlemap/place-board-logic.ts#str-list": [["key",1,"the reader's own protocol words for what is on a square"]],
     "app/campaigns/[campaignId]/MovingPartFields.tsx#str-eq": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
     "app/campaigns/[campaignId]/MovingPartFields.tsx#str-list": [["key",2,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],

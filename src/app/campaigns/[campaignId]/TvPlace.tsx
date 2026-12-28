@@ -2,11 +2,11 @@
 
 import { Loader2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { SkyLayer } from "@/components/SkyLayer";
 import { useT } from "@/lib/locale";
 import { mapPlaceholder } from "@/lib/placeholders";
 import type { SceneState } from "@/lib/scene/state";
 import { TvFaces, type TvFace } from "@/app/campaigns/[campaignId]/TvFaces";
+import { TvMood } from "@/app/campaigns/[campaignId]/TvMood";
 import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]/useCampaignStream";
 
 // The TV outside a fight (table/page.tsx): where the party stands, its name
@@ -39,6 +39,7 @@ export function TvPlace({
   }
   const status = mediaStatus[place.id];
   const peopled = party.length > 0 || people.length > 0;
+  const picture = place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id);
   const drawing = !place.mapImage && status !== undefined && status.state !== "failed";
   return (
     <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place>
@@ -51,12 +52,12 @@ export function TvPlace({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={place.mapImage?.url ?? place.id}
-            src={place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id)}
+            src={picture}
             alt={place.mapImage ? t("Map of {name}", { name: place.name }) : ""}
             decoding="async"
             className={place.mapImage ? "h-full w-full object-contain" : "h-full w-full object-contain opacity-80"}
           />
-          <SkyLayer scene={scene} mode="art" />
+          <TvMood src={picture} scene={scene} kind={place.ambience?.bed ?? null} scenery={place.mapImage?.scenery ?? null} />
           {drawing ? (
             <p role="status" className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-lg text-stone-200">
               <Loader2 className="size-5 animate-spin text-amber-400" aria-hidden="true" />

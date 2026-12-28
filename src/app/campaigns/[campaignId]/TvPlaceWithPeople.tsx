@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { TvArrival } from "@/app/campaigns/[campaignId]/TvArrival";
+import { TvFound } from "@/app/campaigns/[campaignId]/TvFound";
 import { TvPlace } from "@/app/campaigns/[campaignId]/TvPlace";
 import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { useScenePeople } from "@/app/campaigns/[campaignId]/useScenePeople";
@@ -10,7 +12,7 @@ import { speakerFaces } from "@/lib/speaker-faces";
 
 // The TV's place view with whoever is there beside it. Its own component so
 // that nothing is asked for while a fight has the screen.
-export function TvPlaceWithPeople({ campaignId, state }: { campaignId: string; state: CampaignState }) {
+export function TvPlaceWithPeople({ campaignId, state, onTitleShown }: { campaignId: string; state: CampaignState; onTitleShown: (id: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const { party, people } = useScenePeople(campaignId, state);
@@ -30,13 +32,17 @@ export function TvPlaceWithPeople({ campaignId, state }: { campaignId: string; s
   }, [party, state.sheets, t, locale]);
   const others = useMemo(() => people.map(({ id, name, portraitUrl }) => ({ id, name, faces: [portraitUrl] })), [people]);
   return (
-    <TvPlace
-      locations={state.locations}
-      mediaStatus={state.mediaStatus}
-      genre={state.campaign?.gameSettings?.genre}
-      scene={state.scene ?? null}
-      party={heroes}
-      people={others}
-    />
+    <>
+      <TvPlace
+        locations={state.locations}
+        mediaStatus={state.mediaStatus}
+        genre={state.campaign?.gameSettings?.genre}
+        scene={state.scene ?? null}
+        party={heroes}
+        people={others}
+      />
+      <TvFound state={state} />
+      <TvArrival state={state} onTitleShown={onTitleShown} />
+    </>
   );
 }

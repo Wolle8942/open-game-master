@@ -96,7 +96,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
             />
           </div>
         ) : (
-          <TvPlaceWithPeople campaignId={campaignId} state={state} />
+          <TvPlaceWithPeople campaignId={campaignId} state={state} onTitleShown={markTitleCardShown} />
         )}
       </div>
       {/* The turn order across the foot of the screen, the turn under way

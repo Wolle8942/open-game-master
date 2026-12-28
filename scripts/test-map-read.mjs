@@ -170,7 +170,7 @@ try {
   const campaign = () => getCampaignById(id);
   const says = (answer) => fs.writeFileSync(scriptFile, JSON.stringify([[{ text: typeof answer === "string" ? answer : JSON.stringify(answer) }]]));
   // The board read off each new map (test-place-board.mjs) asks beside these.
-  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid"));
+  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid") && !ask.includes("water glitter"));
   // A turn as finalize hands it over: the location call it made, if any.
   const told = async (narration, call) => {
     const conversation = [];

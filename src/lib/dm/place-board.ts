@@ -48,7 +48,7 @@ const TRIES_MAX = 3;
 // More of the picture than this is not a few people taken out of it.
 const PEOPLE_SHARE = 0.35;
 
-function fileOf(url: string): string {
+export function pictureFile(url: string): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "public", url);
 }
 
@@ -73,12 +73,12 @@ export function readPlaceBoard(campaign: Campaign, locationId: string): Promise<
 }
 
 async function readBoard(campaign: Campaign, image: GeneratedImage): Promise<void> {
-  const bytes = await readFile(fileOf(image.url));
+  const bytes = await readFile(pictureFile(image.url));
   const full = imageSize(bytes);
   const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
-  const framed = await ask(campaign, FRAME_PROMPT, await encodePng(withRuler(shown)), parseFrame);
+  const framed = await askOfPicture(campaign, FRAME_PROMPT, await encodePng(withRuler(shown)), parseFrame);
   const grid = framed && gridFor(framed, shown.width, shown.height);
-  const reading = grid && (await ask(campaign, boardPrompt(grid), await encodePng(withGrid(shown, grid)), (reply) => parseBoard(reply, grid)));
+  const reading = grid && (await askOfPicture(campaign, boardPrompt(grid), await encodePng(withGrid(shown, grid)), (reply) => parseBoard(reply, grid)));
   if (!grid || !reading) {
     console.warn("[place-board] no board could be read off a map; its fights get a generated one");
     setMapBoard(campaign.id, image.url, null);
@@ -139,10 +139,10 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
 }
 
 async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
-  const cut = cutToBoard(await decodePicture(await readFile(fileOf(url))), grid, reading);
+  const cut = cutToBoard(await decodePicture(await readFile(pictureFile(url))), grid, reading);
   const saved = `/uploads/place-${crypto.randomUUID()}.png`;
-  await writeFile(fileOf(saved), await encodePng(cut));
-  scheduleImageVariants(fileOf(saved));
+  await writeFile(pictureFile(saved), await encodePng(cut));
+  scheduleImageVariants(pictureFile(saved));
   recordMediaFile(saved);
   const { width, height, terrain, lights } = reading;
   return { path: saved, width, height, terrain, lights };
@@ -151,7 +151,7 @@ async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "peo
 // Asked of the storyteller, the model a table picked for being good, and
 // once more when the answer cannot be read. Throws when no answer came, so
 // the picture is read on a later turn; null when it holds nothing.
-async function ask<T>(campaign: Campaign, prompt: string, png: Uint8Array, parse: (reply: string) => T | null): Promise<T | null> {
+export async function askOfPicture<T>(campaign: Campaign, prompt: string, png: Uint8Array, parse: (reply: string) => T | null): Promise<T | null> {
   const url = `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
   for (let tries = 0; tries < 2; tries += 1) {
     const result = await requestDmMessage(
