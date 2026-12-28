@@ -119,6 +119,16 @@ test("the World tab sits beside Context and waits under More on a phone", () => 
   assert.equal(more.includes("world"), true);
 });
 
+test("a small phone keeps three tabs and More, the fight's first", () => {
+  const quiet = visiblePanelTabs(base);
+  assert.deepEqual(phoneBarSplit(quiet, true).bar, ["party", "map", "story"]);
+  const fight = visiblePanelTabs({ ...base, hasBattleMap: true });
+  const { bar, more } = phoneBarSplit(fight, true);
+  assert.deepEqual([...bar].sort(), ["battle", "party", "story"]);
+  // Nothing is lost, only moved.
+  assert.deepEqual([...bar, ...more].sort(), [...fight].sort());
+});
+
 test("one list of tabs serves the rail, the layout's panes and the paintings", () => {
   const all = visiblePanelTabs({
     hasBattleMap: true,

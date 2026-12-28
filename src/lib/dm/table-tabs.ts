@@ -107,15 +107,24 @@ export function visiblePanelTabs({
 // party, the story and chat); the rest are one tap away under More, which
 // lists every one of them, so nothing has to be found by scrolling sideways.
 export const PHONE_BAR_SLOTS = 5;
+// Under 640px seven cells left each word some 52px, so "Spieltisch" and
+// "Geschichte" were cut on every phone. There the bar holds Table, three tabs
+// and More: what is played from (the console, the board, the party, the
+// story), with the lead's desk under More, whose dot says when work waits.
+export const SMALL_BAR_SLOTS = 3;
 const PHONE_PRIORITY: TableTabId[] = ["dm", "lead", "battle", "party", "story", "chat", "map", "world", "notes", "context", "settings"];
+const SMALL_PRIORITY: TableTabId[] = ["dm", "battle", "party", "story", "map", "chat", "lead", "notes", "world", "context", "settings"];
 
-export function phoneBarSplit(tabs: TableTabId[]): { bar: TableTabId[]; more: TableTabId[] } {
-  // Six fit as they are; More would only hide one tab behind a second tap.
-  if (tabs.length <= PHONE_BAR_SLOTS + 1) {
+export function phoneBarSplit(tabs: TableTabId[], small = false): { bar: TableTabId[]; more: TableTabId[] } {
+  const slots = small ? SMALL_BAR_SLOTS : PHONE_BAR_SLOTS;
+  const priority = small ? SMALL_PRIORITY : PHONE_PRIORITY;
+  // One more than the slots fits as it is; More would only hide one tab
+  // behind a second tap.
+  if (tabs.length <= slots + 1) {
     return { bar: [...tabs], more: [] };
   }
   const keep = new Set(
-    [...tabs].sort((a, b) => PHONE_PRIORITY.indexOf(a) - PHONE_PRIORITY.indexOf(b)).slice(0, PHONE_BAR_SLOTS),
+    [...tabs].sort((a, b) => priority.indexOf(a) - priority.indexOf(b)).slice(0, slots),
   );
   return { bar: tabs.filter((tab) => keep.has(tab)), more: tabs.filter((tab) => !keep.has(tab)) };
 }

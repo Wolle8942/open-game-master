@@ -15888,7 +15888,8 @@
     "fatigue {level}": "yorgunluk {level}",
     "strife {level}": "buhran {level}",
     "rattled (no reactions)": "sarsılmış (tepki yok)",
-    "doomed (to die)": "lanetli yazgılı (ölecek)"
+    "doomed (to die)": "lanetli yazgılı (ölecek)",
+    "Stats": "Değerler"
   },
   "contexts": {
     "Surface": {
@@ -16355,7 +16356,8 @@
       "docs.ref.tab.backgrounds": "Geçmişler"
     },
     "Features": {
-      "builder.levels.features": "Özellikler"
+      "builder.levels.features": "Özellikler",
+      "table.sheet.page": "Özellikler"
     },
     "That could not be built.": {
       "workshop.bestiary.rows.buildFailed": "Bu oluşturulamadı.",
@@ -18643,6 +18645,12 @@
     },
     "Take back": {
       "feat.takeBack": "Geri al"
+    },
+    "Stats": {
+      "table.sheet.page": "Değerler"
+    },
+    "Gear": {
+      "table.sheet.page": "Eşya"
     }
   },
   "plurals": {

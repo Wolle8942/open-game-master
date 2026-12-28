@@ -1,8 +1,10 @@
 "use client";
 
 import { SheetFaith } from "./SheetFaith";
+import { SheetPageTabs, type SheetPage } from "./SheetPages";
+import { useSmallPhone } from "./useDocked";
 import { owedChoices } from "@/lib/srd/owed-choices";
-import { useState } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { returnFocus } from "@/components/ui/return-focus";
 import { GameIcon } from "@/components/ui/GameIcon";
@@ -206,6 +208,18 @@ export function CharacterSheetDialog({
   // The Carried tile's breakdown (issue #206), drawn from the same sheet and
   // load as the tile, so a change to either redraws both.
   const [loadOpen, setLoadOpen] = useState(false);
+  // A phone's pages (SheetPages.tsx). A choice still owed opens the page that
+  // asks for it.
+  const paged = useSmallPhone();
+  const casts = Boolean(sheet.spellcasting) || speciesSpellsShown(sheet).length > 0;
+  const pages: SheetPage[] = casts ? ["values", "skills", "magic", "gear", "person"] : ["values", "skills", "gear", "person"];
+  const [turnedTo, setTurnedTo] = useState<SheetPage>(() => (owedChoices(sheet).length ? "skills" : "values"));
+  const page = pages.includes(turnedTo) ? turnedTo : "values";
+  const contentRef = useRef<HTMLDivElement>(null);
+  const turnTo = (next: SheetPage) => {
+    setTurnedTo(next);
+    contentRef.current?.scrollTo({ top: 0 });
+  };
   // The server's reason when it refuses an adjustment, shown under the
   // counters so the player knows what would be accepted.
   // It is kept beside the control that was used (the counters or the gear).
@@ -328,16 +342,82 @@ export function CharacterSheetDialog({
   });
   const carried = dollDrag.drag ? carriedRow(dollDrag.drag.name) : null;
 
+  // In the order a phone needs them: the first four stand over its tabs, the
+  // others are on the page they belong to.
+  const vitals: ComponentProps<typeof VitalTiles>["vitals"] = [
+    {
+      glyph: "rest-ac",
+      label: <GameTerm id="armor_class">{t("Armor class", { context: "table.sheet.armorClass" })}</GameTerm>,
+      value: acView(sheet).ac,
+      title: acView(sheet, t).note ?? (sheet.acOverride ? t("Set by hand; armor does not change it.") : armor.parts.join(" + ")),
+    },
+    {
+      glyph: "rest-speed",
+      label: t("Speed"),
+      value: t("{speed} ft", { speed }),
+      title: [speedNote, ...otherSpeedsLine(t, derived.speeds)].join(" "),
+      tone: speed < speedState.base ? "warn" : "plain",
+    },
+    {
+      glyph: "rest-initiative",
+      label: <GameTerm id="initiative">{t("Initiative")}</GameTerm>,
+      value: formatModifier(derived.initiative),
+      title: explainParts(t, derived.parts.initiative),
+    },
+    {
+      glyph: "sense-passive-perception",
+      label: <GameTerm id="passive_perception">{t("Passive perception")}</GameTerm>,
+      value: derived.passivePerception,
+      title: explainParts(t, derived.parts.passivePerception),
+    },
+    { glyph: "rest-proficiency", label: t("Proficiency"), value: formatModifier(derived.proficiencyBonus) },
+    { glyph: "coin-gp", label: t("Coin"), value: formatPrice(purseCopper(sheet), " ", locale) },
+    { glyph: "rest-xp", label: t("Experience", { context: "table.sheet.experience" }), value: `${sheet.xp} XP` },
+    {
+      glyph: `die-${sheet.hitDice.die}`,
+      label: <GameTerm id="hit_dice">{t("Hit dice")}</GameTerm>,
+      // Every pool of a multiclass character, not only the first.
+      value: hitDiceLine(sheet),
+    },
+    {
+      glyph: "coin-purse",
+      label: t("Carried", { context: "table.sheet.carried" }),
+      value: `${load.carriedLb}${load.unweighed ? "+" : ""}/${load.capacityLb} lb`,
+      tone: load.overCapacity || (encumbranceRule && load.tier !== "unencumbered") ? "warn" : "plain",
+      // Past the capacity (Strength x 15) the load can only be
+      // dragged at 5 feet, whatever the table's encumbrance rule
+      // (src/lib/dm/load-rules.ts, speedFor).
+      title: `${
+        load.overCapacity
+          ? t("Past their carrying capacity of {capacity} lb: they can only drag this load, at a speed of 5 feet, and nothing more can be given to them.", { capacity: load.capacityLb })
+          : encumbranceRule
+            ? t("{note}. Capacity {capacity} lb.", { note: load.note ?? t("Not encumbered"), capacity: load.capacityLb })
+            : t("Carrying capacity {capacity} lb. Encumbrance is off for this table, so weight up to the capacity costs nothing.", { capacity: load.capacityLb })
+      }${load.unweighed ? ` ${tp("{count} item of unknown weight is not counted.", "{count} items of unknown weight are not counted.", { count: load.unweighed })}` : ""}`,
+      onOpen: () => setLoadOpen(true),
+      opens: t("Show what makes up this load"),
+    },
+  ];
+  // A page that is not shown stays mounted, so what was typed or picked there
+  // is still there on the way back.
+  const onPage = (of: SheetPage, children: ReactNode) => (
+    <div className={paged ? undefined : "contents"} hidden={paged && page !== of}>
+      {children}
+    </div>
+  );
+
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-[#05030d]/70 backdrop-blur-sm" />
         <Dialog.Content {...returnFocus}
+          ref={contentRef}
           className={cn(
             ui.dialog,
-            "fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[min(52rem,94vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
+            "sheet-dialog fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[min(52rem,94vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
           )}
         >
+          <div className={paged ? "sheet-dialog-top" : "contents"}>
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-4">
               <PortraitMedallion classId={sheet.class} level={sheet.level}>
@@ -388,62 +468,7 @@ export function CharacterSheetDialog({
 
           <div className="space-y-1.5">
             <HpBar current={sheet.currentHp} max={hp.max} temp={sheet.tempHp ?? 0} note={hp.note} />
-            <VitalTiles
-              vitals={[
-                {
-                  glyph: "rest-ac",
-                  label: <GameTerm id="armor_class">{t("Armor class", { context: "table.sheet.armorClass" })}</GameTerm>,
-                  value: acView(sheet).ac,
-                  title: acView(sheet, t).note ?? (sheet.acOverride ? t("Set by hand; armor does not change it.") : armor.parts.join(" + ")),
-                },
-                {
-                  glyph: "rest-speed",
-                  label: t("Speed"),
-                  value: t("{speed} ft", { speed }),
-                  title: [speedNote, ...otherSpeedsLine(t, derived.speeds)].join(" "),
-                  tone: speed < speedState.base ? "warn" : "plain",
-                },
-                {
-                  glyph: "rest-initiative",
-                  label: <GameTerm id="initiative">{t("Initiative")}</GameTerm>,
-                  value: formatModifier(derived.initiative),
-                  title: explainParts(t, derived.parts.initiative),
-                },
-                {
-                  glyph: "sense-passive-perception",
-                  label: <GameTerm id="passive_perception">{t("Passive perception")}</GameTerm>,
-                  value: derived.passivePerception,
-                  title: explainParts(t, derived.parts.passivePerception),
-                },
-                { glyph: "rest-proficiency", label: t("Proficiency"), value: formatModifier(derived.proficiencyBonus) },
-                { glyph: "coin-gp", label: t("Coin"), value: formatPrice(purseCopper(sheet), " ", locale) },
-                { glyph: "rest-xp", label: t("Experience", { context: "table.sheet.experience" }), value: `${sheet.xp} XP` },
-                {
-                  glyph: `die-${sheet.hitDice.die}`,
-                  label: <GameTerm id="hit_dice">{t("Hit dice")}</GameTerm>,
-                  // Every pool of a multiclass character, not only the first.
-                  value: hitDiceLine(sheet),
-                },
-                {
-                  glyph: "coin-purse",
-                  label: t("Carried", { context: "table.sheet.carried" }),
-                  value: `${load.carriedLb}${load.unweighed ? "+" : ""}/${load.capacityLb} lb`,
-                  tone: load.overCapacity || (encumbranceRule && load.tier !== "unencumbered") ? "warn" : "plain",
-                  // Past the capacity (Strength x 15) the load can only be
-                  // dragged at 5 feet, whatever the table's encumbrance rule
-                  // (src/lib/dm/load-rules.ts, speedFor).
-                  title: `${
-                    load.overCapacity
-                      ? t("Past their carrying capacity of {capacity} lb: they can only drag this load, at a speed of 5 feet, and nothing more can be given to them.", { capacity: load.capacityLb })
-                      : encumbranceRule
-                        ? t("{note}. Capacity {capacity} lb.", { note: load.note ?? t("Not encumbered"), capacity: load.capacityLb })
-                        : t("Carrying capacity {capacity} lb. Encumbrance is off for this table, so weight up to the capacity costs nothing.", { capacity: load.capacityLb })
-                  }${load.unweighed ? ` ${tp("{count} item of unknown weight is not counted.", "{count} items of unknown weight are not counted.", { count: load.unweighed })}` : ""}`,
-                  onOpen: () => setLoadOpen(true),
-                  opens: t("Show what makes up this load"),
-                },
-              ]}
-            />
+            <VitalTiles vitals={paged ? vitals.slice(0, 4) : vitals} />
             <LoadBreakdown
               open={loadOpen}
               onOpenChange={setLoadOpen}
@@ -452,7 +477,9 @@ export function CharacterSheetDialog({
               purse={sheet}
               load={load}
             />
-            <OtherSpeeds speeds={derived.speeds} />
+            {paged ? null : <OtherSpeeds speeds={derived.speeds} />}
+          </div>
+          {paged ? <SheetPageTabs pages={pages} value={page} onChange={turnTo} /> : null}
           </div>
 
           {sheet.wildShape ? (
@@ -483,6 +510,13 @@ export function CharacterSheetDialog({
           ) : null}
           <DefensesLine sheet={sheet} />
 
+          {onPage("values", <>
+          {paged ? (
+            <div className="mt-3 space-y-1.5">
+              <VitalTiles vitals={[vitals[4], vitals[6], vitals[7]]} />
+              <OtherSpeeds speeds={derived.speeds} />
+            </div>
+          ) : null}
           <SheetBlock
             className="mt-4"
             title={t("Abilities")}
@@ -512,7 +546,8 @@ export function CharacterSheetDialog({
           <SheetBlock className="mt-4" title={t("Languages and training", { context: "table.sheet.languagesTraining" })}>
             <TrainingLines proficiencies={sheet.proficiencies} conditional={derived.conditionalTraining} />
           </SheetBlock>
-
+          </>)}
+          {onPage("magic", <>
           {sheet.spellcasting ? (
             <SheetBlock
               className="mt-4"
@@ -596,7 +631,8 @@ export function CharacterSheetDialog({
               </div>
             </SheetBlock>
           ) : null}
-
+          </>)}
+          {onPage("skills", <>
           {spends || Object.keys(sheet.resources).length ? (
             <SheetBlock className="mt-4" title={t("Hit dice and resources")}>
               <div className="space-y-1.5 text-xs text-stone-300">
@@ -666,7 +702,9 @@ export function CharacterSheetDialog({
               ) : null}
             </SheetBlock>
           ) : null}
-
+          </>)}
+          {onPage("gear", <>
+          {paged ? <div className="mt-3"><VitalTiles vitals={[vitals[5], vitals[8]]} /></div> : null}
           {sheet.equipment.length ? (
             <SheetBlock className="mt-4" title={t("Equipment")} aside={t("Attuned {count}/{max}", { count: attunedCount, max: attunementSlotsFor(sheet) })}>
               {/* A chip is picked up here and carried to its place on the paperdoll
@@ -756,7 +794,8 @@ export function CharacterSheetDialog({
           ) : null}
 
           {evolvingItems ? <SheetItemMagic sheet={sheet} steersStory={steersStory} className="mt-4" /> : null}
-
+          </>)}
+          {onPage("skills", <>
           {owedChoices(sheet).length ? (
             <SheetBlock className="mt-4" title={t("Choices owed")}>
               <OwedPicks sheet={sheet} mine={mine} />
@@ -780,7 +819,8 @@ export function CharacterSheetDialog({
               <FeatChips feats={sheet.feats} extraFeats={sheet.extraFeats} classId={sheet.class} subclass={sheet.subclass} />
             </SheetBlock>
           ) : null}
-
+          </>)}
+          {onPage("person", <>
           {/* How they look, as the GM reads it (issue 1238): a human GM at
               the console and the party see what the AI GM is told. */}
           {sheet.appearance ? (
@@ -849,6 +889,7 @@ export function CharacterSheetDialog({
               </button>
             ) : null}
           </div>
+          </>)}
           {shareDialog}
         </Dialog.Content>
       </Dialog.Portal>

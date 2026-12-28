@@ -29,7 +29,7 @@ import { HandSuggestContext } from "@/app/campaigns/[campaignId]/HandSuggestMark
 import { useHints } from "@/lib/hints-pref";
 import { useSuggest } from "@/app/campaigns/[campaignId]/useSuggest";
 import { deadAllyTargets, handTargets } from "@/app/campaigns/[campaignId]/handTargets";
-import { useHandCoversBoard, usePhone } from "@/app/campaigns/[campaignId]/useDocked";
+import { useHandCoversBoard, usePhone, useSmallPhone } from "@/app/campaigns/[campaignId]/useDocked";
 import { holdPendingCards, useHandChoices, useHandPending } from "@/app/campaigns/[campaignId]/useHandChoices";
 import { deriveHand, waitingHand, type HandCard, type HandGearContext } from "@/lib/battlemap/hand";
 import { cardDisplayName } from "@/lib/battlemap/hand-display";
@@ -507,9 +507,11 @@ function HandInner({
   const drawer = usePhone() && inDesk;
   const foldKey = drawer ? TABLE_COLLAPSED_KEY : COLLAPSED_KEY;
   // Put away until the reader says otherwise where the open cards would leave
-  // them no board; once they have shown or hidden the Hand, that choice holds.
+  // them no board, or on a phone's Table tab no story (one line of it was left
+  // at 390 by 664); once they have shown or hidden the Hand, that choice holds.
   const covers = useHandCoversBoard();
-  const collapsed = useSyncExternalStore(subscribeStore, () => readFlag(foldKey, covers), () => false);
+  const small = useSmallPhone();
+  const collapsed = useSyncExternalStore(subscribeStore, () => readFlag(foldKey, covers || (drawer && small)), () => false);
   // Once per account, like the tours (issue #306): only a definite "not
   // finished" from the account shows it unasked.
   const tutorialFinished = useTourFinished(HAND_TUTORIAL_ID);

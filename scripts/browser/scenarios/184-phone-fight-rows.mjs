@@ -1,7 +1,7 @@
 // In a fight on a phone the header, the round, the modes, the box and the
 // tabs each take one row, so the chronicle keeps the rest of the screen. The
 // seeded table is already in a fight on the hero's turn, and the quiet table
-// keeps the rows it had: the combat rows are only for combat. Every figure the
+// has the same rows but for the round. Every figure the
 // checks report is a measured box, at two phone sizes, by night and by day.
 import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
 
@@ -124,6 +124,11 @@ const scenario = {
             );
           }
 
+          // The modes are behind the key at the box's left end (phone.css).
+          const modeKey = page.locator(`${root}[data-mode-key]`).first();
+          await t.tap(modeKey);
+          await eventually(async () => (await modeKey.getAttribute("aria-expanded")) === "true", { label: `the modes open at ${where}` });
+          await untilStill(page);
           const modeRow = await boxOf(modes, `the modes at ${where}`);
           check(modeRow.height <= MODES_MAX + TOLERANCE, `the modes take ${round(modeRow.height)} px at ${where} (one row of 40)`);
           const modeButtons = await tapBoxes(modes.locator("button"));
@@ -133,13 +138,15 @@ const scenario = {
           );
           check(modeCut.length === 0, `no mode word is cut at ${where} (${modeCut.join(", ")})`);
 
+          await t.tap(modeKey);
+          await untilStill(page);
           const empty = await boxOf(well, `the empty box at ${where}`);
           check(empty.height <= EMPTY_BOX_MAX + TOLERANCE, `the empty box is ${round(empty.height)} px tall at ${where} (at most 56)`);
           const wellButtons = await tapBoxes(well.locator("button"));
-          check(wellButtons.length >= 2, `the box keeps its two buttons at ${where} (${wellButtons.length})`);
+          check(wellButtons.length >= 2, `the box keeps its mode key and X-card at ${where} (${wellButtons.length})`);
           checkTaps(wellButtons, `the box at ${where}`, size);
           const field = await boxOf(box, `the field at ${where}`);
-          check(field.right <= wellButtons[0].left + 0.5, `the field ends left of the box's buttons at ${where} (${round(field.right)} px, the first button at ${round(wellButtons[0].left)})`);
+          check(field.right <= wellButtons.at(-1).left + 0.5, `the field ends left of the X-card at ${where} (${round(field.right)} px, the X-card at ${round(wellButtons.at(-1).left)})`);
 
           const bar = await boxOf(tabs, `the tabs at ${where}`);
           check(bar.height <= TABS_MAX + TOLERANCE, `the tabs are ${round(bar.height)} px tall at ${where} (at most 64)`);
@@ -208,14 +215,14 @@ const scenario = {
       check(crowded.bottom <= desk.bottom + TOLERANCE, `the box stays inside its desk at 320x568 (${round(crowded.bottom)} px, the desk ends at ${round(desk.bottom)})`);
       await page.evaluate(() => document.querySelector("[data-probe-strip]")?.remove());
 
-      // A table without a fight keeps the rows it had: the header still takes
-      // its two rows of painted furniture.
+      // A table without a fight has the same single row of header: the rest
+      // of its furniture is in the menu, and the height is the story's.
       await page.setViewportSize({ width: 360, height: 640 });
       await openTable(ids.quietId);
       await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
       await untilStill(page);
       const quietHead = await boxOf(header, "the quiet table's header");
-      check(quietHead.height > 90, `the quiet table's header keeps its two rows at 360x640 (${round(quietHead.height)} px, more than 90)`);
+      check(quietHead.height < 72, `the quiet table's header is one row at 360x640 (${round(quietHead.height)} px, less than 72)`);
       await untilStill(page);
       await t.shot("quiet-360x640-dark");
     } finally {

@@ -84,7 +84,7 @@ import { enemyFace } from "@/lib/enemy-face-logic";
 import { sheetFormFace } from "@/lib/form-face-logic";
 import { usePaintedMap } from "@/app/campaigns/[campaignId]/usePaintedMap";
 import { usePitPicture } from "@/app/campaigns/[campaignId]/usePitPicture";
-import { useDocked, useShortWindow } from "@/app/campaigns/[campaignId]/useDocked";
+import { useDocked, useSmallPhone, useShortWindow } from "@/app/campaigns/[campaignId]/useDocked";
 import {
   FieldDie,
   InitiativeRail,
@@ -372,6 +372,7 @@ export function BattleMapPanel({
   const [enlarged, setEnlarged] = useState(false);
   const docked = useDocked();
   const shortWindow = useShortWindow();
+  const phone = useSmallPhone();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pointing, setPointing] = useState(false);
@@ -535,10 +536,16 @@ export function BattleMapPanel({
     () => (turnToken ? { x: turnToken.x, y: turnToken.y } : null),
     [turnToken],
   );
+  // The enlarged tabletop is opened to see all of the board, and the DM
+  // arranges all of it, so neither starts up close.
+  const ownToken = view.myTokenId ? tokensById.get(view.myTokenId) : undefined;
+  const closeOn = phone && !canDirect && !enlarged ? ((followTurn ? turnToken : undefined) ?? ownToken) : undefined;
+  const closeTile = useMemo(() => (closeOn ? { x: closeOn.x, y: closeOn.y } : null), [closeOn]);
   const { frameRef, attachFrame, ...cam } = useBoardCamera(view.width, view.height, {
     enabled: !addonViewport,
     followTurn: followTurn && !canDirect,
     turnTile,
+    closeTile,
     remote: camera,
     onRemoteHandled: onCameraDone,
     isDirector: canDirect,
@@ -1510,7 +1517,10 @@ export function BattleMapPanel({
   // On a phone on its side that row would come off a board already short, so
   // the order shares a row that is there anyway: the tools, or for a player
   // the heading. The native battlefield draws neither, so it keeps its own.
-  const orderInRow = shortWindow && !nativeBattlefieldActive;
+  // A player's phone held upright does the same: the order says the round and
+  // whose turn it is, so the heading's words go (phone.css) and the row's
+  // height is the board's.
+  const orderInRow = (shortWindow || (phone && !canDirect)) && !nativeBattlefieldActive;
 
   // The painted picture is one canvas, and a DOM node sits in one place: the
   // board on screen carries it (the open tabletop covers the panel). Both
@@ -1938,7 +1948,10 @@ export function BattleMapPanel({
           areaHint={areaAim.hint}
           caught={areaAim.caught}
         />
-        <p className="board-hint text-[11px] leading-4 text-stone-500">
+        <p
+          className="board-hint text-[11px] leading-4 text-stone-500"
+          data-idle={pointing || drawing || targeting || teleporting || held || liveOrigin || livePending ? undefined : ""}
+        >
           {boardHintText(t, {
             canDirect,
             tool,
@@ -2046,7 +2059,7 @@ export function BattleMapPanel({
       {/* board-head: on the fight stage the heading is read off the frame
           (the order rail names the round, the turn HUD names whose turn) and
           the tools ride on the board, so the row is the board's (world.css). */}
-      {!nativeBattlefieldActive ? <div className="board-head flex items-center justify-between">
+      {!nativeBattlefieldActive ? <div className="board-head flex items-center justify-between" data-order-row={orderInRow && !canDirect && orderAboveBoard ? "" : undefined}>
         <h3 className="board-head-title flex items-center gap-1.5 text-sm font-medium text-stone-200">
           {scene ? (
             <>

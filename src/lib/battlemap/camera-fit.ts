@@ -64,6 +64,33 @@ export function fitCamera(
   return best.zoom > 0 ? best : fit;
 }
 
+// A phone's resting view. The whole board there put a tile at 16px and a
+// figure under a fingertip's width, too small to read or to hit. It rests on
+// the figure in question instead, with tiles of CLOSE_TILE (about twelve
+// across, so a walk of 30 feet stays in view), and never shows bare table
+// past an edge the board still covers. A board whose tiles are that large
+// when whole is shown whole.
+export const CLOSE_TILE = 30;
+
+export function closeCamera(
+  frame: { width: number; height: number },
+  board: { width: number; height: number },
+  tile: { x: number; y: number },
+  fit: FitCamera,
+): FitCamera {
+  if (frame.width <= 0 || frame.height <= 0 || board.width <= 0 || board.height <= 0) return fit;
+  const unit = frame.width / board.width;
+  const zoom = Math.min(MAX_ZOOM, CLOSE_TILE / unit);
+  if (zoom <= fit.zoom) return fit;
+  const size = unit * zoom;
+  const along = (window: number, tiles: number, at: number) => {
+    const length = tiles * size;
+    if (length <= window) return (window - length) / 2;
+    return Math.min(0, Math.max(window - length, window / 2 - (at + 0.5) * size));
+  };
+  return { zoom, x: along(frame.width, board.width, tile.x), y: along(frame.height, board.height, tile.y) };
+}
+
 // The furthest out a view may go: the usual floor, or the fit when a tall
 // board in a short window needs to go further to show whole.
 export function minZoomFor(fit: FitCamera): number {

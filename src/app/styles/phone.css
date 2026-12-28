@@ -1,0 +1,124 @@
+/* The table on a phone (under 600px, SMALL_PHONE_QUERY in useDocked.ts). There is room for the story and one or
+   two things to press, not for everything a tablet shows at once: at 390 by
+   664 a fight left the chronicle a single line. What is needed now stays, the
+   rest is one tap away (the header's menu, More, the box's mode key, the
+   Hand's strip). A tablet, the 7-inch kind
+   held upright included, and a desktop are untouched. Loaded after the
+   themes, which draw these same parts. */
+@media (max-width: 599px) {
+  /* The box at rest is one line. What it sends as is the key at its left end;
+     the row of modes is there while that key or the keyboard holds it open.
+     The GM's status shares the row, so it stays when the modes go. */
+  .session-desk[data-modes="shut"] [data-tour="composer-modes"] { margin: 0 !important; }
+  .session-desk[data-modes="shut"] [data-tour="composer-modes"] > .session-mode { display: none; }
+  .session-desk[data-modes="shut"] [data-tour="composer-modes"] > * { margin-bottom: 0.25rem; }
+  .session-desk .session-well.session-well { flex-wrap: nowrap; align-items: flex-end; gap: 6px; padding: 4px 6px; }
+  .session-desk .session-well.session-well > :nth-child(2) { margin-left: 0; }
+  .session-desk .session-well textarea { flex: 1 1 0 !important; min-width: 0; }
+  .session-desk .session-well .session-mode.session-mode-key { flex: none !important; gap: 2px; min-width: 40px; height: 40px; padding: 0 0.5rem; }
+  .session-desk .session-well textarea::placeholder { font-size: 0.875rem; }
+  /* Send comes with the first word; until then its place is the prompt's. */
+  .session-desk .session-well:has(textarea:placeholder-shown) .cine-send { display: none; }
+
+  /* The modes are one row; on a narrow phone the last is swiped to. */
+  .session-desk [data-tour="composer-modes"] { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .session-desk [data-tour="composer-modes"] > * { flex-shrink: 0; }
+
+  /* While a question is open, the put-away Hand's strip is the answers', and
+     over a keyboard it is the story's. */
+  .session-desk[data-keyboard] .hand[data-folded],
+  .cine-chat:has([data-ask-dock][data-open]) .session-compose-hand .hand[data-folded] { display: none; }
+
+  /* The one-row header's rule (theme-session.css) would otherwise outweigh
+     hand.css, which gives the header's room to the story over a keyboard. */
+  @media (max-height: 500px) {
+    main.theme-table.cine-stage:has(.session-desk[data-keyboard]) header.cine-header.cine-header { display: none; }
+  }
+
+  /* With no Hand to give way, a long notice over the box scrolls while the
+     keyboard is up: the story keeps its lines (177-phone-keyboard). */
+  .session-desk[data-keyboard]:not(:has(.hand)) .session-compose-notices:not(:empty) { display: block; max-height: 5.5rem; overflow-y: auto; }
+
+  /* Ask the GM is one of the box's modes here, so its closed strip goes. */
+  .cine-chat [data-ask-dock]:not([data-open]) { display: none; }
+
+  /* The voice key is there while someone is on the call (VoiceDock.tsx). */
+  .cine-header .session-hbtn[data-voice-idle] { display: none; }
+
+  /* The open Hand: its heading is one line, a long name cut before its keys
+     (in German the fold key fell to a line of its own), and its cards may
+     have the room, since the reader asked for them. */
+  .hand:not([data-folded]) .hand-head > .hand-label { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .theme-table .cine-chat:not(:has([data-ask-dock][data-open])) .session-desk:not([data-keyboard]) .hand.hand:not([data-folded]) { max-height: none !important; }
+
+  /* The round is one line: its number, then the order, cut short. */
+  .theme-table[data-fight] .session-banner[data-tone="blood"]:not(.test-fight-banner):not(:has([role])) > :first-child:not(.session-banner-body) { display: none; }
+  .theme-table[data-fight] .session-banner[data-tone="blood"]:not(.test-fight-banner):not(:has([role])) .session-banner-body { display: flex; align-items: baseline; gap: 0.5rem; padding-inline: 0.35rem; }
+  .theme-table[data-fight] .session-banner[data-tone="blood"]:not(.test-fight-banner):not(:has([role])) .session-banner-title { flex: none; }
+
+  /* A tab's own sections are one strip to swipe, not three rows of pills. */
+  .cine-stage .session-subtabs {
+    flex-wrap: nowrap;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .cine-stage .session-subtabs::-webkit-scrollbar { display: none; }
+  .cine-stage .session-subtab { flex: none; min-height: 2.5rem; }
+
+  /* Five tabs: each word whole, in the reading face, as German needs. */
+  nav.cine-bottombar > button > .eyebrow.eyebrow {
+    font-family: inherit;
+    font-size: 0.72rem !important;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* The Battle tab: the order's row says the round and whose turn it is, the
+     line that explains the board at rest gives way, and the board takes all
+     the height that is left. */
+  .board-dock .board-head[data-order-row] > .board-head-title { display: none; }
+  .board-dock .board-hint[data-idle] { display: none; }
+  .side-panel-body > .motion-tab:has(> .board-dock),
+  .board-dock,
+  .board-dock > .board-panel,
+  .board-dock > .board-panel > .board-view { flex-grow: 1; }
+  html[data-theme] .board-dock > .board-panel:has(> .board-hand-dock .hand:not([data-folded])) > .board-view { min-height: clamp(200px, 38dvh, 22rem); }
+
+  /* The character sheet fills the screen and turns its pages: who it is, hit
+     points, armour class and the tabs stay, the page under them scrolls. */
+  html .sheet-dialog.sheet-dialog {
+    /* Over kit.css, which centres every dialog that opens. */
+    inset: 0; translate: none !important;
+    width: 100%; max-width: none; height: 100dvh; max-height: none;
+    border-radius: 0; padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+  }
+  .sheet-dialog-top {
+    position: sticky; top: 0; z-index: 5;
+    margin-inline: -1rem; padding: calc(0.75rem + env(safe-area-inset-top)) 1rem 0;
+    background: var(--color-stone-950);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-amber-300) 35%, transparent);
+  }
+  .sheet-dialog-top > :first-child { margin-bottom: 0.5rem; }
+  .sheet-dialog-top .stagger-up { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sheet-dialog-top .sheet-vital { flex-direction: column; gap: 0; padding: 0.25rem 0; text-align: center; }
+  .sheet-dialog-top .sheet-vital > :first-child { display: none; }
+  .sheet-dialog-top .sheet-vital-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; text-transform: none; }
+  .sheet-dialog-top .sheet-vital > span { min-width: 0; max-width: 100%; }
+  .sheet-dialog-top .sheet-vital-label { font-size: min(0.75rem, 2.9vw); white-space: normal; line-height: 1.15; }
+  .sheet-dialog-top .sheet-medallion { width: 3.75rem; height: 3.75rem; }
+  .sheet-dialog-top h2 { font-size: 1.2rem; line-height: 1.2; letter-spacing: 0; }
+  /* A heading's note falls to its own line where the two do not fit. */
+  .sheet-dialog .sheet-block-head { flex-wrap: wrap; row-gap: 0.1rem; }
+  .sheet-dialog :is(.sheet-block-title, .sheet-block-aside) { white-space: normal; }
+  .sheet-pages { display: flex; margin: 0.35rem -0.5rem 0; }
+  .sheet-page {
+    flex: 1 1 auto; min-height: 44px; padding: 0 0.25rem;
+    font-size: 0.9rem; color: var(--color-stone-400);
+    border-bottom: 3px solid transparent;
+  }
+  .sheet-page-on { color: var(--color-stone-100); font-weight: 600; border-color: var(--color-amber-400); }
+}

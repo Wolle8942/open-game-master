@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TILE } from "@/app/campaigns/[campaignId]/battleMapCells";
 import { prefersReducedMotion } from "@/lib/effects-mode";
-import { clampZoomTo, fitCamera, minZoomFor } from "@/lib/battlemap/camera-fit";
+import { clampZoomTo, closeCamera, fitCamera, minZoomFor } from "@/lib/battlemap/camera-fit";
 import type { CameraEvent } from "@/lib/scene/state";
 
 // Zoom and pan for the live board (docs/vtt-parity-implementation-plan.md
@@ -242,6 +242,9 @@ export function useBoardCamera(
     enabled?: boolean;
     followTurn: boolean;
     turnTile: { x: number; y: number } | null;
+    // On a phone, the figure the view rests on up close (camera-fit.ts).
+    // Null rests on the whole board.
+    closeTile?: { x: number; y: number } | null;
     remote: CameraEvent | null;
     onRemoteHandled: () => void;
     // The DM steering everyone else's view is not steered themselves.
@@ -262,6 +265,11 @@ export function useBoardCamera(
   // re-fits instead of leaving the board half out of it. Any move the
   // viewer makes clears it; "Fit the board" sets it again.
   const fittedRef = useRef(true);
+  // "Fit the board" asks for all of it, so the view then rests on the whole
+  // board even where it would start up close.
+  const wholeRef = useRef(false);
+  const closeRef = useRef(options.closeTile ?? null);
+  useLayoutEffect(() => { closeRef.current = options.closeTile ?? null; }, [options.closeTile]);
   // The frame's last known width, for scaling the pan on a resize (below).
   const frameWidth = useRef(0);
   // Every frame the board is drawn in right now, newest last, and the view
@@ -273,13 +281,13 @@ export function useBoardCamera(
   // Mode a frame attaches, detaches and attaches again before anything is
   // drawn in it, and recording then would hand the new frame the old view.
   const frames = useRef<HTMLDivElement[]>([]);
-  const remembered = useRef(new WeakMap<HTMLDivElement, Camera>());
+  const remembered = useRef(new WeakMap<HTMLDivElement, { camera: Camera; resting: boolean; whole: boolean }>());
   // A mirror for effects that need the camera without depending on it.
   const cameraRef = useRef(camera);
   useEffect(() => {
     cameraRef.current = camera;
     if (frameRef.current && enabledRef.current) {
-      remembered.current.set(frameRef.current, camera);
+      remembered.current.set(frameRef.current, { camera, resting: fittedRef.current, whole: wholeRef.current });
     }
   }, [camera]);
 
@@ -297,12 +305,16 @@ export function useBoardCamera(
     }
     const view = remembered.current.get(element);
     if (view) {
-      fittedRef.current = false;
+      // A view that was resting goes on resting, so it still lands on its
+      // figure or its fit once the frame has a size.
+      fittedRef.current = view.resting;
+      wholeRef.current = view.whole;
       setEased(false);
-      setCamera(view);
+      setCamera(view.camera);
     } else {
       // A frame never seen rests on its fit; the observer lands it.
       fittedRef.current = true;
+      wholeRef.current = false;
     }
   }, []);
   // A ref callback with a cleanup (React 19): the cleanup knows which frame
@@ -360,6 +372,14 @@ export function useBoardCamera(
     const m = metrics();
     return m ? fitCamera({ width: m.width, height: m.whole }, { width: boardWidth, height: boardHeight }, cornerToClear(frameRef.current)) : IDENTITY;
   }, [metrics, boardWidth, boardHeight]);
+  const rest = useCallback((): Camera => {
+    const whole = fit();
+    const m = metrics();
+    const tile = closeRef.current;
+    return m && tile && !wholeRef.current
+      ? closeCamera({ width: m.width, height: m.whole }, { width: boardWidth, height: boardHeight }, tile, whole)
+      : whole;
+  }, [fit, metrics, boardWidth, boardHeight]);
   const clampZoom = useCallback((zoom: number) => clampZoomTo(zoom, minZoomFor(fit())), [fit]);
 
   const zoomAt = useCallback(
@@ -383,6 +403,7 @@ export function useBoardCamera(
   const reset = useCallback(() => {
     setEased(true);
     fittedRef.current = true;
+    wholeRef.current = true;
     setCamera(fit());
   }, [fit]);
 
@@ -427,14 +448,19 @@ export function useBoardCamera(
       return;
     }
     const frame = requestAnimationFrame(() => {
-      if (enabledRef.current && isOffScreen(turnTile, cameraRef.current)) {
-        centreOn(turnTile);
+      if (!enabledRef.current || !isOffScreen(turnTile, cameraRef.current)) return;
+      if (closeRef.current && fittedRef.current && !wholeRef.current) {
+        // Still resting up close: it rests on the next figure the same way.
+        setEased(!prefersReducedMotion());
+        setCamera(rest());
+        return;
       }
+      centreOn(turnTile);
     });
     return () => cancelAnimationFrame(frame);
     // turnKey stands in for the tile's identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [followTurn, turnKey, centreOn, isOffScreen]);
+  }, [followTurn, turnKey, centreOn, isOffScreen, rest]);
 
   // The DM's camera: pull once, lock until freed, with an escape hatch
   // after ten seconds so nobody is trapped.
@@ -549,7 +575,7 @@ export function useBoardCamera(
       const before = frameWidth.current;
       frameWidth.current = width;
       if (fittedRef.current) {
-        const next = fit();
+        const next = rest();
         setEased(false);
         setCamera((current) =>
           current.zoom === next.zoom && current.x === next.x && current.y === next.y ? current : next,
@@ -578,7 +604,7 @@ export function useBoardCamera(
       const stage = frameEl.closest<HTMLElement>(STAGE_SELECTOR);
       if (stage) clearHandMarks(stage);
     };
-  }, [frameEl, fit, options.enabled]);
+  }, [frameEl, rest, options.enabled]);
 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const onPointerDown = useCallback((event: React.PointerEvent) => {

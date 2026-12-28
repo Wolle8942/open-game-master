@@ -91,7 +91,7 @@ export function MessageActions({
             align="end"
             sideOffset={4}
             collisionPadding={12}
-            className="panel z-50 max-h-[70vh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg p-1.5"
+            className="panel z-50 max-h-[min(70vh,var(--radix-dropdown-menu-content-available-height))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg p-1.5"
           >
             <DropdownMenu.Label className="ctx-menu-label gold-title">{menuLabel}</DropdownMenu.Label>
             {menuActions.map((action) => (

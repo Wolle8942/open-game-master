@@ -12,6 +12,7 @@ import type { SpoilerControl } from "@/app/campaigns/[campaignId]/SpoilerShield"
 import type { TableBreakControl } from "@/app/campaigns/[campaignId]/TableBreakBanner";
 import type { SessionControl } from "@/app/campaigns/[campaignId]/SessionHoldBanner";
 import type { PrepControl } from "@/app/campaigns/[campaignId]/SessionHeader";
+import { openVoiceDock } from "@/app/campaigns/[campaignId]/VoiceDock";
 import { RulebookDialog } from "@/components/rulebook/RulebookDialog";
 import { Slider } from "@/components/ui/Slider";
 import { useHints, writeHints } from "@/lib/hints-pref";
@@ -22,7 +23,8 @@ import { useT, useTp } from "@/lib/locale";
 // narration, sound, the rulebook, help) share this one menu, each row saying in words
 // what it does, which also gives a touch screen the explanations a tooltip
 // only gives a mouse. Voice chat and the dice keep their own buttons beside
-// it: one is a live call, the other the most used control at the table.
+// it: one is a live call (its button shows while someone is on it, and a row
+// here opens it), the other the most used control at the table.
 export function HeaderPhoneMenu({
   narrates,
   narration,
@@ -36,6 +38,7 @@ export function HeaderPhoneMenu({
   hints = false,
   spoilers,
   onOpenTv,
+  onMySheet,
 }: {
   narrates: boolean;
   narration: NarrationAudio;
@@ -56,6 +59,8 @@ export function HeaderPhoneMenu({
   spoilers?: SpoilerControl;
   // Opens the TV view, for the same seat.
   onOpenTv?: () => void;
+  // Opens the player's own character sheet, for a seat that has one.
+  onMySheet?: () => void;
 }) {
   const t = useT();
   const tp = useTp();
@@ -82,6 +87,10 @@ export function HeaderPhoneMenu({
   const sessionPending = useRef(false);
   // And Add a session: its dialog takes the focus once the menu is gone.
   const addPending = useRef(false);
+  // And the voice menu, a sheet that a press outside it would close.
+  const voicePending = useRef(false);
+  // And the sheet, a dialog like Add a session.
+  const sheetPending = useRef(false);
   // And the spoiler shield, whose lifting asks first.
   const spoilersPending = useRef(false);
   const notePress = () => {
@@ -115,6 +124,17 @@ export function HeaderPhoneMenu({
             sideOffset={4}
             className="panel z-50 w-[min(18rem,calc(100vw-1.5rem))] rounded-lg p-1"
             onCloseAutoFocus={(event) => {
+              if (sheetPending.current) {
+                sheetPending.current = false;
+                event.preventDefault();
+                onMySheet?.();
+                return;
+              }
+              if (voicePending.current) {
+                voicePending.current = false;
+                openVoiceDock();
+                return;
+              }
               if (spoilersPending.current) {
                 spoilersPending.current = false;
                 if (spoilers?.on) event.preventDefault();
@@ -244,6 +264,29 @@ export function HeaderPhoneMenu({
                 <DropdownMenu.Separator className="my-1 h-px bg-stone-700/60" />
               </>
             ) : null}
+            {onMySheet ? (
+              <DropdownMenu.Item
+                className={row}
+                onSelect={() => {
+                  sheetPending.current = true;
+                }}
+                data-my-sheet=""
+              >
+                <HeaderGlyph glyph="tab-party" />
+                <span>{t("Character sheet")}</span>
+              </DropdownMenu.Item>
+            ) : null}
+            <DropdownMenu.Item
+              className={row}
+              onSelect={() => {
+                voicePending.current = true;
+              }}
+              data-voice-row=""
+            >
+              <HeaderGlyph glyph="ui-voice" />
+              <span>{t("Voice chat", { context: "voice.chat" })}</span>
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator className="my-1 h-px bg-stone-700/60" />
             {narrates ? (
               <>
                 <DropdownMenu.Item

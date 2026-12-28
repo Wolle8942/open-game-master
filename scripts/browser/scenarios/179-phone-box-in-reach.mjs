@@ -51,6 +51,8 @@ export default {
 
           await t.tap(bar.getByRole("button", { name: "Table", exact: true }).first());
           await eventually(() => box.count(), { timeoutMs: 30_000, label: `the message box at ${where}` });
+          // Send comes with the first word (phone.css).
+          await box.fill("I listen at the door.");
           await untilStill(page);
           // Playwright scrolls to what it measures only when asked; a reader
           // needs to on the smallest phone at 150% alone.
@@ -76,6 +78,7 @@ export default {
           await page.evaluate(() => document.activeElement?.blur?.());
           await page.setViewportSize({ width, height });
           await eventually(() => bar.isVisible(), { label: `the bar back at ${where}` });
+          await box.fill("");
         }
       }
       check(!found.length, found.join("\n"));

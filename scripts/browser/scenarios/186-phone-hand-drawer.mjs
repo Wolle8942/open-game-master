@@ -1,6 +1,6 @@
 // A fight on a phone's Table tab left the chronicle 72 px: the Hand took the
-// rest, so a played card's answer stayed unseen. The desk's Hand is out on a
-// first visit, folds into one strip after a card and opens again from all of
+// rest, so a played card's answer stayed unseen. The desk's Hand is one
+// strip on a first visit and again after a card, and opens from all of
 // it, and stays out for a reader who is customizing it when the card's beat
 // ends. The board's dock keeps its cards.
 import { axeViolations, check, eventually, openPanelTab, untilStill } from "../lib.mjs";
@@ -59,19 +59,12 @@ const scenario = {
       else await page.mouse.click(at.x, at.y);
     };
 
-    // A first visit has no saved fold, and the cards are out.
-    await eventually(async () => (await cards.count()) >= 3, { timeoutMs: 30_000, label: "the cards out on a first visit" });
-    check((await hand.getAttribute("data-folded")) === null, "a first visit does not start in the strip");
+    // A first visit has no saved fold, and the story has the room.
+    await eventually(async () => (await hand.getAttribute("data-folded")) === "true", { timeoutMs: 30_000, label: "the Hand in its strip on a first visit" });
     const saved = await page.evaluate(() => localStorage.getItem("odm:hand-collapsed-table"));
     check(saved === null, `nothing is saved before the reader folds the Hand (${saved})`);
     await untilStill(page);
     await t.shot("table-first-visit");
-    await t.tap(fold);
-    await eventually(async () => (await hand.getAttribute("data-folded")) === "true", {
-      timeoutMs: 15_000,
-      label: "the Hand put away in its strip",
-    });
-    await untilStill(page);
 
     // (a) The strip leaves the chronicle room to be read.
     const strip = await stripHeight();
@@ -127,7 +120,8 @@ const scenario = {
       label: "the cards back out in the desk",
     });
     const dodge = page.locator(`${root}.session-compose-hand .hand-card[data-card-id="basic:dodge"]`).locator("visible=true").first();
-    const play = page.locator(`${root}.hand-aim`).getByRole("button", { name: "Dodge", exact: true });
+    // A touchscreen holds the card up large, with its own Play card (HandCardSheet.tsx).
+    const play = page.getByRole("dialog", { name: "Dodge" }).getByRole("button", { name: "Play card", exact: true });
     const playDodge = async () => {
       if (!(await dodge.count())) {
         // A full hand folds its basic actions into one group.

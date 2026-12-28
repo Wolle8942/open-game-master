@@ -15888,7 +15888,8 @@
     "fatigue {level}": "fatiga {level}",
     "strife {level}": "aflicción {level}",
     "rattled (no reactions)": "alterado (sin reacciones)",
-    "doomed (to die)": "condenado (a morir)"
+    "doomed (to die)": "condenado (a morir)",
+    "Stats": "Valores"
   },
   "contexts": {
     "Surface": {
@@ -16287,7 +16288,8 @@
       "docs.ref.tab.backgrounds": "Trasfondos"
     },
     "Features": {
-      "builder.levels.features": "Rasgos"
+      "builder.levels.features": "Rasgos",
+      "table.sheet.page": "Rasgos"
     },
     "That could not be built.": {
       "workshop.bestiary.rows.buildFailed": "No se pudo construir eso.",
@@ -18643,6 +18645,12 @@
     },
     "Take back": {
       "feat.takeBack": "Retirar"
+    },
+    "Stats": {
+      "table.sheet.page": "Valores"
+    },
+    "Gear": {
+      "table.sheet.page": "Equipo"
     }
   },
   "plurals": {

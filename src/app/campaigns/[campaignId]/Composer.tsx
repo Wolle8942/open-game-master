@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Hand, Loader2, Send } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Hand, Loader2, Send } from "lucide-react";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { Dispatch, FormEvent, RefObject, SetStateAction } from "react";
 import { createPortal } from "react-dom";
@@ -11,6 +11,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { Switch } from "@/components/ui/Switch";
 import { MODE_GLYPHS } from "@/app/campaigns/[campaignId]/sessionGlyphs";
 import { useLingeringEncounter } from "@/app/campaigns/[campaignId]/useLingeringEncounter";
+import { useSmallPhone } from "@/app/campaigns/[campaignId]/useDocked";
 import { useSoftKeyboard } from "@/app/campaigns/[campaignId]/useSoftKeyboard";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { FloorBanners } from "@/app/campaigns/[campaignId]/FloorBanners";
@@ -67,7 +68,12 @@ export type { InputKind };
 // Asking the DM a question is NOT a mode here. It lives entirely in the Ask
 // strip just above this composer (AskPanel.tsx), which has its own box. An
 // "Ask" pill in this row would be the same feature offered twice, inches
-// apart, which is exactly what it used to be.
+// apart, which is exactly what it used to be. A phone is the exception: the
+// closed strip has no row there (phone.css), so the pill is its one door.
+//
+// On a phone the box rests on one line: what it sends as (Do, Say...) is a
+// key at its left end, and the row of modes opens from that key or with the
+// keyboard. The rest of the screen is the story's.
 function ComposerInner({
   campaignId,
   sheets,
@@ -108,6 +114,7 @@ function ComposerInner({
   cast = [],
   places = [],
   onXCard,
+  onAskGm,
   composerRef,
   trackAmmo,
   multiCharacter,
@@ -194,6 +201,8 @@ function ComposerInner({
   // The X-card (docs/vtt-parity-implementation-plan.md 9.1): always
   // there when the table uses it, one press, no confirmation.
   onXCard?: () => void;
+  // Opens the Ask strip; absent while it is open. Used on a phone alone.
+  onAskGm?: () => void;
   composerRef: RefObject<HTMLTextAreaElement | null>;
   // The table's fielding rule, for the reactions of a player's other heroes.
   multiCharacter?: "off" | "one_active" | "all_active";
@@ -390,8 +399,27 @@ function ComposerInner({
   const choices = useMemo(() => nameChoices({ sheets, cast, places, storyVoice }), [sheets, cast, places, storyVoice]);
   const names = useNameMenu({ text: input, setText: setInput, field: composerRef, choices });
   const keyboardUp = useSoftKeyboard(composerRef);
+  const phone = useSmallPhone();
+  const [modesOpen, setModesOpen] = useState(false);
+  const modesShown = !phone || keyboardUp || modesOpen;
+  const modeWord: Record<InputKind, string> = {
+    do: t("Do", { context: "table.composer.mode.do" }),
+    say: t("Say"),
+    ooc: t("OOC"),
+    narrate: t("Narrate", { context: "table.composer.mode.narrate" }),
+    lead: t("Direct", { context: "table.composer.mode.lead" }),
+  };
+  const pickMode = (option: InputKind) => {
+    onKindChange(option);
+    if (!phone) return;
+    setModesOpen(false);
+    composerRef.current?.focus();
+  };
+  // Pressing a mode over an open keyboard keeps the keyboard: the row it
+  // stands in would close with it.
+  const keepKeyboard = keyboardUp ? (event: { preventDefault: () => void }) => event.preventDefault() : undefined;
   return (
-    <form onSubmit={onSubmit} data-keyboard={keyboardUp ? "" : undefined} className="glass session-desk cine-desk border-t border-stone-700/40 px-3 pb-3 pt-2.5">
+    <form onSubmit={onSubmit} data-keyboard={keyboardUp ? "" : undefined} data-modes={modesShown ? "open" : "shut"} className="glass session-desk cine-desk border-t border-stone-700/40 px-3 pb-3 pt-2.5">
       <div className="session-desk-body mx-auto max-w-3xl sm:px-3">
         <div className="session-compose-notices">
         {encounter && watchingSheet && aiTurns && hostOffers(capabilities, "portentWatch") ? (
@@ -575,23 +603,30 @@ function ComposerInner({
                 <button data-on={kind === option ? "" : undefined}
                   data-mode={option}
                   type="button"
-                  onClick={() => onKindChange(option)}
+                  onMouseDown={keepKeyboard}
+                  onClick={() => pickMode(option)}
                   className="session-mode"
                 >
                   <GameIcon icon={{ kind: "glyph", key: MODE_GLYPHS[option] }} size="size-6" />
-                  {option === "do"
-                    ? t("Do", { context: "table.composer.mode.do" })
-                    : option === "say"
-                      ? t("Say")
-                      : option === "ooc"
-                        ? t("OOC")
-                        : option === "narrate"
-                          ? t("Narrate", { context: "table.composer.mode.narrate" })
-                          : t("Direct", { context: "table.composer.mode.lead" })}
+                  {modeWord[option]}
                 </button>
               </Tooltip>
             ),
           )}
+          {phone && !keyboardUp && onAskGm ? (
+            <button
+              type="button"
+              className="session-mode"
+              data-ask-pill=""
+              onClick={() => {
+                setModesOpen(false);
+                onAskGm();
+              }}
+            >
+              <GameIcon icon={{ kind: "glyph", key: "tab-reference" }} size="size-6" />
+              {t("Ask the GM")}
+            </button>
+          ) : null}
           <DmStatusLine campaignId={campaignId} dmStatus={dmStatus} dmJob={dmJob} canStop={steersStory} />
           {sceneCoach && !sceneIdeas ? <SceneSuggestButton asking={sceneAsking} onAsk={askSceneIdeas} /> : null}
         </div>
@@ -638,6 +673,20 @@ function ComposerInner({
           }
         >
           <NameMenu menu={names} anchor={wellRef} />
+          {phone && !keyboardUp ? (
+            <button
+              type="button"
+              className="session-mode session-mode-key"
+              data-on=""
+              data-mode={kind}
+              data-mode-key=""
+              aria-expanded={modesOpen}
+              onClick={() => setModesOpen((open) => !open)}
+            >
+              {modeWord[kind]}
+              <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform", modesOpen && "rotate-180")} />
+            </button>
+          ) : null}
           <textarea
             ref={composerRef}
             value={input}

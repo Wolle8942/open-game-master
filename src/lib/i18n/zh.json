@@ -16262,7 +16262,8 @@
     "Raw energy: fire, lightning, cold and force, most of the blasting spells and the healing ones.": "操纵火焰、闪电、寒冷和力场等能量，大多数轰击和治疗法术都属于此类。",
     "Deceiving the senses: images, sounds, disguises and phantasms that are not really there.": "用虚假的影像、声音、伪装和幻象欺骗感官。",
     "Life and death: draining vitality, raising the dead, speaking with them, and undoing death.": "掌控生死，例如汲取生命力、唤起死者、与死者交谈和复活。",
-    "Changing what is: shape, size, substance or speed of creatures and things.": "改变生物或物品的形状、大小、材质或速度。"
+    "Changing what is: shape, size, substance or speed of creatures and things.": "改变生物或物品的形状、大小、材质或速度。",
+    "Stats": "属性"
   },
   "contexts": {
     "Surface": {
@@ -16710,7 +16711,8 @@
       "docs.ref.tab.backgrounds": "背景"
     },
     "Features": {
-      "builder.levels.features": "特性"
+      "builder.levels.features": "特性",
+      "table.sheet.page": "特性"
     },
     "That could not be built.": {
       "workshop.bestiary.rows.buildFailed": "无法构建。",
@@ -21908,6 +21910,12 @@
     },
     "normal": {
       "campaign.difficulty": "普通"
+    },
+    "Stats": {
+      "table.sheet.page": "属性"
+    },
+    "Gear": {
+      "table.sheet.page": "装备"
     }
   },
   "plurals": {
