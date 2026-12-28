@@ -15,7 +15,7 @@ const COIN = path.resolve(import.meta.dirname, "../../../node_modules/@3d-dice/d
 const STORY = "The last goblin throws down its blade and bolts between the trees, and the clearing falls quiet around you.";
 
 function standIn() {
-  const clip = Buffer.concat(Array(30).fill(fs.readFileSync(COIN)));
+  const clip = Buffer.concat(Array(75).fill(fs.readFileSync(COIN)));
   let tell;
   const letGo = new Promise((resolve) => (tell = resolve));
   const server = http.createServer((req, res) => {
