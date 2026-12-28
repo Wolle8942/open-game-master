@@ -320,6 +320,11 @@ await test("A planned person the table already tracks under a shorter name is th
   assert.deepEqual([row.id, row.location, row.aliases, Boolean(row.arcCastId)], [hobb.id, "the wharf", ["Ferryman Hobb"], true]);
   assert.equal(row.agency.goals.ambition, "Row his dead son back across.", "the plan's agenda is his");
   // Somebody the record does not call that is somebody else.
+  // Close as the names are, the narrator is asked once whether they are one
+  // person (near-names.ts); the same call again says they are two.
+  const asked = await table.invoke("set_npc", { name: "Young Hobb", gender: "Male" });
+  assert.match(asked.error, /not tracked yet, but Hobb is/);
+  assert.deepEqual(people(), ["Hobb"]);
   const son = await table.invoke("set_npc", { name: "Young Hobb", gender: "Male" });
   assert.equal(son.result?.npc, "Young Hobb", son.error);
   assert.deepEqual(people(), ["Hobb", "Young Hobb"]);
