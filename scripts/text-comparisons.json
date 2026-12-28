@@ -51,6 +51,8 @@
     "lib/codex/merge.ts#str-eq": [["key", 1, "a table's own name"]],
     "lib/codex/merge.ts#str-list": [["key", 1, "the names of database tables"]],
     "app/campaigns/[campaignId]/FacePortrait.tsx#str-eq": [["key", 1, "DOM pointer types: mouse, touch"]],
+    "app/campaigns/[campaignId]/beat-hold-logic.ts#str-list": [["key", 1, "event kinds, voice stages and creature ids"]],
+    "app/campaigns/[campaignId]/beat-hold-logic.ts#str-eq": [["key", 11, "event kinds, states and author types"]],
     "app/campaigns/[campaignId]/outcome-hold-logic.ts#str-eq": [["key", 17, "event kinds, states and author types"]],
     "app/campaigns/[campaignId]/outcome-hold-logic.ts#str-list": [["key", 3, "event kinds"]],
     "lib/dm/map-read-logic.ts#[a-z]": [["key", 1, "the server's own markers in narration ([roll:<id>]), dropped before the reader reads the passage: markup, never words a person wrote"]],

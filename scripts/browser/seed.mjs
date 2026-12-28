@@ -1909,6 +1909,7 @@ const enemyTurns = {};
 const takeOut = {};
 // An AI table in a fight its narrator ends (992-outcome-hold).
 let outcomeTable = "";
+let beatTable = "";
 {
   const { invokeEngine } = await import("../../src/lib/dm/invoke.ts");
   const { dice, clearDice } = await import("../lib/enforce-world.mjs");
@@ -1956,6 +1957,7 @@ let outcomeTable = "";
     };
   }
   outcomeTable = (await fielded("Outcome Table", { human: false, count: 2 })).id;
+  beatTable = (await fielded("Beat Table", { human: false, count: 3 })).id;
 }
 
 // A person's horror table in a fight with a monster the genre presents as a
@@ -7468,6 +7470,7 @@ const ids = {
   enemyTurns,
   takeOut,
   outcomeTable,
+  beatTable,
   revealTables,
   castPortraitTables,
   formTables,
@@ -7598,6 +7601,7 @@ const ids = {
     [tourTable.id]: TOUR_TITLE,
     [prepSource.id]: PREP_SOURCE_TITLE,
     [outcomeTable]: "Outcome Table",
+    [beatTable]: "Beat Table",
     [offerTable.id]: OFFER_TITLE,
     ...Object.fromEntries(Object.entries(closing).map(([viewport, id]) => [id, `Closing Table (${viewport})`])),
     ...Object.fromEntries(Object.entries(bondTables).map(([viewport, table]) => [table.id, `Bonds Table (${viewport})`])),

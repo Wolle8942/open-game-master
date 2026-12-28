@@ -90,11 +90,15 @@ export function foesStand(fight: FightLike | null | undefined): boolean {
 }
 
 // How far a passage's voice has got on its way to the table.
-type Voice = "none" | "coming" | "ready" | "heard" | "over";
+export type Voice = "none" | "coming" | "ready" | "heard" | "over";
 type Passage = { length: number; voice: Voice; here: boolean };
 // A passage as a snapshot carries it.
 export type ToldPassage = { id: string; seq: number; turnId: string | null; length: number; voice: Voice };
-type Held = { seq: number | null; type: string; messageId?: string; fall?: boolean; run: () => void };
+// `told`: the ending was told, or waited for in vain. False where the wait
+// ended because the fight goes on after all, and what was kept is one more
+// blow of it (beat-hold-logic.ts).
+type Run = (told: boolean) => void;
+type Held = { seq: number | null; type: string; messageId?: string; fall?: boolean; run: Run };
 
 // Whether the AI tells how a fight ends: at its own table, and at one a
 // person steers. A GM who narrates has the last word there without it.
@@ -123,19 +127,25 @@ export type OutcomeHoldDeps = {
   report: (messageId: string, state: "playing" | "done") => void;
   // Whether this screen shows the fight on an addon's view (AddonBoardView.tsx).
   boardViewed?: () => boolean;
+  // The ending is about to show.
+  onTold?: () => void;
 };
 
 // The narrator's turn is under way: it owes the table a passage yet. A turn
 // parked on dice is, and goes on once they land.
-const BUSY: ReadonlySet<string> = new Set(["thinking", "rolling", "narrating", "awaiting_rolls"]);
+export const BUSY: ReadonlySet<string> = new Set(["thinking", "rolling", "narrating", "awaiting_rolls"]);
 
 // The narrator's words, kept back only where a voice will say them.
-const WORDS: ReadonlySet<string> = new Set(["dm_delta", "dm_draft_reset", "dm_draft_seq"]);
+export const WORDS: ReadonlySet<string> = new Set(["dm_delta", "dm_draft_reset", "dm_draft_seq"]);
 // The voice's own events: they start the reading the hold waits for.
-const VOICE: ReadonlySet<string> = new Set(["tts_stream", "tts_ready", "media_status", "narration_heard"]);
-const STAGES: readonly Voice[] = ["none", "coming", "ready", "heard", "over"];
+export const VOICE: ReadonlySet<string> = new Set(["tts_stream", "tts_ready", "media_status", "narration_heard"]);
+export const STAGES: readonly Voice[] = ["none", "coming", "ready", "heard", "over"];
 
-export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = () => false }: OutcomeHoldDeps) {
+// The message an event is about.
+export const messageOf = (payload: Record<string, unknown>) =>
+  String((payload.message as { id?: string } | undefined)?.id ?? payload.messageId ?? "");
+
+export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = () => false, onTold = () => undefined }: OutcomeHoldDeps) {
   let table: OutcomeTable = { narrated: false, voiced: false };
   let holding = false;
   let queue: Held[] = [];
@@ -166,9 +176,12 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
     }
   };
 
-  const release = () => {
+  const release = (ended: boolean) => {
     if (!holding) {
       return;
+    }
+    if (ended && !falling) {
+      onTold();
     }
     holding = false;
     landed = false;
@@ -179,10 +192,10 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
     const due = queue;
     queue = [];
     for (const entry of due) {
-      // The blow's flash belongs to the moment it landed.
-      if (entry.type !== "fx") {
+      // The last blow's flash has no board left to land on.
+      if (!ended || entry.type !== "fx") {
         try {
-          entry.run();
+          entry.run(ended);
         } catch {
           // One that cannot be applied does not take the rest with it.
         }
@@ -195,21 +208,22 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
   const finish = () => {
     const falls = boardViewed() ? queue.filter((entry) => entry.fall) : [];
     if (!falls.length) {
-      release();
+      release(true);
       return;
     }
+    onTold();
     falling = true;
     queue = queue.filter((entry) => !entry.fall);
     for (const entry of falls) {
       try {
-        entry.run();
+        entry.run(true);
       } catch {
         // A fall that cannot be shown does not keep the ending.
       }
     }
     timer = setTimer(() => {
       timer = null;
-      release();
+      release(true);
     }, FALL_MS);
   };
 
@@ -331,7 +345,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
         const message = payload.message as { id: string; authorType: string; content?: string; dmTurnId?: string | null } | undefined;
         if (message && isHaltedTurnNotice(message as Parameters<typeof isHaltedTurnNotice>[0])) {
           busy = false;
-          release();
+          release(true);
         } else if (message?.authorType === "dm") {
           // One a snapshot already brought keeps what is known of its voice.
           if (!told && !passages.has(message.id)) {
@@ -379,12 +393,12 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
         const fight = (payload.encounter as FightLike | null | undefined) ?? null;
         if (foesStand(fight)) {
           standing = true;
-          release();
+          release(false);
         } else {
           const decided = standing;
           standing = false;
           if (payload.calledOff === true) {
-            release();
+            release(true);
           } else if (decided) {
             begin();
           }
@@ -396,15 +410,12 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
         // fights, so there is no ending to keep.
         const floor = payload.floor as { mode?: string; next?: { mode?: string } } | undefined;
         if (floor?.mode === "initiative" || (floor?.mode === "hold" && floor.next?.mode === "initiative")) {
-          release();
+          release(false);
         }
         return;
       }
     }
   };
-
-  const messageOf = (payload: Record<string, unknown>) =>
-    String((payload.message as { id?: string } | undefined)?.id ?? payload.messageId ?? "");
 
   const tells = (type: string, payload: Record<string, unknown>) =>
     TELLING.has(type) ||
@@ -417,7 +428,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
 
   return {
     // Hands an event over: runs it now, or keeps it for the end of the wait.
-    offer(type: string, seq: number | null, payload: Record<string, unknown>, run: () => void) {
+    offer(type: string, seq: number | null, payload: Record<string, unknown>, run: Run) {
       if (seq !== null) {
         lastSeq = Math.max(lastSeq, seq);
       }
@@ -429,12 +440,12 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
         }
         queue.push({ seq, type, ...(type === "message_added" ? { messageId: messageOf(payload) } : {}), ...(type === "fx" ? { fall: payload.kind === "death" } : {}), run });
       } else {
-        run();
+        run(false);
       }
     },
     // The same for a view this seat fetched. The answer can overtake the
     // event that says why it changed, so it may be what begins the wait.
-    offerFight(fight: FightLike | null, run: () => void) {
+    offerFight(fight: FightLike | null, run: Run) {
       if (foesStand(fight)) {
         standing = true;
       } else if (standing) {
@@ -444,10 +455,10 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
       if (holding) {
         queue.push({ seq: null, type: "fight", run });
       } else {
-        run();
+        run(false);
       }
     },
-    offerBoard(up: boolean, run: () => void) {
+    offerBoard(up: boolean, run: Run) {
       if (!up && standing) {
         standing = false;
         begin();
@@ -455,13 +466,13 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
       if (holding) {
         queue.push({ seq: null, type: "board", run });
       } else {
-        run();
+        run(false);
       }
     },
     // A snapshot is the whole table as it stands: nothing is left to keep but
     // what happened after it was taken. One read while an ending is held (the
     // stream dropped and came back) waits with it, unless a fight is on.
-    offerSnapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean; passages?: readonly ToldPassage[] }, run: () => void) {
+    offerSnapshot(next: OutcomeTable & { fight: FightLike | null; dmStatus: string; lastSeq: number; paused: boolean; passages?: readonly ToldPassage[] }, run: Run) {
       // The board is fetched on its own and no snapshot holds it; the same
       // answer is not applied twice (coalesce.ts), so it is not to be lost.
       queue = queue.filter((entry) => entry.type === "board" || (entry.seq !== null && entry.seq > next.lastSeq));
@@ -483,10 +494,10 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
       busy = BUSY.has(next.dmStatus);
       lastSeq = Math.max(lastSeq, next.lastSeq);
       if (holding) {
-        release();
+        release(false);
       } else {
         queue = [];
-        run();
+        run(false);
       }
     },
     // This screen's own player took up a passage, or is through with it.
@@ -510,7 +521,7 @@ export function createOutcomeHold({ setTimer, clearTimer, report, boardViewed = 
         voiceAt(messageId, "over");
       }
     },
-    release,
+    release: () => release(true),
     // The page is leaving the table.
     drop() {
       holding = false;
