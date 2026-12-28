@@ -1572,6 +1572,8 @@
     "lib/db/character-events.ts#str-list": [["key",1,"character event kinds"]],
     "lib/db/characters.ts#str-eq": [["key",1,"character roles"]],
     "lib/db/characters.ts#str-list": [["key",1,"character roles"]],
+    "lib/db/companion-npcs.ts#str-eq": [["key",1,"the file extension jpg, for its image type"]],
+    "lib/db/companion-npcs.ts#toLowerCase": [["key",1,"the file extension of a stored portrait's own address, for its image type"]],
     "lib/db/content-copy.ts#str-key": [["key",1,"SQL table and column names"]],
     "lib/db/content-copy.ts#str-list": [["key",9,"SQL table and column names"]],
     "lib/db/content-import.ts#str-key": [["key",2,"world record kinds"]],
