@@ -106,10 +106,9 @@ export default {
       await page.waitForTimeout(3_000);
       await fighting("while the narrator writes");
       // The last blow falls on the player's own turn, so End turn is what
-      // they press next, and it must not give the ending away.
-      await t.tap(page.getByRole("button", { name: "End turn", exact: true }).locator("visible=true").first());
-      await page.getByText("The GM is setting the scene").first().waitFor({ timeout: 10_000 });
-      await fighting("after End turn is pressed");
+      // they press next: it waits for the reply like after any other move.
+      const endTurn = page.locator(".board-endturn-key").locator("visible=true").first();
+      check(await endTurn.isDisabled(), "End turn waits for the reply");
       await t.shot("writing");
 
       model.tell();
@@ -119,6 +118,12 @@ export default {
       const words = page.getByText("bolts between the trees", { exact: false });
       check((await words.count()) === 0, "the passage cannot be read ahead of the voice");
       await fighting("while the passage is read");
+      // Written, but not told yet: the press must not give the ending away.
+      if (await endTurn.isEnabled()) {
+        await t.tap(endTurn);
+        await page.getByText("The GM is setting the scene").first().waitFor({ timeout: 5_000 });
+        await fighting("after End turn is pressed");
+      }
       await t.shot("reading");
 
       await eventually(() => page.evaluate(() => window.odmPlayed.includes("end")), { timeoutMs: 40_000, label: "the passage read to its end" });
