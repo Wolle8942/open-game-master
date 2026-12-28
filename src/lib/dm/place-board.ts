@@ -14,6 +14,7 @@ import {
   gridFor,
   parseBoard,
   parseFrame,
+  parsePlaceBoard,
   scaledGrid,
   withGrid,
   withRuler,
@@ -23,8 +24,10 @@ import {
 } from "@/lib/battlemap/place-board-logic";
 import { MAP_NEGATIVE } from "@/lib/art-direction";
 import type { Campaign } from "@/lib/db/campaigns";
-import { getLocation, setMapBoard } from "@/lib/db/locations";
+import { getBattleMapForEncounter, setBattleMapBackdrop } from "@/lib/db/battle-maps";
+import { getCurrentLocation, getLocation, setMapBoard } from "@/lib/db/locations";
 import { requestDmMessage } from "@/lib/dm/model";
+import { publishEphemeral } from "@/lib/events";
 import { editStoryImage, imageEditsReady } from "@/lib/image-generate";
 import { imageSize } from "@/lib/image-format";
 import { decodePicture, encodePng, scheduleImageVariants } from "@/lib/image-variants";
@@ -83,11 +86,31 @@ async function readBoard(campaign: Campaign, image: GeneratedImage): Promise<voi
   }
   const fullGrid = scaledGrid(grid, full.width / shown.width);
   const board = await boardOf(image.url, fullGrid, reading);
+  if (reading.people) {
+    board.peopled = { grid: fullGrid, column: reading.column, row: reading.row };
+  }
   setMapBoard(campaign.id, image.url, board);
   console.log(`[place-board] ${reading.width}x${reading.height} squares read off a map`);
-  // People painted at the tables stay seated while the fight goes on around
-  // them, and look like figures nobody can hit.
-  if (reading.people && isGeneratedImagePath(image.url) && campaign.settings.imageBackend !== "comfyui" && imageEditsReady(campaign.settings)) {
+}
+
+// A fight has started on a map with people painted on it. They would stay
+// seated while it goes on around them and look like figures nobody can hit,
+// so they are painted out: only now, since most places never see a fight,
+// and once, for every later fight on the same map. The fight does not wait:
+// it stands on the map as it is, and the empty one takes its place when it
+// is painted. A paint that fails leaves the people, and the next fight tries.
+export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): Promise<void> {
+  const image = getCurrentLocation(campaign.id)?.mapImage;
+  const board = parsePlaceBoard(image?.board);
+  const fought = getBattleMapForEncounter(encounterId);
+  if (!image || !board?.peopled || fought?.backdrop?.path !== board.path) {
+    return;
+  }
+  if (!isGeneratedImagePath(image.url) || campaign.settings.imageBackend === "comfyui" || !imageEditsReady(campaign.settings)) {
+    return;
+  }
+  const { grid, column, row } = board.peopled;
+  try {
     await enqueueMediaJob(`board ${image.url}`, async () => {
       const edited = await editStoryImage(campaign.settings, {
         source: image,
@@ -98,14 +121,24 @@ async function readBoard(campaign: Campaign, image: GeneratedImage): Promise<voi
         negative: MAP_NEGATIVE,
       });
       const empty = await patchedPicture(image, edited, PEOPLE_SHARE);
-      if (empty) {
-        setMapBoard(campaign.id, image.url, await boardOf(empty.url, fullGrid, reading));
+      if (!empty) {
+        return;
+      }
+      const cleared = await boardOf(empty.url, grid, { ...board, column, row });
+      setMapBoard(campaign.id, image.url, cleared);
+      // Somebody may have put another picture under the fight since.
+      const map = getBattleMapForEncounter(encounterId);
+      if (map?.backdrop?.path === board.path) {
+        setBattleMapBackdrop(map.id, cleared.path, map.backdrop.transform);
+        publishEphemeral(campaign.id, "battle_map_updated", {});
       }
     });
+  } catch (error) {
+    console.error("[place-board] the people stay on the board", error);
   }
 }
 
-async function boardOf(url: string, grid: Grid, reading: BoardReading): Promise<PlaceBoard> {
+async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
   const cut = cutToBoard(await decodePicture(await readFile(fileOf(url))), grid, reading);
   const saved = `/uploads/place-${crypto.randomUUID()}.png`;
   await writeFile(fileOf(saved), await encodePng(cut));

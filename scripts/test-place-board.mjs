@@ -31,11 +31,12 @@ const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign, getCampaignById, setCampaignStatus, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
 const { createSheet } = await import("../src/lib/db/sheets.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
-const { createEncounter, endEncounter } = await import("../src/lib/db/encounters.ts");
+const { createEncounter, endEncounter, getActiveEncounter } = await import("../src/lib/db/encounters.ts");
 const { getBattleMapForEncounter, getExplored, listTokens } = await import("../src/lib/db/battle-maps.ts");
 const { getCurrentLocation, setLocationMap } = await import("../src/lib/db/locations.ts");
 const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
 const { createBattleMapForEncounter } = await import("../src/lib/dm/map-tools.ts");
+const { startFightAgainst } = await import("../src/lib/dm/encounter-tools.ts");
 const { readPlaceBoard } = await import("../src/lib/dm/place-board.ts");
 const { enqueueMediaJob } = await import("../src/lib/media-queue.ts");
 
@@ -64,11 +65,17 @@ function sheet(guest) {
   return { data, width: WIDTH, height: HEIGHT };
 }
 const painted = [];
+let paints = true;
 const server = http.createServer(async (req, res) => {
   req.resume();
   await new Promise((done) => req.on("end", done));
   painted.push(req.url);
   res.setHeader("content-type", "application/json");
+  if (!paints) {
+    res.statusCode = 400;
+    res.end(JSON.stringify({ error: { message: "no" } }));
+    return;
+  }
   res.end(JSON.stringify({ data: [{ b64_json: Buffer.from(await encodePng(sheet(false))).toString("base64") }] }));
 });
 server.keepAliveTimeout = 0;
@@ -180,6 +187,15 @@ try {
     endEncounter(encounter.id, "won");
     return getBattleMapForEncounter(encounter.id);
   };
+  // A fight started as the Game Master starts one.
+  const start = () => {
+    const open = getActiveEncounter(id);
+    if (open) endEncounter(open.id, "won");
+    const result = startFightAgainst(campaign(), "bandit", "A brawl");
+    assert.ok(!result.error, JSON.stringify(result));
+    const { id: fightId } = getActiveEncounter(id);
+    return () => getBattleMapForEncounter(fightId);
+  };
   const board = () => getCurrentLocation(id).mapImage.board;
 
   await test("a map is read once and the fight is fought on it", async () => {
@@ -231,20 +247,36 @@ try {
     assert.ok(log("start").length <= 3 * 2, `${log("start").length}`);
   });
 
-  await test("guests painted at the tables are gone from the board and still on the place's map", async () => {
+  await test("guests are painted out when a fight starts there, once, and stay on the place's map", async () => {
     const url = await hang("four", true);
     says({ ...frame, ...blocks, people: true });
     painted.length = 0;
     await readPlaceBoard(campaign(), place.id);
     await enqueueMediaJob("drain", async () => {});
-    assert.deepEqual(painted, ["/v1/images/edits"]);
-    assert.equal(getCurrentLocation(id).mapImage.url, url);
+    assert.deepEqual(painted, [], "reading a map paints nothing");
     const blue = async (file) => {
       const { data } = await decodePicture(fs.readFileSync(path.join(dir, "public", file)));
       return data.some((value, at) => at % 4 === 2 && value === 255 && data[at - 1] === 0 && data[at - 2] === 0);
     };
+    const { error } = console;
+    console.error = () => {};
+    paints = false;
+    const crowded = start();
+    await enqueueMediaJob("drain", async () => {});
+    console.error = error;
+    assert.equal(await blue(crowded().backdrop.path), true, "a paint that fails leaves the fight on the map as it is");
+    paints = true;
+    painted.length = 0;
+    const map = start();
+    assert.equal(await blue(map().backdrop.path), true, "the fight does not wait");
+    await enqueueMediaJob("drain", async () => {});
+    assert.deepEqual(painted, ["/v1/images/edits"]);
+    assert.equal(await blue(map().backdrop.path), false);
+    assert.equal(getCurrentLocation(id).mapImage.url, url);
     assert.equal(await blue(url), true);
-    assert.equal(await blue(board().path), false);
+    assert.equal(await blue(start()().backdrop.path), false, "the next fight starts on the empty map");
+    await enqueueMediaJob("drain", async () => {});
+    assert.equal(painted.length, 1, "and nothing is painted for it");
   });
 
   console.log(`test-place-board: ${passed} passed`);

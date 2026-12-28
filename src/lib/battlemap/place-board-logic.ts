@@ -31,6 +31,9 @@ export type PlaceBoard = {
   height: number;
   terrain: string;
   lights: MapLight[];
+  // Where the board was cut from the map, kept while people are still
+  // painted on it: they are taken out when a fight starts there.
+  peopled?: { grid: Grid; column: number; row: number };
 };
 
 // The picture's width in pixels as a model is shown it. Small enough for
@@ -49,6 +52,13 @@ const boardSchema = z.object({
   height: z.number().int().min(4).max(MOST_ACROSS + 1),
   terrain: z.string(),
   lights: z.array(z.object({ x: z.number(), y: z.number(), brightRadius: z.number(), dimRadius: z.number() })).max(PLACE_LIGHTS_MAX),
+  peopled: z
+    .object({
+      grid: z.object({ x: z.number(), y: z.number(), squareWidth: z.number().positive(), squareHeight: z.number().positive(), columns: z.number(), rows: z.number() }),
+      column: z.number(),
+      row: z.number(),
+    })
+    .optional(),
 });
 
 export function parsePlaceBoard(stored: unknown): PlaceBoard | null {
