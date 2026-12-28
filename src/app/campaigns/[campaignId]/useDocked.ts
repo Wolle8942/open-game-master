@@ -47,6 +47,25 @@ export function usePhone(): boolean {
   return useSyncExternalStore(subscribePhone, readPhone, () => false);
 }
 
+// A smartphone, for what the table puts one tap away there (phone.css). Under
+// 600px, the width Android calls a tablet from: a 7-inch tablet held upright
+// is 600 wide and keeps the tablet's table, which has the room.
+const SMALL_PHONE_QUERY = "(max-width: 599px)";
+
+function subscribeSmallPhone(callback: () => void) {
+  const media = window.matchMedia(SMALL_PHONE_QUERY);
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function readSmallPhone() {
+  return window.matchMedia(SMALL_PHONE_QUERY).matches;
+}
+
+export function useSmallPhone(): boolean {
+  return useSyncExternalStore(subscribeSmallPhone, readSmallPhone, () => false);
+}
+
 // A window tall enough for the Hand to lie on the staged board's lower edge
 // with the board still showing above it. Under it the Hand is the rail in
 // the desk, as it is on a tablet on its side (hand.css).

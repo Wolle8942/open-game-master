@@ -55,7 +55,16 @@ export default {
       });
     const belowFold = () => pane.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight);
     const blur = () => page.evaluate(() => document.activeElement?.blur?.());
-    const bars = async () => ({ bar: await shown(bar), controls: await shown(controls), ask: await shown(ask) });
+    // Closed, Ask is one of the box's modes on a phone: the key at the box's
+    // left end shows them. Open, its own row closes it.
+    const modeKey = page.locator(`${root}[data-mode-key]`).first();
+    const askPill = page.locator(`${root}[data-ask-pill]`).first();
+    const openAsk = async () => {
+      if (!(await askPill.isVisible())) await t.tap(modeKey);
+      await eventually(() => askPill.isVisible(), { label: "Ask the GM among the modes" });
+      await t.tap(askPill);
+    };
+    const bars = async () => ({ bar: await shown(bar), controls: await shown(controls) });
     const atEnd = async (where) => {
       await eventually(async () => {
         const gap = await belowFold();
@@ -94,20 +103,22 @@ export default {
           await blur();
           await untilStill(page);
           const resting = await bars();
-          check(resting.bar && resting.controls && resting.ask, `the tab bar, controls and Ask are shown at rest at ${where} (shown: ${JSON.stringify(resting)})`);
+          check(resting.bar && resting.controls, `the tab bar and controls are shown at rest at ${where} (shown: ${JSON.stringify(resting)})`);
 
           // The focus alone is no keyboard: the bar and the strips stay put.
+          // Send comes with the first word (phone.css).
+          await box.fill("I listen.");
           await t.tap(box);
           const active = await page.evaluate(() => document.activeElement?.tagName ?? "none");
           check(await box.evaluate((node) => node === document.activeElement), `the box takes the focus at ${where} (active element: ${active})`);
           const focused = await bars();
-          check(focused.bar && focused.controls && focused.ask, `the focus alone leaves the tab bar, controls and Ask shown at ${where} (shown: ${JSON.stringify(focused)})`);
+          check(focused.bar && focused.controls, `the focus alone leaves the tab bar and controls shown at ${where} (shown: ${JSON.stringify(focused)})`);
 
           // An address bar coming back is not a keyboard.
           await page.setViewportSize({ width: size.width, height: size.height - ADDRESS_BAR });
           await untilStill(page);
           const address = await bars();
-          check(address.bar && address.controls && address.ask, `${ADDRESS_BAR} px less is an address bar, not a keyboard, at ${where} (shown: ${JSON.stringify(address)})`);
+          check(address.bar && address.controls, `${ADDRESS_BAR} px less is an address bar, not a keyboard, at ${where} (shown: ${JSON.stringify(address)})`);
 
           // The keyboard: the bars stand down, the box, Send and the X-card
           // stay above it, and the newest line stays in view.
@@ -119,7 +130,7 @@ export default {
           }, { timeoutMs: 10_000, label: `the tab bar standing under the keyboard at ${where}` });
           await untilStill(page);
           const under = await bars();
-          check(!under.bar && !under.controls && !under.ask, `the tab bar, controls and Ask stand down under the keyboard at ${where} (shown: ${JSON.stringify(under)})`);
+          check(!under.bar && !under.controls, `the tab bar and controls stand down under the keyboard at ${where} (shown: ${JSON.stringify(under)})`);
           const places = { box: await box.boundingBox(), send: await send.boundingBox(), xCard: await xCard.boundingBox() };
           check(await onTop(box), `the box lies above the keyboard at ${where} (${JSON.stringify(places.box)})`);
           check(await onTop(send), `Send lies above the keyboard at ${where} (${JSON.stringify(places.send)})`);
@@ -134,12 +145,12 @@ export default {
           await page.setViewportSize({ width: size.width, height: size.height });
           await eventually(async () => {
             const back = await bars();
-            if (!back.bar || !back.controls || !back.ask) throw new Error(`shown: ${JSON.stringify(back)}`);
+            if (!back.bar || !back.controls) throw new Error(`shown: ${JSON.stringify(back)}`);
             return true;
-          }, { timeoutMs: 10_000, label: `the tab bar, controls and Ask back at full height at ${where}` });
+          }, { timeoutMs: 10_000, label: `the tab bar and controls back at full height at ${where}` });
           await untilStill(page);
           const back = await bars();
-          check(back.bar && back.controls && back.ask, `the tab bar, controls and Ask return at full height at ${where} (shown: ${JSON.stringify(back)})`);
+          check(back.bar && back.controls, `the tab bar and controls return at full height at ${where} (shown: ${JSON.stringify(back)})`);
           await atEnd(`at full height at ${where}`);
           if (size.width === 412 && size.height === 892) await t.shot(`${size.width}x${size.height}-${theme}`);
           await blur();
@@ -162,12 +173,12 @@ export default {
       await blur();
       await eventually(async () => {
         const visible = await bars();
-        if (!visible.bar || !visible.controls || !visible.ask) throw new Error(`shown: ${JSON.stringify(visible)}`);
+        if (!visible.bar || !visible.controls) throw new Error(`shown: ${JSON.stringify(visible)}`);
         return true;
       }, { timeoutMs: 10_000, label: "the bars back after a blur without a resize at 412x892 dark" });
       await untilStill(page);
       const split = await bars();
-      check(split.bar && split.controls && split.ask, `a window shorter with no keyboard leaves the tab bar, controls and Ask shown at 412x892 dark (shown: ${JSON.stringify(split)})`);
+      check(split.bar && split.controls, `a window shorter with no keyboard leaves the tab bar and controls shown at 412x892 dark (shown: ${JSON.stringify(split)})`);
 
       // Direct adds a row over the box, the tallest arrangement: the keyboard
       // must still leave the box and its buttons above the tab bar.
@@ -178,7 +189,13 @@ export default {
       const modes = page.locator(`${root}[data-tour="composer-modes"]`).first();
       const direct = modes.getByRole("button", { name: "Direct", exact: true }).first();
       const doing = modes.getByRole("button", { name: "Do", exact: true }).first();
-      await t.tap(direct);
+      const pick = async (mode) => {
+        if (!(await mode.isVisible())) await t.tap(modeKey);
+        await eventually(() => mode.isVisible(), { label: "the box's modes open" });
+        await t.tap(mode);
+      };
+      await pick(direct);
+      await box.fill("The door gives way.");
       await untilStill(page);
       await t.tap(box);
       await page.setViewportSize({ width: 360, height: 640 - 260 });
@@ -195,7 +212,7 @@ export default {
       await page.setViewportSize({ width: 360, height: 640 });
       await untilStill(page);
       await blur();
-      await t.tap(doing);
+      await pick(doing);
 
       // At rest, the 72 px chronicle has room for two whole lines of the story:
       // it shows two where it showed one, since 24 px under the newest line
@@ -250,6 +267,7 @@ export default {
       await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
       await untilStill(page);
       await openTable(ids.quietId);
+      await box.fill("I listen.");
       await blur();
       await untilStill(page);
       await t.tap(box);
@@ -283,7 +301,7 @@ export default {
       // reads the question box itself). A field
       // hidden under its writer loses the focus, and with it the keyboard, so
       // the field must still hold the focus when the dock is read.
-      await t.tap(askButton);
+      await openAsk();
       await eventually(() => shown(askField), { timeoutMs: 10_000, label: "the Ask field open at 360x640 dark" });
       await askField.focus();
       await page.setViewportSize({ width: 360, height: 640 - 260 });

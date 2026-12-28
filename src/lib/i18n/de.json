@@ -17469,7 +17469,8 @@
     "Lore entry not found.": "Eintrag nicht gefunden.",
     "The party is not split up.": "Die Gruppe ist nicht getrennt.",
     "That export is no longer here. Start it again.": "Diese Ausgabe ist nicht mehr da. Starte sie noch einmal.",
-    "{name} is already in this fight. They can join the party once it is over.": "{name} ist schon in diesem Kampf und kann sich der Gruppe anschließen, sobald er vorbei ist."
+    "{name} is already in this fight. They can join the party once it is over.": "{name} ist schon in diesem Kampf und kann sich der Gruppe anschließen, sobald er vorbei ist.",
+    "Stats": "Werte"
   },
   "contexts": {
     "Transcript": {
@@ -17909,7 +17910,8 @@
       "docs.ref.tab.backgrounds": "Hintergründe"
     },
     "Features": {
-      "builder.levels.features": "Merkmale"
+      "builder.levels.features": "Merkmale",
+      "table.sheet.page": "Können"
     },
     "That could not be built.": {
       "workshop.bestiary.rows.buildFailed": "Das konnte nicht erstellt werden.",
@@ -22115,6 +22117,12 @@
     },
     "As written": {
       "display.dialogue.prose": "Wie geschrieben"
+    },
+    "Stats": {
+      "table.sheet.page": "Werte"
+    },
+    "Gear": {
+      "table.sheet.page": "Gepäck"
     }
   },
   "plurals": {

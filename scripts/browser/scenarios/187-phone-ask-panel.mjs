@@ -30,6 +30,16 @@ export default {
     const endTurn = page.locator(`${root}.session-banner[data-tone="blood"] .session-banner-actions button`).first();
     const answers = dock.locator("[data-ask-list]").first();
 
+    // Closed, Ask is one of the box's modes on a phone: the key at the box's
+    // left end shows them. Open, its own row closes it.
+    const modeKey = page.locator(`${root}[data-mode-key]`).first();
+    const askPill = page.locator(`${root}[data-ask-pill]`).first();
+    const openAsk = async () => {
+      if (!(await askPill.isVisible())) await t.tap(modeKey);
+      await eventually(() => askPill.isVisible(), { label: "Ask the GM among the modes" });
+      await t.tap(askPill);
+    };
+
     // Whole on the screen and under nothing, read at its top, middle and foot.
     const inReach = (locator) =>
       locator.evaluate((node) => {
@@ -58,10 +68,10 @@ export default {
           await page.setViewportSize({ width, height });
           await box.fill("I hold the lantern high.");
           await untilStill(page);
-          check(/ask the gm/i.test((await row.innerText()).trim()), `the row says Ask the GM at ${where}`);
-          await t.tap(row);
+          await openAsk();
           await eventually(isOpen, { label: `Ask open at ${where}` });
           await untilStill(page);
+          check(/ask the gm/i.test((await row.innerText()).trim()), `the row says Ask the GM at ${where}`);
           check(await inReach(row), `the row that closes Ask is in reach at ${where}`);
           check(await inReach(field), `the question box is in reach at ${where} (${JSON.stringify(await field.boundingBox())})`);
           check(await inReach(send), `Ask is in reach at ${where} (${JSON.stringify(await send.boundingBox())})`);
@@ -99,7 +109,8 @@ export default {
       }
 
       await page.setViewportSize({ width: 360, height: 640 });
-      await t.tap(row);
+      await untilStill(page);
+      await openAsk();
       for (const theme of ["dark", "light"]) {
         await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
         await untilStill(page);

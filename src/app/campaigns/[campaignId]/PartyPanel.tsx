@@ -31,6 +31,7 @@ import { CharacterPortrait } from "@/lib/ui";
 import { CharacterMenu } from "@/app/campaigns/[campaignId]/CharacterMenu";
 import { CharacterNotesDialog } from "@/app/campaigns/[campaignId]/CharacterNotesDialog";
 import { OfferCopies } from "@/components/MakeItYours";
+import { onMySheetAsked } from "@/app/campaigns/[campaignId]/my-sheet-ask";
 import { CharacterSheetDialog } from "@/app/campaigns/[campaignId]/CharacterSheetDialog";
 import { TradeDialog } from "@/app/campaigns/[campaignId]/TradeDialog";
 import { CompanionBuilderDialog } from "@/app/campaigns/[campaignId]/CompanionBuilderDialog";
@@ -404,6 +405,8 @@ export function PartyPanel({
   const tradingWith = sheets.find((sheet) => sheet.id === tradingWithId);
   const myOwn = sheets.filter((sheet) => sheet.userId === meUserId && !sheet.isCompanion);
   const mySheet = myOwn.find((sheet) => sheet.id === activeSheetId) ?? myOwn[0];
+  const mySheetId = mySheet?.id;
+  useEffect(() => (mySheetId ? onMySheetAsked(() => setViewingSheetId(mySheetId)) : undefined), [mySheetId]);
   const myMember = members.find((member) => member.userId === meUserId);
   // Each viewer's own order for the cards (issue 240): display only, kept
   // on their membership so it follows their account.

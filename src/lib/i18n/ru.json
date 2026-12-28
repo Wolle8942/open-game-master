@@ -23844,7 +23844,8 @@
     "fatigue {level}": "усталость {level}",
     "strife {level}": "смятение {level}",
     "rattled (no reactions)": "выбит из колеи (без реакций)",
-    "doomed (to die)": "обречён (на смерть)"
+    "doomed (to die)": "обречён (на смерть)",
+    "Stats": "Параметры"
   },
   "contexts": {
     "Home": {
@@ -24492,7 +24493,8 @@
       "table.hand.type.feature": "Особенность"
     },
     "Features": {
-      "builder.levels.features": "Особенности"
+      "builder.levels.features": "Особенности",
+      "table.sheet.page": "Умения"
     },
     "Feline Agility": {
       "builder.lineage.trait": "Кошачье проворство"
@@ -28779,7 +28781,8 @@
       "calendar.visibility": "Только для мастера"
     },
     "Gear": {
-      "workshop.option": "Снаряжение"
+      "workshop.option": "Снаряжение",
+      "table.sheet.page": "Вещи"
     },
     "Gets its spells": {
       "workshop.option": "Способ получения заклинаний"
@@ -34352,6 +34355,9 @@
     },
     "Take back": {
       "feat.takeBack": "Забрать"
+    },
+    "Stats": {
+      "table.sheet.page": "Параметры"
     }
   },
   "plurals": {

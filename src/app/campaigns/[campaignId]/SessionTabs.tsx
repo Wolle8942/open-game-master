@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
@@ -17,6 +17,7 @@ import {
   type TableTabInput,
 } from "@/lib/dm/table-tabs";
 import { Sheet } from "@/components/ui/Sheet";
+import { useSmallPhone } from "@/app/campaigns/[campaignId]/useDocked";
 
 // The id list is owned by src/lib/dm/table-tabs.ts, where the visibility
 // rules are testable without React; this alias keeps the name the rest of
@@ -47,8 +48,17 @@ export function SubTabs<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
+  // On a phone the row is a strip that swipes (phone.css): the open section
+  // is brought into it, which a link or a chat line may have opened.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const open = strip?.querySelector<HTMLElement>("[data-on]");
+    if (!strip || !open || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollTo({ left: open.offsetLeft - strip.offsetLeft - (strip.clientWidth - open.offsetWidth) / 2, behavior: "smooth" });
+  }, [value]);
   return (
-    <div data-pill-group="" className="mb-3 flex flex-wrap items-center gap-1.5">
+    <div ref={stripRef} data-pill-group="" className="session-subtabs mb-3 flex flex-wrap items-center gap-1.5">
       {tabs.map(([option, label, Icon]) => (
         <button
           data-on={value === option ? "" : undefined}
@@ -282,7 +292,8 @@ function BottomTabBarInner({
   const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   const byId = new Map(tabs.map((def) => [def[0], def]));
-  const { bar, more } = phoneBarSplit(tabs.map(([id]) => id));
+  const small = useSmallPhone();
+  const { bar, more } = phoneBarSplit(tabs.map(([id]) => id), small);
   const overflowActive = mobileView === "panel" && more.includes(panelTab);
   const shownActive = overflowActive ? byId.get(panelTab) : undefined;
   const count = (value: PanelTab) =>

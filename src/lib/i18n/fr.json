@@ -15890,7 +15890,8 @@
     "fatigue {level}": "fatigue {level}",
     "strife {level}": "tourment {level}",
     "rattled (no reactions)": "déstabilisé (aucune réaction)",
-    "doomed (to die)": "condamné (à mourir)"
+    "doomed (to die)": "condamné (à mourir)",
+    "Stats": "Valeurs"
   },
   "contexts": {
     "Surface": {
@@ -16289,7 +16290,8 @@
       "docs.ref.tab.backgrounds": "Historiques"
     },
     "Features": {
-      "builder.levels.features": "Capacités"
+      "builder.levels.features": "Capacités",
+      "table.sheet.page": "Capacités"
     },
     "That could not be built.": {
       "workshop.bestiary.rows.buildFailed": "Cela n’a pas pu être construit.",
@@ -18646,6 +18648,12 @@
     },
     "Take back": {
       "feat.takeBack": "Reprendre"
+    },
+    "Stats": {
+      "table.sheet.page": "Valeurs"
+    },
+    "Gear": {
+      "table.sheet.page": "Équip."
     }
   },
   "plurals": {

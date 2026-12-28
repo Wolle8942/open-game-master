@@ -30,6 +30,11 @@ import { useT, useTp } from "@/lib/locale";
 
 const noSubscribe = () => () => {};
 
+// The phone's table menu opens the voice menu (HeaderPhoneMenu.tsx): the
+// header there shows the dock's own button only while someone is on the call.
+const OPEN_VOICE_EVENT = "odm-voice-open";
+export const openVoiceDock = () => window.dispatchEvent(new Event(OPEN_VOICE_EVENT));
+
 export function VoiceDock() {
   const { table } = useVoiceCall();
   const { meUserId } = table;
@@ -58,6 +63,12 @@ export function VoiceDock() {
     panel.style.setProperty("--dock-top", `${Math.round(rect.bottom + 8)}px`);
     panel.style.setProperty("--dock-right", `${Math.round(window.innerWidth - rect.right)}px`);
   };
+
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_VOICE_EVENT, show);
+    return () => window.removeEventListener(OPEN_VOICE_EVENT, show);
+  }, []);
 
   // Click-away and Escape both close the menu; the call inside keeps
   // running either way.
@@ -116,6 +127,7 @@ export function VoiceDock() {
           aria-label={t("Voice chat", { context: "voice.chat" })}
           aria-expanded={open}
           data-tour="header-voice"
+          data-voice-idle={!open && !count ? "" : undefined}
           className={cn(
             headerButtonClass(open, "session-hbtn-wide"),
             // Emerald while on the call so the header says so at a glance,

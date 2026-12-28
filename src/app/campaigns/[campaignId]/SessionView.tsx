@@ -125,7 +125,8 @@ import { useEmbeddingWarning } from "@/lib/use-embedding-warning";
 import { turnCharacterId, turnFromEncounter, turnHudBudget } from "@/lib/battlemap/hand-table";
 
 import { TabPane } from "@/app/campaigns/[campaignId]/SidePanel";
-import { useDocked, useHandOnBoardRoom } from "@/app/campaigns/[campaignId]/useDocked";
+import { useDocked, useHandOnBoardRoom, useSmallPhone } from "@/app/campaigns/[campaignId]/useDocked";
+import { askForMySheet } from "@/app/campaigns/[campaignId]/my-sheet-ask";
 import type { SidePanelRouterProps } from "@/app/campaigns/[campaignId]/SidePanelRouter";
 import { TableRow } from "@/app/campaigns/[campaignId]/TableLayout";
 import { ChronicleSplitter } from "@/app/campaigns/[campaignId]/TableLayoutParts";
@@ -353,6 +354,8 @@ export function SessionView({
   // The Ask strip sits in the chat column and starts closed. It owns the rest
   // of the feature itself; all this view keeps is whether it is expanded.
   const [askOpen, setAskOpen] = useState(false);
+  const smallPhone = useSmallPhone();
+  const openAsk = useCallback(() => setAskOpen(true), []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   // A pin or a fact saves into a panel that may be closed: a few seconds'
@@ -883,6 +886,11 @@ export function SessionView({
     },
     [popped, layoutSeat, setPanelTab],
   );
+  const openMySheet = useCallback(() => {
+    openTab("party");
+    setMobileView("panel");
+    askForMySheet();
+  }, [openTab, setMobileView]);
   // A fight starting or a party card's Message picks a tab by itself
   // (useSessionTabs); when that tab has a pane, the pane is what is shown.
   const lastPanelTab = useRef(panelTab);
@@ -1578,6 +1586,7 @@ export function SessionView({
     {/* data-fight marks an initiative round: on a phone the styles then make room for the story. */}
     <main className="theme-table cine-stage flex h-dvh flex-col" data-session-view={sessionLayout ? shownStageView : undefined} data-side-board={boardInPanel ? "" : undefined}
       data-fight={floor.mode === "initiative" ? "" : undefined}
+      data-phone={smallPhone ? "" : undefined}
       data-prep={prepOpen ? "" : undefined}
       data-addon-theme={sessionTheme ? "" : undefined}
       style={sessionTheme ? { "--session-surface": sessionTheme.surface, "--session-accent": sessionTheme.accent } as CSSProperties : undefined}>
@@ -1615,6 +1624,7 @@ export function SessionView({
         prep={headerPrep}
         spoilers={spoilers}
         onOpenTv={spoilers ? openTvView : undefined}
+        onMySheet={mySheet && panelTabIds.includes("party") ? openMySheet : undefined}
         session={sessionControl}
         exit={headerExit}
         ribbon={headerRibbon}
@@ -1775,6 +1785,7 @@ export function SessionView({
                     <CoordinationPanel campaignId={campaign.id} phase={state.coordination} meUserId={me.id} steersStory={runsTable} />
                   ) : null}
                   <Composer
+                    onAskGm={askOpen ? undefined : openAsk}
                     handSlot={handOnBoard || handInPanel ? handSlot : null}
                     boardEndsTurn={boardEndsTurn}
                     sceneStamp={messages[messages.length - 1]?.id ?? ""}

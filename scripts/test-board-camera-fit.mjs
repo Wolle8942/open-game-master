@@ -6,7 +6,7 @@ import { register } from "node:module";
 
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { fitCamera, minZoomFor, clampZoomTo, MIN_ZOOM, MAX_ZOOM } = await import("../src/lib/battlemap/camera-fit.ts");
+const { closeCamera, CLOSE_TILE, fitCamera, minZoomFor, clampZoomTo, MIN_ZOOM, MAX_ZOOM } = await import("../src/lib/battlemap/camera-fit.ts");
 
 let passed = 0;
 function test(name, fn) {
@@ -29,6 +29,27 @@ test("a frame taller than its board rests on the plain view, the board in the mi
   assert.deepEqual(fitCamera({ width: 400, height: 301 }, { width: 20, height: 15 }), { zoom: 1, x: 0, y: 0.5 });
 });
 
+
+test("a phone's view rests close on a figure and shows no bare table past an edge", () => {
+  const frame = { width: 360, height: 250 };
+  const board = { width: 20, height: 15 };
+  const whole = fitCamera(frame, board);
+  const unit = frame.width / board.width;
+  const middle = closeCamera(frame, board, { x: 10, y: 7 }, whole);
+  assert.ok(Math.abs(unit * middle.zoom - CLOSE_TILE) < 1e-9);
+  // The figure stands in the middle of the window.
+  assert.ok(Math.abs(middle.x + 10.5 * CLOSE_TILE - 180) < 1e-9);
+  assert.ok(Math.abs(middle.y + 7.5 * CLOSE_TILE - 125) < 1e-9);
+  // In a corner the board's edge is the window's.
+  const corner = closeCamera(frame, board, { x: 0, y: 0 }, whole);
+  assert.deepEqual([corner.x, corner.y], [0, 0]);
+  const far = closeCamera(frame, board, { x: 19, y: 14 }, whole);
+  assert.ok(Math.abs(far.x - (360 - 20 * CLOSE_TILE)) < 1e-9);
+  assert.ok(Math.abs(far.y - (250 - 15 * CLOSE_TILE)) < 1e-9);
+  // A board whose tiles are that large when whole is shown whole.
+  const small = { width: 8, height: 5 };
+  assert.deepEqual(closeCamera(frame, small, { x: 1, y: 1 }, fitCamera(frame, small)), fitCamera(frame, small));
+});
 
 test("a short window shrinks the board to show all of it, centred", () => {
   // The fight stage on a 1080p screen: 1188 by 562 for a 4:3 board.

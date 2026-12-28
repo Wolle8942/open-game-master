@@ -164,6 +164,7 @@ export const SessionHeader = memo(function SessionHeader({
   session,
   spoilers,
   onOpenTv,
+  onMySheet,
   exit,
 }: {
   title: string;
@@ -217,6 +218,8 @@ export const SessionHeader = memo(function SessionHeader({
   // Opens the TV view (open-tv.ts). The console's own button goes with the
   // console behind the spoiler shield, so it stands beside the shield's switch.
   onOpenTv?: () => void;
+  // The phone's table menu opens the player's own character sheet.
+  onMySheet?: () => void;
   // Where the way out leads. All campaigns, except at a test fight (issue
   // 553), which no campaign list shows: its way out is its workshop.
   exit?: HeaderExit;
@@ -404,6 +407,7 @@ export const SessionHeader = memo(function SessionHeader({
           hints={hintsOffered}
           spoilers={spoilers}
           onOpenTv={onOpenTv}
+          onMySheet={onMySheet}
         />
         </div>
         {onOpenTv ? (
@@ -429,7 +433,12 @@ export const SessionHeader = memo(function SessionHeader({
           </Link>
         </Tooltip>
         <AppHomeButton className="hidden sm:block" />
-        <AccountMenu user={user} onHelp={onHelp} />
+        {/* A phone keeps the row for the title: the way out beside it leads to
+            the home page, which has the account menu, and Help is a row of
+            the table menu. */}
+        <div className="max-[599px]:hidden">
+          <AccountMenu user={user} onHelp={onHelp} />
+        </div>
       </div>
     </header>
   );
