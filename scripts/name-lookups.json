@@ -9,6 +9,15 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "app/campaigns/[campaignId]/useNarrationAudio.ts#partial": [["key", 1, "the marker in a stream's own address"]],
+    "app/campaigns/[campaignId]/TvFound.tsx#whole": [["key", 1, "the item's name as the grant stored it against the same sheet's row, only for its icon"]],
+    "app/campaigns/[campaignId]/TvFound.tsx#fallback": [["key", 1, "an item no longer on the sheet gets its icon by its stored name alone; no rule reads it"]],
+    "app/campaigns/[campaignId]/TvFound.tsx#bypass": [["key", 1, "the item's name as the grant stored it against the same sheet's row, only for its icon"]],
+    "app/campaigns/[campaignId]/tv-mood-canvas.ts#first": [["key", 2, "a block of water on a map, picked at random to glitter; names no record"]],
+    "app/campaigns/[campaignId]/tv-mood-canvas.ts#fallback": [["key", 1, "a block of water on a map, picked at random to glitter; names no record"]],
+    "lib/dm/scene-people.ts#partial": [["key", 1, "ids of Cast members, sheets and passages; names no record"]],
+    "lib/dm/scene-people-logic.ts#fallback": [["search", 1, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
+    "lib/tts-cues-logic.ts#first": [["key", 1, "a request's own voice found again among the lines it was planned from, by the very name the plan copied off them"]],
     "lib/dm/scene-people-logic.ts#partial": [["search", 1, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
     "lib/dm/scene-people-logic.ts#helper": [["search", 5, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
     "lib/dm/map-read.ts#helper": [["key", 1, "the map reader's protocol words and pictures by their stored address; names no record"]],

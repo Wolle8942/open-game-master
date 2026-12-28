@@ -17,12 +17,13 @@ const MOST = 3;
 
 // What a hero has just been given, large on the TV once the passage that
 // tells it has been read, so the screen never gives the find away.
-export function TvFound({ state }: { state: CampaignState }) {
+// `busy`: the dice are out, and have the screen first.
+export function TvFound({ state, busy }: { state: CampaignState; busy: boolean }) {
   // Only what comes in while this screen is up.
   const [seen, setSeen] = useState(() => state.auditLog.reduce((most, row) => Math.max(most, row.seq), 0));
   const [shown, setShown] = useState<Find | null>(null);
   const told = useToldAloud(state);
-  const covered = Boolean(state.curtain || state.handout || state.titleCard);
+  const covered = busy || Boolean(state.curtain || state.handout || state.titleCard);
   const next = !shown && told && !covered ? findsAfter(state.auditLog, seen) : [];
   const waiting = next[0]?.ids.join() ?? "";
   const newest = useRef(next);

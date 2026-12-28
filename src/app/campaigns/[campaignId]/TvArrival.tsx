@@ -17,8 +17,9 @@ const PART: Record<SceneState["dayPart"], string> = { night: "Night", dawn: "Daw
 const SKY: Partial<Record<string, string>> = { rain: "Rain", storm: "Thunderstorm", snow: "Snow", fog: "Fog" };
 
 // The name of a place across the TV as the party gets there. The card was
-// only ever shown when the storyteller thought of it.
-export function TvArrival({ state, onTitleShown }: { state: CampaignState; onTitleShown: (id: string) => void }) {
+// only ever shown when the storyteller thought of it. `busy`: the dice are out,
+// and a card over them would hide the roll.
+export function TvArrival({ state, busy, onTitleShown }: { state: CampaignState; busy: boolean; onTitleShown: (id: string) => void }) {
   const t = useT();
   const place = state.locations.find((location) => location.isCurrent) ?? null;
   const placeId = place?.id ?? null;
@@ -61,5 +62,5 @@ export function TvArrival({ state, onTitleShown }: { state: CampaignState; onTit
     }
   }, [theirs, onTitleShown]);
 
-  return <SceneTitle card={theirs || state.curtain ? null : card} onShown={() => setCard(null)} />;
+  return <SceneTitle card={theirs || busy || state.curtain ? null : card} onShown={() => setCard(null)} />;
 }

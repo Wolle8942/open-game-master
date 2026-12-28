@@ -206,7 +206,7 @@ await test("what the reader heard reaches the request, and a tag that says it ou
   const text = '"You left him there," Marla says.';
   const plan = planSpeech(text, { narratorVoice: "af_heart", cast, lines: [says("Marla", "You left him there,", "cry")], language: "english" });
   assert.deepEqual(speechRequests(plan), [
-    { text: "You left him there,", voice: "bf_emma", speed: 1.1, how: "cry" },
+    { text: "You left him there,", voice: "bf_emma", speed: 1.1, how: "cry", speaker: "Marla" },
     { text: "Marla says.", voice: "af_heart", speed: 1 },
   ]);
   assert.equal(planned('"Go!" Marla yells.', [says("Marla", "Go!", "laugh")])[0][2], "shout");

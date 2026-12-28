@@ -173,7 +173,8 @@ export function chunkSentences(text: string, cap: number | ((made: readonly stri
   return chunks;
 }
 
-export type SpeechRequest = { text: string; voice: string; speed: number; how?: Delivery };
+// `speaker` is whose own voice reads it; the narrator's requests have none.
+export type SpeechRequest = { text: string; voice: string; speed: number; how?: Delivery; speaker?: string };
 
 // The plan as the requests actually sent, in the order they are heard.
 export function speechRequests(plan: SpeechPlan): SpeechRequest[] {
@@ -184,7 +185,7 @@ export function speechRequests(plan: SpeechPlan): SpeechRequest[] {
     const cap = (made: readonly string[]) => nextChunkCap(requests[0]?.text.length ?? made[0]?.length ?? 0, sent + length(made));
     for (const text of chunkSentences(part.text, cap)) {
       if (words(text).length) {
-        requests.push({ text, voice: part.voice, speed: part.speed, ...(part.how ? { how: part.how } : {}) });
+        requests.push({ text, voice: part.voice, speed: part.speed, ...(part.how ? { how: part.how } : {}), ...(part.speaker ? { speaker: part.speaker } : {}) });
       }
     }
   }

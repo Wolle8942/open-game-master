@@ -21,6 +21,7 @@ import {
   resetLiveStores,
   setVoiceSpeaking,
 } from "@/app/campaigns/[campaignId]/liveStore";
+import type { SpeechCue } from "@/lib/tts-cues-logic";
 import type { CastMember } from "@/lib/dm/cast";
 import type { EncounterSummary } from "@/lib/dm/encounter-summary";
 import type { OneShotEventId } from "@/lib/dm/director-logic";
@@ -36,7 +37,7 @@ import type { PublicEncounter } from "@/lib/db/encounter-view";
 import type { CampaignMessage } from "@/lib/db/messages";
 import type { DmBeat } from "@/lib/db/dm-beats";
 import type { Note } from "@/lib/db/notes";
-import type { StoredRoll } from "@/lib/db/rolls";
+import type { RollVisibility, StoredRoll } from "@/lib/db/rolls";
 import type { RollParts } from "@/lib/roll-parts";
 import type { CardLine } from "@/lib/roll-words";
 import type { DmWhisper, InboxWhisper } from "@/lib/db/dm-whispers";
@@ -130,6 +131,8 @@ export type PendingRoll = {
   advantage: string;
   dc: number | null;
   reason: string;
+  // Who may read the roll once it lands.
+  visibility: RollVisibility;
   // The dice already thrown, waiting on the roller's after-the-roll choice.
   thrown?: ThrownRoll | null;
   createdAt: string;
@@ -426,6 +429,12 @@ export type CampaignState = {
   narrationAudio: Record<string, string>;
   // How far a passage has been read out, as the screens that play it report.
   narrationHeard: Record<string, "playing" | "done">;
+  // Who is heard when in the latest passages (src/lib/tts-cues-logic.ts), as
+  // the stream plays them and as the finished file does: a passage whose
+  // opening was read ahead begins later in the one than in the other.
+  narrationCues: Record<string, { live?: SpeechCue[]; file?: SpeechCue[] }>;
+  // Whose voice the narration has come to, "" for the narrator's own.
+  narrationSpeaker: { messageId: string; id: string } | null;
   // `live` marks a passage offered while it is still being rendered
   // (tts_stream): heard now, by whoever is at the table now.
   latestTts: { messageId: string; url: string; seq: number; live?: boolean } | null;
@@ -570,6 +579,8 @@ const initialState: CampaignState = {
   storyEnding: null,
   narrationAudio: {},
   narrationHeard: {},
+  narrationCues: {},
+  narrationSpeaker: null,
   latestTts: null,
   recentRolls: [],
   lastSeq: 0,
@@ -609,6 +620,15 @@ type Action =
   | { type: "olderMessages"; messages: CampaignMessage[] }
   | { type: "error"; error: string; answeredBy?: string }
   | { type: "event"; eventType: string; seq: number | null; payload: Record<string, unknown> };
+
+// The latest passages' cues, the newest last: enough for the one being read
+// and those waiting behind it.
+const CUES_KEPT = 8;
+
+function withCues(all: CampaignState["narrationCues"], messageId: string, cues: CampaignState["narrationCues"][string]): CampaignState["narrationCues"] {
+  const others = Object.entries(all).filter(([id]) => id !== messageId);
+  return Object.fromEntries([...others.slice(1 - CUES_KEPT), [messageId, { ...all[messageId], ...cues }]]);
+}
 
 function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
   if (!key || !(key in record)) {
@@ -857,9 +877,16 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
               next.latestTts = { messageId, url, seq: action.seq ?? 0 };
             }
             next.narrationStatus = withoutKey(state.narrationStatus, messageId);
+            next.narrationCues = withCues(state.narrationCues, messageId, { file: payload.cues as SpeechCue[] | undefined });
           }
           return next;
         }
+        case "tts_cues":
+          next.narrationCues = withCues(state.narrationCues, String(payload.messageId ?? ""), { live: payload.cues as SpeechCue[] | undefined });
+          return next;
+        case "narration_speaker":
+          next.narrationSpeaker = { messageId: String(payload.messageId ?? ""), id: String(payload.id ?? "") };
+          return next;
         case "tts_stream": {
           // The passage's first words exist and the rest are on their way:
           // start listening now. tts_ready follows with the finished file,
@@ -1539,6 +1566,10 @@ const EPHEMERAL_EVENTS = [
   // Another screen plays a passage, or is through with it: read by the hold
   // on a fight's end (outcome-hold-logic.ts) and the TV (useScenePeople.ts).
   "narration_heard",
+  // Who is heard when in a passage, and who is heard now: the TV holds up
+  // that face (useSpeakingFace.ts).
+  "tts_cues",
+  "narration_speaker",
   "dm_status",
   // Who the DM waits on before its next turn (src/lib/dm/table-wait.ts).
   // The whole view each time, and the snapshot carries it for a reload.

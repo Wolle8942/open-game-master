@@ -39,6 +39,7 @@
     "lib/roll-parts.ts": [7,"the one reader: a roll that has no parts is read by the sentence the engine wrote for it"]
   },
   "sites": {
+    "app/campaigns/[campaignId]/tv-rolling-logic.ts#str-list": [["key", 1, "sheet ids and a roll's stored visibility; names no record"]],
     "lib/content/names-de.ts#str-key": [["key", 1, "the content tables' own ids (classes, species, spells, gear), joining the SRD names to the core names of the same table"]],
     "lib/content/publication-locales.ts#str-list": [["key", 1, "fixed locale codes, the languages that ship readings"]],
     "lib/tts-opening-logic.ts#\\b": [["key", 1, "where a sentence of the story ends: a number or an abbreviation before the full stop goes on; decides only how much is read aloud early"]],
@@ -4398,6 +4399,9 @@
     "lib/dm/shift-ground.ts#str-eq": [["key",1,"a tool argument that may arrive as the text true"]],
     "lib/battlemap/moving-parts-presets.ts#str-list": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
     "lib/scene/scenery-logic.ts#str-list": [["key",2,"the reader's own protocol words: a picture it cannot read, and the fixed kinds of light and colour it answers with"]],
+    "app/campaigns/[campaignId]/tv-mood-logic.ts#str-list": [["key",2,"a place's stored scene and its map's light, one of the catalog's fixed ids each"]],
+    "app/campaigns/[campaignId]/TvArrival.tsx#str-key": [["key",1,"the weather's own fixed word, read in the table of its labels"]],
+    "app/campaigns/[campaignId]/tv-mood-canvas.ts#str-key": [["key",2,"a painted light's fixed kind and colour, read in the tables of how each is drawn"]],
     "lib/scene/sky-above.ts#str-list": [["key",1,"a place's stored scene, one of the ambience catalog's fixed ids"]],
     "lib/battlemap/place-board-logic.ts#str-list": [["key",1,"the reader's own protocol words for what is on a square"]],
     "app/campaigns/[campaignId]/MovingPartFields.tsx#str-eq": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],

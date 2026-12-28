@@ -77,6 +77,7 @@ const REGISTRY = {
   "maps.ts:__odmMapPlans": { kind: PLUMBING, what: "what a map still waiting for the painter is to show: empty, the map stays as it was until the next turn is read" },
   "maps.ts:__odmMapPaints": { kind: PLUMBING, what: "the map renders under way or queued, which a restart drops with the queue: empty, nothing is waited for" },
   "narration-heard.ts:__odmNarrationHeard": { kind: PLUMBING, what: "how far the latest passages were read aloud: empty, a screen that lost its stream goes by its own limits" },
+  "narration-speaker.ts:__odmNarrationReader": { kind: PLUMBING, what: "which screen reads the passage aloud: empty, the next report names it again" },
   "near-names.ts:__odmNearNamesAsked": { kind: PLUMBING, what: "close names the narrator was already asked about: empty, it is asked once more" },
   "map-read.ts:__odmMapReads": { kind: PLUMBING, what: "a table's map read still running: empty, the map stays as it was until the next turn is read" },
   "place-board.ts:__odmBoardReads": { kind: PLUMBING, what: "painted maps being read for a fight, and how often one was tried: empty, a map without a board is read again on a later turn" },

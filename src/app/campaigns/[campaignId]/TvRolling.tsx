@@ -1,0 +1,41 @@
+"use client";
+
+import { Dices } from "lucide-react";
+import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
+import { useT } from "@/lib/locale";
+import { speakerFaces } from "@/lib/speaker-faces";
+import type { CharacterSheet } from "@/lib/schemas/sheet";
+
+// The TV's word on a face that the table waits on its dice.
+export function TvRollingTag() {
+  const t = useT();
+  return (
+    <span className="tv-rolling" role="status">
+      <Dices className="size-[1.2em] shrink-0" aria-hidden="true" />
+      {t("Is rolling")}
+    </span>
+  );
+}
+
+// Who is rolling, over a board that shows no turn order to say it on: a
+// fight's first moments, while everyone rolls initiative.
+export function TvRollers({ rolling, sheets }: { rolling: ReadonlySet<string>; sheets: readonly CharacterSheet[] }) {
+  const byId = new Map(sheets.map((sheet) => [sheet.id, sheet]));
+  const rollers = sheets.filter((sheet) => rolling.has(sheet.id));
+  if (!rollers.length) {
+    return null;
+  }
+  return (
+    <ul className="tv-rollers">
+      {rollers.map((sheet) => (
+        <li key={sheet.id} className="tv-roller" data-tv-rolling={sheet.id}>
+          <span className="tv-plate-face">
+            <TokenFace candidates={speakerFaces({ kind: "pc", id: sheet.id, name: sheet.name }, byId) ?? []} name={sheet.name} className="size-full" />
+            <TvRollingTag />
+          </span>
+          <span className="tv-plate-name">{sheet.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

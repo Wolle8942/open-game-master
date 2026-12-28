@@ -14,6 +14,7 @@ import { withStrangers } from "@/lib/tts-strangers";
 import { isElevenModelId, performsAudioTags } from "@/lib/model-registry/catalog-logic";
 import { replacedVoice } from "@/lib/stock-voices";
 import { castUnvoiced, lastingVoices, voiceRoster, type RosterEntry } from "@/lib/tts-roster";
+import { cueKeeper, passageCues } from "@/lib/tts-cues-logic";
 import { baseCreatureName, planSpeech, speechRequests, speechText, type CastVoice } from "@/lib/tts-segments";
 import { textKey } from "@/lib/language/text-logic";
 import { logTiming } from "@/lib/timing-log";
@@ -272,6 +273,8 @@ export function enqueueNarrationAudio(
       const url = narrationAudioUrl(campaignId, messageId, version);
       const live = openLiveNarration(campaignId, messageId);
       let clips: Buffer[];
+      // Who is heard when, in the file as it is saved.
+      let cues: ReturnType<typeof passageCues>;
       // The table has heard the whole passage already.
       let allHeard = false;
       try {
@@ -312,7 +315,11 @@ export function enqueueNarrationAudio(
         // first part with nothing more to say.
         const toRead = left === null ? plan : [...(left.rest ? [{ ...begins, text: left.rest }] : []), ...plan.slice(1)];
         allHeard = !toRead.length;
-        clips = await renderSpeech(speechRequests(toRead), backend, (audio) => {
+        const requests = speechRequests(toRead);
+        const keeper = cueKeeper(requests, said, speaker);
+        const cue = (soFar: typeof cues) => publishEphemeral(campaignId, "tts_cues", { messageId, cues: soFar });
+        clips = await renderSpeech(requests, backend, (audio, index) => {
+          const began = keeper.add(audio, index);
           const first = !live.chunks.length;
           pushLiveNarration(live, audio);
           if (first) {
@@ -323,11 +330,18 @@ export function enqueueNarrationAudio(
             // it arrives instead.
             publishEphemeral(campaignId, "tts_stream", { messageId, url: `${url}&live=1` });
           }
+          if (began) {
+            cue(began);
+          }
         });
+        cues = keeper.finish();
+        cue(cues);
         if (heard?.audio && left !== null) {
           // The saved passage says what it says now, not a sentence of the
           // opening that was changed since.
-          clips.unshift(...(left.said === heard.text ? [heard.audio] : await renderSpeech(speechRequests([{ ...begins, text: left.said }]), backend)));
+          const before = left.said === heard.text ? [heard.audio] : await renderSpeech(speechRequests([{ ...begins, text: left.said }]), backend);
+          clips.unshift(...before);
+          cues = passageCues([...before.map(() => ({ ...begins, text: "", speaker: undefined })), ...requests], clips, said, speaker);
         }
       } catch (error) {
         closeLiveNarration(messageId, live, "failed");
@@ -352,7 +366,7 @@ export function enqueueNarrationAudio(
       closeLiveNarration(messageId, live, "done");
       logTiming("voice_done", { message: messageId, ms: Date.now() - queuedAt, chars: speech.length });
       narrationLists.delete(campaignId);
-      publishPersisted(campaignId, "tts_ready", { messageId, url, ...(allHeard ? { heard: true } : {}) });
+      publishPersisted(campaignId, "tts_ready", { messageId, url, cues, ...(allHeard ? { heard: true } : {}) });
     },
     `tts:${campaignId}`,
   );
