@@ -4407,7 +4407,7 @@
     "app/campaigns/[campaignId]/tv-mood-canvas.ts#str-key": [["key",2,"a painted light's fixed kind and colour, read in the tables of how each is drawn"]],
     "lib/scene/sky-above.ts#str-list": [["key",1,"a place's stored scene, one of the ambience catalog's fixed ids"]],
     "lib/battlemap/place-board-logic.ts#str-list": [["key",1,"the reader's own protocol words for what is on a square"]],
-    "lib/battlemap/place-furniture-logic.ts#str-list": [["key",1,"the reader's own protocol word for an answer that holds no map"]],
+    "lib/battlemap/place-furniture-logic.ts#str-list": [["key",2,"the reader's own protocol words: a rug, which may be larger than other pieces, and the answer that holds no map"]],
     "app/campaigns/[campaignId]/MovingPartFields.tsx#str-eq": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
     "app/campaigns/[campaignId]/MovingPartFields.tsx#str-list": [["key",2,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
     "app/campaigns/[campaignId]/MovingPartsPanel.tsx#str-eq": [["key",1,"a moving part's own fixed kinds (what it does, what sets it off, what follows), compared as stored"]],
