@@ -162,7 +162,7 @@ await test("a companion with no portrait leaves on her class and ancestry's plat
   // NPC's face through it.
   const fs = await import("node:fs");
   for (const file of ["SpeechLine.tsx", "TheatreInserts.tsx", "SpeakerPicker.tsx"]) {
-    assert.match(fs.readFileSync(new URL(`../src/app/campaigns/[campaignId]/${file}`, import.meta.url), "utf8"), /castFaces\(cast\.find\(/, file);
+    assert.match(fs.readFileSync(new URL(`../src/app/campaigns/[campaignId]/${file}`, import.meta.url), "utf8"), /castFaces\((?:cast\.find\(|member\))/, file);
   }
 });
 
