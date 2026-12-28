@@ -42,6 +42,11 @@ await test("under the ground there is no hour, only the dark and its lights", ()
   }
   assert.equal(mood("day", "clear", "tavern", true).lit, false);
   assert.equal(mood("night", "clear", "tavern", true).lit, true);
+  for (const part of ["dusk", "evening", "night"]) {
+    assert.deepEqual(mood(part, "rain", "tavern", true).washes, ["lamplit"], `a room at ${part} is lit, not left in the night`);
+    assert.deepEqual(mood(part, "rain", "town", null).washes, ["lamplit"], "nor a place that may be a room");
+  }
+  assert.deepEqual(mood("night", "clear", "forest", false).washes, ["night"]);
 });
 
 await test("a map with nothing on it that moves is not drawn over and over", () => {

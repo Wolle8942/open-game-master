@@ -22,6 +22,26 @@ export type MoodShown = { mood: Mood; scenery: Scenery | null };
 const random = Math.random;
 const many = (count: number, make: () => Bit) => Array.from({ length: count }, make);
 
+// How much of the darkening a map can take, from 0.45 to 1, by how bright its
+// middle is: many are painted dark already, and night over those left nothing
+// to see. The edge is not asked, being paper or black.
+export function dimmable(picture: HTMLImageElement): number {
+  const small = document.createElement("canvas");
+  small.width = small.height = 24;
+  const pen = small.getContext("2d", { willReadFrequently: true });
+  if (!pen) return 1;
+  const { naturalWidth: width, naturalHeight: height } = picture;
+  pen.drawImage(picture, width * 0.2, height * 0.2, width * 0.6, height * 0.6, 0, 0, 24, 24);
+  try {
+    const { data } = pen.getImageData(0, 0, 24, 24);
+    let light = 0;
+    for (let at = 0; at < data.length; at += 4) light += data[at] * 0.3 + data[at + 1] * 0.59 + data[at + 2] * 0.11;
+    return Math.min(1, Math.max(0.45, light / (24 * 24) / 90));
+  } catch {
+    return 0.75;
+  }
+}
+
 export function startMood(canvas: HTMLCanvasElement, picture: HTMLImageElement, width: number, still: boolean) {
   const height = (ACROSS * picture.naturalHeight) / picture.naturalWidth;
   canvas.width = Math.max(1, Math.min(WIDEST, Math.round(width)));
