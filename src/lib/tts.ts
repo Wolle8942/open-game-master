@@ -96,7 +96,7 @@ function passagePlan(
 }
 
 // The narrator's opening words of a passage the turn is still checking,
-// rendered while it does (src/lib/dm/turn-ahead.ts). Nothing is announced or
+// rendered while it does (src/lib/dm/turn-end-ahead.ts). Nothing is announced or
 // played: the clip only waits in the renderer's store (tts-render.ts), where
 // the finished passage finds it and is heard at once. A passage the checks
 // change, or one that opens in somebody else's voice, is rendered as before,

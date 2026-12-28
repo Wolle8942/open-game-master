@@ -2,9 +2,8 @@
 // can remove or move them. Emit only after the engine has resolved the cast.
 import { isShielded } from "@/lib/dm/viewer";
 import { getBattleMapForEncounter, getTokenByRef, listTokens } from "@/lib/db/battle-maps";
-import { blastTemplate } from "@/lib/battlemap/area-shape";
+import { blastCells, blastTemplate } from "@/lib/battlemap/area-shape";
 import { spellAreaShape } from "@/lib/dm/aoe-shape";
-import { templateTiles } from "@/lib/battlemap/template";
 import { footprintTiles } from "@/lib/battlemap/footprint";
 import { tokenFootprint } from "@/lib/dm/board-reach";
 import { planAreaFx, type AreaTarget, type FxShape } from "@/lib/battlemap/fx-plan";
@@ -81,7 +80,7 @@ export function captureAreaFx(input: {
   // Do not invent an impact point; only animate the actual chosen template.
   const spec = blastTemplate(area, { caster: { x: caster.x, y: caster.y }, ...input.placement });
   if (!spec) return null;
-  const cells = new Set(templateTiles(map, spec));
+  const cells = new Set(blastCells(map, area, { caster: { x: caster.x, y: caster.y }, ...input.placement }));
   if (!cells.size) return null;
   // Named casts may resolve at another legal placement or include a creature
   // outside this candidate. Suppress the presentation instead of drawing a

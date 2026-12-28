@@ -1,6 +1,6 @@
 // The wait between a finished reply and the narrator's voice: with an agent
 // program as the reader, the checks of a passage run beside each other and
-// its opening words are voiced while they do (src/lib/dm/turn-ahead.ts).
+// its opening words are voiced while they do (src/lib/dm/turn-end-ahead.ts).
 // The scripted fake program stands in, each run of it half a second long.
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -28,7 +28,7 @@ const { upsertNpc } = await import("../src/lib/db/npcs.ts");
 const { handleNpcState } = await import("../src/lib/dm/npc-state-tools.ts");
 const { getCampaignById } = await import("../src/lib/db/campaigns.ts");
 const { startDmTurn } = await import("../src/lib/dm/turn.ts");
-const { stateReaderOnce } = await import("../src/lib/dm/turn-ahead.ts");
+const { stateReaderOnce } = await import("../src/lib/dm/turn-end-ahead.ts");
 const { enqueueNarrationAudio, forgetOpening, speakOpening } = await import("../src/lib/tts.ts");
 const { afterOpening, settledOpening } = await import("../src/lib/tts-opening-logic.ts");
 const { readerEffort } = await import("../src/lib/harness/effort-choices.ts");

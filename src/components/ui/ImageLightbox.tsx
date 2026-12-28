@@ -99,7 +99,7 @@ export function LightboxDialog({
             <a
               href={src}
               download={downloadName(src, label)}
-              aria-label="Download image"
+              aria-label={t("Download image")}
               className={cn(
                 "rounded-md border border-stone-700 bg-stone-950/80 p-2",
                 "text-stone-400 hover:text-stone-100",
@@ -108,7 +108,7 @@ export function LightboxDialog({
               <Download className="size-4" />
             </a>
             <Dialog.Close
-              aria-label="Close image"
+              aria-label={t("Close image")}
               className={cn(
                 "rounded-md border border-stone-700 bg-stone-950/80 p-2",
                 "text-stone-400 hover:text-stone-100",
@@ -143,6 +143,7 @@ export function ImageLightbox({
   // picture (.ken-burns) stay inside its corners.
   frameClassName?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
@@ -150,7 +151,7 @@ export function ImageLightbox({
       <Dialog.Trigger asChild>
         <button
           type="button"
-          aria-label={`Enlarge image: ${caption || alt}`}
+          aria-label={t("Enlarge image: {label}", { label: caption || alt })}
           className={cn("block cursor-zoom-in transition-opacity hover:opacity-90", frameClassName)}
         >
           {/* The row shows the 1024 px copy where the server has one; the
