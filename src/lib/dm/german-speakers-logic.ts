@@ -14,7 +14,7 @@ import { germanSays } from "@/lib/dm/delivery-german-logic";
 import { quotedLines, storedSpeaker, type Speaker, type SpokenLine } from "@/lib/dm/speech";
 import { LEAD, nameAt, sentencesOf, speakerMatchers, written, type Reading } from "@/lib/dm/speech-prose";
 import { genderMark, type GenderMark } from "@/lib/gender";
-import { commonWords, textKey } from "@/lib/language/text-logic";
+import { commonWords, namesPattern, textKey, words as wordsOf } from "@/lib/language/text-logic";
 
 // Someone the table lists, with what they are ("Wirt"), so "der Wirt" is them
 // once the story has named them.
@@ -140,7 +140,57 @@ const PRONOUN = /^(er|sie|es)(?!\p{L})/iu;
 // Its verb ends a plural "sie", and the polite "Sie".
 const PLURAL_AFTER = /^\s+\p{Ll}+en(?!\p{L})/u;
 // "seine Stimme", "ihre Augen": what a sentence says of someone's own.
-const POSSESSIVE = /^(sein|ihr)(?:e[rnsm]?)?\s+(?:\p{Ll}+\s+){0,2}\p{Lu}/iu;
+// Cased, and its adjectives by their ending: "Ihr folgt Mara" is the table.
+const POSSESSIVE = /^([Ss]ein|[Ii]hr)(?:e[rnsm]?)?\s+((?:\p{Ll}+e[rnsm]?\s+){0,2})(\p{Lu}\p{L}+)/u;
+// What stands after "Maras": her hand, her brother, her knife.
+const OWNED = /^\s+((?:\p{Ll}+e[rnsm]?\s+){0,2})(\p{Lu}\p{L}+)/u;
+// Somebody's own body or bearing: a sentence about it is about them. One
+// about their knife or their tavern need not be.
+const BEARING =
+  /(?:hand|hände|finger|faust|fäuste|griff|arme?|schultern?|kopf|haupt|gesicht|züge|miene|stirn|brauen?|augen?|blicke?|lider|lippen?|mund|mundwinkel|kiefer|kinn|zähne|zunge|nase|wangen?|ohren|haare?|körper|haltung|rücken|knie|herz|atem|stimme|ton|tonfall|worte?|antwort|lachen|lächeln|grinsen|flüstern|seufzen|nicken|zorn|wut|angst)$/u;
+const PEOPLE = /(?:leute|gefolge|bande|truppe|mannschaft|familie|eltern|geschwister)$/u;
+
+// "Männer", "Brüder", "Wachen": several people, who are nobody in particular.
+function several(noun: string): boolean {
+  const word = noun.toLowerCase();
+  if (PEOPLE.test(word)) {
+    return true;
+  }
+  const isPerson = (form: string) => [MAN, WOMAN, DIE, THING].some((nouns) => nouns.test(form));
+  // The plural's ending off, and its umlaut: "männer", "mann".
+  return ["", "e", "er", "n", "en", "nen"].some((ending) => word.endsWith(ending) && [word, plain(word)].some((form) => {
+    const one = form.slice(0, form.length - ending.length);
+    return one !== word && isPerson(one);
+  }));
+}
+
+// "Dann nickt sie", "Mit dem Daumen prüft sie die Klinge": the person of
+// a main clause that opens on something else, straight after its verb. Not
+// after a preposition or in a side clause ("als warte sie", "für sie").
+const AFTER_VERB = /(?<!\p{L})(\p{Ll}+)\s+(er|sie)(?!\p{L})/gu;
+const NO_VERB =
+  /^(?:als|wie|dass|ob|wenn|weil|während|bis|bevor|ehe|nachdem|seit|da|damit|obwohl|indem|sobald|solange|falls|und|oder|aber|denn|sondern|doch|der|die|das|den|dem|was|wo|wer|wohin|woher|warum|für|an|auf|über|durch|gegen|ohne|um|hinter|neben|vor|unter|zwischen|in|nur|auch|nicht|dich|dir|euch|mich|mir|uns|sich|ihn|ihm|ihr|du|ich|wir|man|noch|schon|dann|so|selbst|sogar)$/u;
+const SIDE_CLAUSE =
+  /^[\s–—-]*(?:und\s+|oder\s+)?(?:als|wie|dass|ob|wenn|weil|während|bis|bevor|ehe|nachdem|seit|da|damit|obwohl|indem|sobald|solange|falls|(?:\p{Ll}+\s+)?(?:der|die|das|den|dem|deren|dessen))(?!\p{L})/iu;
+
+function pronounInside(sentence: string): "er" | "sie" | null {
+  const found = new Set<string>();
+  sentence.split(/[,;:–—]/u).forEach((clause, index) => {
+    // "Dem Wirt nickt er zu." opens on an article; a side clause comes after
+    // its comma, or opens on its conjunction.
+    if (index ? SIDE_CLAUSE.test(clause) : /^\s*(?:als|wenn|weil|während|bis|bevor|ehe|nachdem|obwohl|indem|sobald|solange|falls|damit)(?!\p{L})/iu.test(clause)) {
+      return;
+    }
+    for (const [, verb, pronoun] of clause.matchAll(AFTER_VERB)) {
+      if (!NO_VERB.test(verb)) {
+        // "Dann gehen sie": several.
+        found.add(pronoun === "sie" && /(?:en|ern|eln|sind|tun)$/u.test(verb) ? "" : pronoun);
+      }
+    }
+  });
+  const [only] = found;
+  return found.size === 1 && (only === "er" || only === "sie") ? only : null;
+}
 
 const INTRODUCED = /(?:\b[Ii]ch bin|\b[Ii]ch heiße|[Mm]ein Name ist|[Nn]ennt mich|[Mm]an nennt mich)\s+((?:\p{Lu}[\p{L}’'-]+)(?:\s+\p{Lu}[\p{L}’'-]+){0,2})/u;
 
@@ -160,6 +210,25 @@ export function germanSpeakers(
   memory: SpeakerMemory,
 ): Array<{ line: string; heard: Heard }> {
   const reading: Reading = { matchers: speakerMatchers([...people]), common: commonWords([text]), englishPronouns: false };
+  // "Maras Hand", "Silas’ Blick": each listed name as somebody's own.
+  const owners = reading.matchers.map(({ speaker, short }) => {
+    const names = [speaker.name, ...(speaker.aliases ?? []), ...wordsOf(speaker.name).filter((word) => short.has(textKey(word)))].map((name) => name.trim()).filter(Boolean);
+    const taken = (name: string) => people.some((person) => [person.name, ...(person.aliases ?? []), ...wordsOf(person.name)].some((known) => textKey(known) === textKey(name)));
+    const forms = names.flatMap((name) => [...(/[sßxz]$/iu.test(name) || taken(`${name}s`) ? [] : [`${name}s`]), `${name}'s`, `${name}'`]);
+    return { speaker, short, pattern: forms.length ? namesPattern(forms, "gu") : null };
+  });
+  // Every one of them in a stretch, with the noun that is theirs.
+  const ownings = (part: string) =>
+    owners.flatMap(({ speaker, short, pattern }) =>
+      [...(pattern ? part.matchAll(pattern) : [])].flatMap((match) => {
+        const said = match[0].replace(/['’‘ʼ´]?s?$/u, "");
+        const owned = OWNED.exec(part.slice(match.index + match[0].length));
+        // "Altes Holz knarrt" is not somebody called Alte.
+        const common = short.has(textKey(said)) && !part.slice(0, match.index).trim() && [said, match[0]].some((word) => reading.common.has(textKey(word)));
+        // An apostrophe with nothing after it only closes a quote.
+        return common || (!owned && !/s$/u.test(match[0])) ? [] : [{ speaker, at: match.index, end: match.index + match[0].length, noun: owned?.[2] ?? "", adjectives: owned?.[1] ?? "", past: match.index + match[0].length + (owned?.[0].length ?? 0) }];
+      }),
+    );
   const listed = new Map<string, Heard>();
   const heardAs = (speaker: Speaker): Heard => {
     const key = speaker.id || textKey(speaker.name);
@@ -176,8 +245,18 @@ export function germanSpeakers(
   const roles = memory.roles;
   // Everybody this passage has mentioned so far.
   const present = new Set<Heard>();
+  // And the paragraph at hand, and the one before it.
+  let here = { at: 0, met: new Set<Heard>() };
+  let justBefore = new Set<Heard>();
+  const enter = (at: number) => {
+    if (at !== here.at) {
+      justBefore = here.met;
+      here = { at, met: new Set() };
+    }
+  };
   const meet = (heard: Heard): Heard => {
     present.add(heard);
+    here.met.add(heard);
     return heard;
   };
   const meetNamed = (speaker: Speaker): Heard => {
@@ -220,26 +299,57 @@ export function germanSpeakers(
     const fits = (heard: Heard | null): heard is Heard => heard !== null && (!heard.pronoun || heard.pronoun === pronoun || (pronoun === "sie" && heard.gender === "f"));
     const may = [...present].filter(fits);
     if (may.length === 1) {
-      return may[0];
+      return meet(may[0]);
     }
     if (!may.length) {
       const earlier = present.size ? [] : memory.last.filter(fits);
       return earlier.length === 1 ? meet(earlier[0]) : null;
     }
     // Several could be meant: the one the paragraph has been about.
-    return sameParagraph && fits(subject) ? subject : null;
+    if (sameParagraph && fits(subject)) {
+      return meet(subject);
+    }
+    // Else the only one the paragraph before had, while this one has none.
+    const near = [...here.met].some(fits) ? [] : [...justBefore].filter(fits);
+    return near.length === 1 ? meet(near[0]) : null;
+  };
+  // "Maras Bruder", "ihr Bruder": the person who is somebody's, "nobody"
+  // for several of them, null for a thing.
+  const relative = (noun: string, adjectives: string, after: string): Heard | "nobody" | null => {
+    const one = personNoun(noun, "der") ?? personNoun(noun, "die") ?? personNoun(noun, "das");
+    if (!one) {
+      return several(noun) ? "nobody" : null;
+    }
+    // "Ihre Krieger stürmen vor."
+    if (PLURAL_AFTER.test(after)) {
+      return "nobody";
+    }
+    const named = nameAt(after.trimStart(), reading, false);
+    return named
+      ? meetNamed(named.speaker)
+      : meetRole({ ...one, key: textKey(noun), name: noun, indefinite: false, description: `${adjectives.trim()} ${noun}`.trim(), end: 0 });
   };
 
-  // Everybody a stretch of prose mentions, in order.
-  const mentions = (part: string): Heard[] => {
-    const found: Array<{ at: number; end: number; heard: () => Heard }> = [];
+  // Everybody a stretch of prose mentions, in order. `aside` is somebody
+  // only a thing of theirs brings up: around, but not whom it is about.
+  const mentioned = (part: string): Array<{ heard: Heard; aside: boolean }> => {
+    const found: Array<{ at: number; end: number; aside?: boolean; heard: () => Heard }> = [];
+    const owned = ownings(part);
     for (const { speaker, pattern, short } of reading.matchers) {
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(part))) {
-        if (written(match, short, reading, !part.slice(0, match.index).trim())) {
+        const at = match.index;
+        if (!owned.some((own) => own.at <= at && own.end > at) && written(match, short, reading, !part.slice(0, at).trim())) {
           found.push({ at: match.index, end: match.index + match[0].length, heard: () => meetNamed(speaker) });
         }
+      }
+    }
+    for (const own of owned) {
+      found.push({ at: own.at, end: own.end, aside: !BEARING.test(own.noun.toLowerCase()), heard: () => meetNamed(own.speaker) });
+      const kin = own.noun ? relative(own.noun, own.adjectives, part.slice(own.past)) : null;
+      if (kin && kin !== "nobody") {
+        found.push({ at: own.end, end: own.past, heard: () => kin });
       }
     }
     const names = [...found];
@@ -256,8 +366,19 @@ export function germanSpeakers(
         found.push({ at: match.index, end: match.index + role.end, heard: () => meetRole(role) });
       }
     }
-    return [...new Set(found.sort((a, b) => a.at - b.at).map((entry) => entry.heard()))];
+    const out: Array<{ heard: Heard; aside: boolean }> = [];
+    for (const entry of found.sort((a, b) => a.at - b.at)) {
+      const heard = entry.heard();
+      const known = out.find((other) => other.heard === heard);
+      if (known) {
+        known.aside &&= entry.aside === true;
+      } else {
+        out.push({ heard, aside: entry.aside === true });
+      }
+    }
+    return out;
   };
+  const mentions = (part: string): Heard[] => mentioned(part).map((entry) => entry.heard);
 
   // Who stands at the start of a stretch: a name, a role or a pronoun.
   const personAt = (part: string, sameParagraph: boolean, anyNoun = false): Heard | "nobody" | null => {
@@ -265,6 +386,11 @@ export function germanSpeakers(
     const pronoun = PRONOUN.exec(body);
     if (pronoun) {
       return PLURAL_AFTER.test(body.slice(pronoun[0].length)) ? "nobody" : (meantBy(pronoun[1], sameParagraph) ?? "nobody");
+    }
+    const owning = ownings(body).find((own) => own.at === 0);
+    if (owning) {
+      const owner = meetNamed(owning.speaker);
+      return (owning.noun ? relative(owning.noun, owning.adjectives, body.slice(owning.past)) : null) ?? (BEARING.test(owning.noun.toLowerCase()) ? owner : "nobody");
     }
     // A role before a name, which reads past "der": "Der Wirt Pike".
     const match = SUBJECT_ROLE.exec(body);
@@ -277,7 +403,7 @@ export function germanSpeakers(
       return meetNamed(named.speaker);
     }
     const own = POSSESSIVE.exec(body);
-    return own ? meantBy(own[1].toLowerCase() === "sein" ? "er" : "sie", sameParagraph) : null;
+    return own ? (relative(own[3], own[2], body.slice(own[0].length)) ?? meantBy(own[1].toLowerCase() === "sein" ? "er" : "sie", sameParagraph)) : null;
   };
 
   // Who a sentence of the narration is about: whoever it opens with, else the
@@ -289,10 +415,15 @@ export function germanSpeakers(
       return lead;
     }
     const opens = personAt(sentence, sameParagraph);
-    const all = mentions(sentence);
+    const all = mentioned(sentence).filter((entry) => !entry.aside).map((entry) => entry.heard);
     if (opens) {
       // "Pike und Venn sehen sich an." is about neither alone.
       return opens === "nobody" || (all.length > 1 && /^[^.]{0,40}?\p{Lu}\p{L}+ und /u.test(sentence)) ? null : opens;
+    }
+    const inside = pronounInside(sentence);
+    if (inside) {
+      // "Dann packt sie Pike" may be either's doing; "er" is always the doer.
+      return inside === "er" || !all.length ? meantBy(inside, sameParagraph) : null;
     }
     return all.length === 1 ? all[0] : null;
   };
@@ -332,6 +463,7 @@ export function germanSpeakers(
     if (cursor < paragraph) {
       for (const sentence of sentencesOf(text.slice(cursor, paragraph))) {
         const at = text.lastIndexOf("\n", cursor + sentence.start - 1) + 1;
+        enter(at);
         const who = about(sentence.text, at === toldAt);
         told = who ?? told;
         subject = who ?? subject;
@@ -342,6 +474,7 @@ export function germanSpeakers(
       // A new paragraph may be about somebody else.
       subject = null;
     }
+    enter(paragraph);
     const before = text.slice(cursor, start);
     const lineEnd = text.indexOf("\n", end);
     const next = quotes[index + 1]?.start ?? text.length;
@@ -385,7 +518,7 @@ export function germanSpeakers(
       }
     }
     if (who) {
-      voices.add(who);
+      voices.add(meet(who));
       subject = who;
       if (!spoken && who.speaker.kind !== "pc") {
         out.push({ line: words, heard: who });

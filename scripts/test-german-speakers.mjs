@@ -116,6 +116,48 @@ await test("the innkeeper is the one the story has named, and another innkeeper 
   assert.deepEqual(heard("Vor dem anderen Haus steht ein Wirt. „Herein“, ruft er.", PEOPLE, memory), ["Wirt*"]);
 });
 
+const CROWD = [
+  { kind: "npc", id: "5", name: "Selma Dorn", gender: "Female", role: "Botin" },
+  { kind: "npc", id: "6", name: "Silas", gender: "Male", role: "" },
+  { kind: "pc", id: "7", name: "Lioba", gender: "Female" },
+  ...PEOPLE,
+];
+const readsIn = (cases) => {
+  for (const [text, ...expected] of cases) {
+    assert.deepEqual(heard(text, CROWD), expected, text);
+  }
+};
+
+await test("a name in the genitive and a pronoun behind its verb still say who it is", () => {
+  const deal = "Selmas Stimme klingt heiser, doch ihr Lächeln bleibt. Eine Weile mustert sie die Karte, als suche sie einen Fehler. Dann nickt sie, und die Falte auf ihrer Stirn glättet sich. „Einverstanden.“\n\nSie verliert keine Zeit. Mit dem Daumen prüft sie die Klinge. „Wir gehen bei Nacht.“";
+  readsIn([
+    [deal, "Selma Dorn", "Selma Dorn"],
+    // Others of the scene, who are not the ones the paragraph is about.
+    [`Mara wartet an der Tür. Lioba schweigt.\n\n${deal}`, "Selma Dorn", "Selma Dorn"],
+    [deal.replace("Selmas", "Selma Dorns"), "Selma Dorn", "Selma Dorn"],
+    ["Silas’ Blick wird hart. „Raus.“", "Silas"],
+    ["In Selmas Augen blitzt es. „Niemals.“", "Selma Dorn"],
+    ["Pike hebt den Krug. Dann nickt er Mara zu. „Auf dich.“", "Pike"],
+  ]);
+});
+
+await test("what is somebody's is not always them", () => {
+  readsIn([
+    ["Selmas Bruder tritt vor. „Halt!“", "Bruder*"],
+    ["Selma schweigt. Ihr Bruder lacht. „Narr!“", "Bruder*"],
+    ["Selmas Männer lachen. „Narr!“", "-"],
+    ["Selmas Krieger stürmen herein. „Halt!“", "-"],
+    ["Selmas Messer liegt auf dem Tisch. „Wem gehört das?“", "-"],
+    ["Auf Selmas Tisch liegt ein Brief. „Lest.“", "-"],
+    ["Selma und Mara warten.\n\nDann lacht sie. „Kommt.“", "-"],
+    ["Selma und Mara stehen auf. Dann gehen sie zur Tür. „Kommt.“", "-"],
+    ["Selma dreht sich um. Dann packt sie Pike am Arm. „Weg hier.“", "-"],
+    ["Selma steht am Fenster. Der Regen fällt, als warte er auf etwas. „Still.“", "-"],
+    ["Selma wartet. Lioba tritt vor.\n\nSie nickt. „Gut.“", "-"],
+    ["Selma sieht auf. Ihr folgt Mara. „Kommt.“", "Mara Holt"],
+  ]);
+});
+
 await test("a line that has its speaker keeps them, and helps with the next", () => {
   const lines = [{ line: "Setzt euch", speaker: { kind: "npc", id: "2", name: "Mara Holt" } }];
   assert.deepEqual(heard("„Setzt euch.“ Sie winkt. „Setzt euch“, sagt sie.\n\n„Wein?“, fragt sie.", PEOPLE, newSpeakerMemory(), lines).at(-1), "Mara Holt");
