@@ -352,6 +352,9 @@ const CLASSIFIED = {
   // A played session written up from its recording or notes, one story
   // beat a stretch: prose the table reads in the story.
   "src/lib/session-upload/job.ts": { prose: 1, machine: 0 },
+  // A painted map read into squares, walls and doors for a fight: JSON the
+  // server draws a board from, never shown.
+  "src/lib/dm/place-board.ts": { prose: 0, machine: 1 },
   // The routers themselves.
   "src/lib/dm/model.ts": { prose: 0, machine: 0, router: true },
 };
