@@ -1755,14 +1755,6 @@
       "Narration",
       "Save"
     ],
-    "app/campaigns/[campaignId]/ItemProposalBar.tsx": [
-      "Accept",
-      "Decline",
-      "Withdraw",
-      "Withdraw",
-      "a character",
-      "waiting on"
-    ],
     "app/campaigns/[campaignId]/LabelSheet.tsx": [
       "Opening the entry...",
       "That entry is not one you can read, or it has been removed."
