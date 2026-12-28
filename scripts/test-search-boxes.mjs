@@ -81,7 +81,7 @@ test("the sheet's spell search reads the name the tile shows as well as the one 
 
 // Each box, by the line that reads its typed text.
 const BOXES = [
-  ["src/app/campaigns/[campaignId]/LevelUpDialog.tsx", /const found = nameSearch\(classQuery\);\s+const matching = newClassOptions\.filter\(\(\{ option \}\) => found\(option\.name\) !== null\);/, "the level-up's class search"],
+  ["src/app/campaigns/[campaignId]/LevelUpDialog.tsx", /const found = nameSearch\(classQuery\);\s+const matching = newClassOptions\.filter\(\(\{ option \}\) => found\(option\.name, contentName\("classes", option\.name, locale\)\) !== null\);/, "the level-up's class search"],
   ["src/app/campaigns/[campaignId]/MonsterRosterPicker.tsx", /const found = nameSearch\(term\);\s+const mine = payload\.monsters\s+\.filter\(\(monster\) => found\(monster\.draft\.name\) !== null\)/, "the roster's own monsters"],
   ["src/components/ui/ListControls.tsx", /const found = nameSearch\(query\);\s+const filtered = items\.filter\(\(item\) => found\(item\.name\) !== null &&/, "the workshop lists"],
   ["src/app/workshop/tables/TableRows.tsx", /tables\.filter\(\(table\) => found\(table\.name\) !== null\)/, "the tables list"],

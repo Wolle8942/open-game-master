@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { REPUTATION_MAX, REPUTATION_MIN, reputationLabel } from "@/lib/dm/faction-logic";
 import { type FactionRank } from "@/lib/dm/faction-ranks-logic";
 import { formatPrice } from "@/lib/srd/currency";
+import { contentName } from "@/lib/content/names";
 import { useT } from "@/lib/locale";
 import { KitButton } from "./PanelKit";
 
@@ -26,8 +27,8 @@ function perks(t: ReturnType<typeof useT>, rank: RankView): string[] {
   const out: string[] = [];
   if (rank.title) out.push(t("Title: {title}", { title: rank.title }));
   if (rank.priceShift) out.push(rank.priceShift < 0 ? t("{n}% off at members' shops", { n: -rank.priceShift }) : t("Members charge {n}% more", { n: rank.priceShift }));
-  if (rank.stock.length) out.push(t("Members sell: {items}", { items: rank.stock.map((item) => `${item.name} (${formatPrice(item.priceCp)})`).join(", ") }));
-  if (rank.gift) out.push(t("Gift: {item}", { item: rank.gift.name }));
+  if (rank.stock.length) out.push(t("Members sell: {items}", { items: rank.stock.map((item) => `${contentName("items", item.name, t.locale)} (${formatPrice(item.priceCp, " ", t.locale)})`).join(", ") }));
+  if (rank.gift) out.push(t("Gift: {item}", { item: contentName("items", rank.gift.name, t.locale) }));
   if (rank.blessing) out.push(rank.at > 0 ? t("Blessing: {name}", { name: rank.blessing.name }) : t("Curse: {name}", { name: rank.blessing.name }));
   return out;
 }

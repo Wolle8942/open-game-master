@@ -1,3 +1,4 @@
+import packNames from "./names-de-packs.json";
 import srdNames from "./names-de-srd.json";
 
 // German names for the core options a first character meets (the twelve
@@ -267,10 +268,12 @@ const CORE_NAMES: Names = {
 
 // The rest come from the German SRD 5.1 and this repository's own
 // translations (scripts/build-reading-de.mjs writes names-de-srd.json). A
-// name written above wins over the book's.
+// name written above wins over the book's. names-de-packs.json carries the
+// spells and items of the pack's other books, and the plain loot storytellers
+// name in English ("Healing Potion", "Letter"); it only fills what both leave.
 export const DE_NAMES_BY_TABLE: Names = Object.fromEntries(
-  [...new Set([...Object.keys(srdNames), ...Object.keys(CORE_NAMES)])].map((table) => [
+  [...new Set([...Object.keys(packNames), ...Object.keys(srdNames), ...Object.keys(CORE_NAMES)])].map((table) => [
     table,
-    { ...(srdNames as Names)[table], ...CORE_NAMES[table] },
+    { ...(packNames as Names)[table], ...(srdNames as Names)[table], ...CORE_NAMES[table] },
   ]),
 );

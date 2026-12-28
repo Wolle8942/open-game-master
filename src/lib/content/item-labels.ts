@@ -9,9 +9,12 @@ import type { Locale } from "@/lib/i18n/translate";
 export function carriedItemLabel(item: RowItem, locale: Locale): string {
   if (item.identified === false || isWorkshopRow(item) || item.gear) return item.name;
   const base = rowName(item);
-  if (textKey(base) !== textKey(withoutBonus(item.name))) return item.name;
-  const localized = contentName("items", { name: base, slug: item.slug ?? undefined }, locale);
-  if (localized === base) return item.name;
+  // Named beside its row ("Healing Potion", a Potion of Healing): the name is
+  // read by itself, and one the tables do not know is the table's own.
+  const own = withoutBonus(item.name);
+  const named = textKey(base) === textKey(own) ? { name: base, slug: item.slug ?? undefined } : { name: own };
+  const localized = contentName("items", named, locale);
+  if (localized === named.name) return item.name;
   const bonus = magicItemBonus(item.name);
   return bonus ? `${localized} +${bonus}` : localized;
 }

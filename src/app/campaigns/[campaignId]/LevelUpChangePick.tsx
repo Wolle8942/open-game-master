@@ -6,6 +6,9 @@
 // what is held is the default; nothing is sent until a new option is picked.
 
 import { cn } from "@/lib/cn";
+import { contentName } from "@/lib/content/names";
+import { prefixedOptionLabel } from "@/lib/content/option-labels";
+import { useLocale } from "@/lib/locale";
 import type { ChangeOffer, LevelUpChange } from "@/lib/srd/level-up-changes";
 
 const CHIP = "min-h-10 rounded-full border px-3 py-1 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400";
@@ -25,7 +28,13 @@ function Chip({ picked, label, onClick }: { picked: boolean; label: string; onCl
 
 export function LevelUpChangePick({ offer, change, onChange }: { offer: ChangeOffer; change: LevelUpChange | null; onChange: (next: LevelUpChange | null) => void }) {
   const from = offer.kind === "choice" ? offer.from : change?.from ?? "";
-  const shown = (name: string) => offer.shown[name] ?? name;
+  const locale = useLocale();
+  // An offer names a spell or an invocation, in the reader's language.
+  const shown = (name: string) => {
+    const bare = offer.shown[name] ?? name;
+    const spell = contentName("spells", bare, locale);
+    return spell === bare ? prefixedOptionLabel("warlock", name, bare, locale) : spell;
+  };
   const options = offer.kind === "replace" && change ? (offer.optionsFor?.[change.from] ?? offer.options) : offer.options;
   return (
     <div role="group" aria-label={`Change ${offer.label}`} className="reveal mt-3">

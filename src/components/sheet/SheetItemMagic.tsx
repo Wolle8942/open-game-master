@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
+import { carriedItemLabel } from "@/lib/content/item-labels";
 import { useT } from "@/lib/locale";
 import { Select } from "@/components/ui/Select";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -83,7 +84,7 @@ export function SheetItemMagic({ sheet, steersStory, className }: { sheet: Chara
             return (
               <li key={`${row.name}-${index}`} className="space-y-1" data-growing-item={row.name}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
-                  <span className="font-display tracking-wide text-amber-200">{row.name}</span>
+                  <span className="font-display tracking-wide text-amber-200">{carriedItemLabel(row, t.locale)}</span>
                   <span key={growth.stage} className="animate-fade-up text-[11px] text-stone-400">
                     {growth.stage
                       ? t("stage {stage} of {stages}", { stage: growth.stage, stages: growth.stages })
@@ -114,7 +115,7 @@ export function SheetItemMagic({ sheet, steersStory, className }: { sheet: Chara
                         disabled={busy}
                         onClick={() => void send({ action: "award", itemIndex: index, amount })}
                         className={cn(ui.btnSmall, "pointer-coarse:min-h-10")}
-                        aria-label={t("Add {amount} {counter} to {item}", { amount, counter: growth.counter, item: row.name })}
+                        aria-label={t("Add {amount} {counter} to {item}", { amount, counter: growth.counter, item: carriedItemLabel(row, t.locale) })}
                       >
                         <Plus className="size-3" aria-hidden="true" /> {amount}
                       </button>
@@ -131,9 +132,9 @@ export function SheetItemMagic({ sheet, steersStory, className }: { sheet: Chara
           {enhanced.flatMap(({ row, index }) =>
             (row.enhancements ?? []).map((held) => (
               <li key={`${index}-${held.id}`} className="inline-flex items-center gap-1 rounded-full border border-violet-800/60 bg-violet-950/40 py-0.5 pl-2.5 pr-1 text-[11px] text-violet-100">
-                <span>{t("{enhancement} on {item}", { enhancement: held.name, item: row.name })}</span>
+                <span>{t("{enhancement} on {item}", { enhancement: held.name, item: carriedItemLabel(row, t.locale) })}</span>
                 {steersStory ? (
-                  <button type="button" disabled={busy} onClick={() => void send({ action: "lift", enhancement: held.name, itemIndex: index })} className="grid size-6 place-items-center rounded-full hover:bg-violet-800/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 pointer-coarse:size-10" aria-label={t("Take {enhancement} off {item}", { enhancement: held.name, item: row.name })}>
+                  <button type="button" disabled={busy} onClick={() => void send({ action: "lift", enhancement: held.name, itemIndex: index })} className="grid size-6 place-items-center rounded-full hover:bg-violet-800/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 pointer-coarse:size-10" aria-label={t("Take {enhancement} off {item}", { enhancement: held.name, item: carriedItemLabel(row, t.locale) })}>
                     <X className="size-3" aria-hidden="true" />
                   </button>
                 ) : null}

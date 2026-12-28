@@ -13,6 +13,7 @@
 import { textKey } from "@/lib/language/text-logic";
 import { srdRaceId } from "@/lib/srd/race-id";
 import { frTables, nameTables } from "@/lib/i18n/fr-tables";
+import { germanItemForm, type ItemLookups } from "./item-forms-de.ts";
 import { translateContext, translate, type Locale } from "../i18n/translate.ts";
 
 // The tables the maps carry, as the helper's callers name them.
@@ -114,6 +115,8 @@ const SPELL_KEY_OVERRIDES = new Map([
   ["antipathysympathy", "antipathy-sympathy"],
   ["blindnessdeafness", "blindness-deafness"],
   ["enlargereduce", "enlarge-reduce"],
+  // The name keeps its apostrophe's place; the book's key drops it.
+  ["arcanist-s-magic-aura", "arcanists-magic-aura"],
 ]);
 
 // What a carried item is looked up as: the gear first (a rope, a backpack),
@@ -217,6 +220,26 @@ export function trainingLanguageLabel(language: string, locale: Locale): string 
   return label === canonical ? language : label;
 }
 
+// How the German item forms read the tables: a name's own row, never a
+// swapped word order or another form.
+const germanRow = (tables: readonly FrNamesTable[]) => (name: string): string | null => {
+  for (const table of tables) {
+    for (const key of keysFor(table, { name })) {
+      const hit = lookup("de", table, key);
+      if (hit) {
+        return hit;
+      }
+    }
+  }
+  return null;
+};
+const GERMAN_ITEMS: ItemLookups = {
+  item: germanRow(ITEM_TABLES),
+  spell: germanRow(["spells"]),
+  magic: germanRow(["magicitems"]),
+  base: germanRow(["weapons", "armor"]),
+};
+
 // An official name beside its English one. `ref` is a content row (matched
 // by its slug, its English name, and never when the row is homebrew) or a
 // stored English name (matched by slug or gearKey). `table` is one of the
@@ -250,6 +273,9 @@ export function contentName(
         return hit;
       }
     }
+  }
+  if (table === "items" && locale === "de") {
+    return germanItemForm(row.name, GERMAN_ITEMS) ?? row.name;
   }
   return row.name;
 }

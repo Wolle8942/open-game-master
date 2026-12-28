@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
 import { readWrite } from "@/lib/load-state";
 import { useT } from "@/lib/locale";
-import { compareNames, searchKey } from "@/lib/language/text-logic";
+import { compareNames, nameSearch } from "@/lib/language/text-logic";
 import type { CodexEntry } from "@/lib/codex/codex-logic";
 import type { MergeRecord } from "@/lib/codex/merge";
 import { KitButton, PanelError } from "./PanelKit";
@@ -45,8 +45,8 @@ export function CodexMergeDialog({
   const [error, setError] = useState("");
 
   const choices = useMemo(() => {
-    const wanted = searchKey(query);
-    return people.filter((one) => one.id !== person.id && (!wanted || searchKey(one.name).includes(wanted))).sort((a, b) => compareNames(a.name, b.name));
+    const found = nameSearch(query);
+    return people.filter((one) => one.id !== person.id && (!query.trim() || found(one.name) !== null)).sort((a, b) => compareNames(a.name, b.name));
   }, [people, person.id, query]);
 
   const pair = other ? [person, other] : [];
