@@ -5,6 +5,7 @@
 // the redaction per viewer through its caps (useCampaignStream.ts).
 import { publishEphemeral } from "@/lib/events";
 import { getActiveBattleMap } from "@/lib/battlemap/view";
+import { tvVoices } from "@/lib/dm/board-voices";
 import { getTokenByRef } from "@/lib/db/battle-maps";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import type { XY } from "@/lib/battlemap/types";
@@ -13,7 +14,7 @@ export function publishFx(campaignId: string, fx: FxEvent | null | undefined) {
   if (!fx) {
     return;
   }
-  publishEphemeral(campaignId, "fx", fx);
+  publishEphemeral(campaignId, "fx", tvVoices(campaignId, fx) ? { ...fx, voiced: true } : fx);
 }
 
 // Where a combatant stands on the live board, by its sheet or enemy id, or

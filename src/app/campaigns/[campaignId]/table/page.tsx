@@ -14,6 +14,7 @@ import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
 import { ScareFlash } from "@/components/ScareFlash";
 import { readingKey } from "@/lib/language/understands-logic";
+import { useBoardSoundRelay } from "@/app/campaigns/[campaignId]/boardSounds";
 import { useCoversBackdrop } from "@/lib/backdrop-cover";
 import { tableEncounter, tableFx, tableTokens } from "@/lib/battlemap/tv-projection";
 import { DiceOverlay } from "@/app/campaigns/[campaignId]/DiceOverlay";
@@ -36,6 +37,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
   const t = useT();
   const { campaignId } = use(params);
   const { state, refreshBattleMap, markFxPlayed, markCameraDone, markTitleCardShown, markScareDone, playSting } = useCampaignStream(campaignId, { tableView: true });
+  useBoardSoundRelay(campaignId);
   // The view fills the window once it is up, and the layout's backdrop rests
   // behind it (src/lib/backdrop-cover.ts); its loading and error states do not.
   useCoversBackdrop(!state.loading && !state.error && Boolean(state.campaign) && Boolean(state.me));

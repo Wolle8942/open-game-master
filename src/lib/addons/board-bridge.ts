@@ -289,6 +289,7 @@ export function boardFx(events: FxEvent[]): BoardFx[] {
   return events.map((event) => {
     const rest: Partial<FxEvent> = { ...event };
     delete rest.sting;
+    delete rest.voiced;
     delete rest.numbers;
     delete rest.tableHides;
     return rest as BoardFx;
@@ -393,6 +394,12 @@ export type ViewMessage =
   // Where the view drew each figure, as fractions of its frame: the
   // figure's centre across, and its top and bottom.
   | { type: "anchors"; tokens: Record<string, Anchor> }
+  // The moments this view brings its own sound for: spells by their English
+  // names, anything else as "kind:heal". Sent again, it replaces the last.
+  | { type: "voices"; moments: string[] }
+  // One of those sounds, now: a file of the addon's asset library.
+  // `of`: the id of the effect it belongs to.
+  | { type: "sound"; file: string; of?: string }
   | { type: "error"; message: string };
 
 export type Anchor = [x: number, top: number, bottom: number];
@@ -454,6 +461,9 @@ function readAnchors(raw: unknown): Record<string, Anchor> | null {
   }
   return out;
 }
+
+export const MAX_VOICES = 400;
+export const SOUND_FILE = /^(?:[a-z0-9][a-z0-9_-]{0,60}\/){0,3}[a-z0-9][a-z0-9_-]{0,60}\.(?:ogg|mp3|wav)$/;
 
 const SHORT = /^[A-Za-z0-9_.:-]{1,120}$/;
 
@@ -528,6 +538,13 @@ export function readViewMessage(raw: unknown): ViewMessage | null {
       const tokens = readAnchors(message.tokens);
       return tokens ? { type: "anchors", tokens } : null;
     }
+    case "voices":
+      return Array.isArray(message.moments) && message.moments.length <= MAX_VOICES
+        && message.moments.every((moment) => typeof moment === "string" && moment.length > 0 && moment.length <= 80)
+        ? { type: "voices", moments: message.moments as string[] } : null;
+    case "sound":
+      return typeof message.file === "string" && SOUND_FILE.test(message.file) 
+        ? { type: "sound", file: message.file, ...(typeof message.of === "string" ? { of: message.of.slice(0, 80) } : {}) } : null;
     case "error":
       return typeof message.message === "string" ? { type: "error", message: message.message.slice(0, 300) } : null;
     default:

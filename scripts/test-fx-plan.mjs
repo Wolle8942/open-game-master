@@ -15,6 +15,7 @@ const {
   planDeathFx,
   planDoorFx,
   planHazardFx,
+  planConditionFx,
   planHealFx,
   planSpellFx,
   planTeleportFx,
@@ -90,6 +91,15 @@ test("a fire spell plans fire: ember tone, fire sting", () => {
   assert.equal(fxTone(fx), DAMAGE_PALETTE.fire.color);
   assert.equal(fx.sting, "spell_fire");
   assert.ok(stingIds.has(fx.sting));
+});
+
+test("a named spell keeps its name, and a mark says whom it is on", () => {
+  assert.equal(planAttackFx({ from: A, to: B, hit: true, crit: false, spell: "Eldritch Blast" }).spell, "Eldritch Blast");
+  assert.ok(!("spell" in planAttackFx({ from: A, to: B, hit: true, crit: false })));
+  assert.equal(planSpellFx({ to: B, resolution: "save", saved: false, spell: "Hellish Rebuke" }).spell, "Hellish Rebuke");
+  assert.equal(planHealFx({ to: A, amount: 4, spell: "Cure Wounds" }).spell, "Cure Wounds");
+  const mark = { at: B, tokenId: "t2" };
+  assert.deepEqual(planConditionFx({ to: A, condition: "hexing", applied: true, spell: "Hex", mark }).mark, mark);
 });
 
 test("every damage type has a tone and unknown types fall back to bone", () => {

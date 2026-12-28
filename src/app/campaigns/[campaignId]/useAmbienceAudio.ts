@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { boardHasSoundFor, onBoardSound } from "@/app/campaigns/[campaignId]/boardSounds";
 import { readStored } from "@/lib/safe-storage";
 import type { AmbienceState } from "@/lib/ambience/logic";
 import type { LoopPoints } from "@/lib/ambience/loop-points-logic";
@@ -110,7 +111,7 @@ const SILENT: PlayerSnapshot = {
 
 export function useAmbienceAudio(
   ambience: AmbienceState,
-  sting: { cue: string; at: number } | null,
+  sting: { cue: string; at: number; of?: { kind: string; spell?: string }; url?: string } | null,
   enabled: boolean,
   // A sting about to sound at a set moment, "" for none (a pop scare's).
   soon = "",
@@ -255,10 +256,14 @@ export function useAmbienceAudio(
       return;
     }
     stingAtRef.current = sting.at;
-    if (enabled) {
+    if (enabled && sting.url) {
+      playerRef.current?.playFile(sting.url);
+    } else if (enabled && !(sting.of && boardHasSoundFor(sting.of))) {
       playerRef.current?.sting(sting.cue);
     }
   }, [sting, enabled]);
+
+  useEffect(() => (enabled ? onBoardSound((url) => playerRef.current?.playFile(url)) : undefined), [enabled]);
 
   // Fetched ahead, once the list of files is in, so it starts on its moment.
   useEffect(() => {

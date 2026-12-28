@@ -238,7 +238,15 @@ export class AmbiencePlayer {
       cueId = OLDER_PACK_STING[cueId] ?? cueId;
     }
     const url = this.tracks[cueId]?.[0];
-    if (!url || !this.unlocked || this.levels.muted) {
+    if (url) {
+      this.playFile(url, cueById(cueId)?.gain);
+    }
+  }
+
+  // One file, once, as a sting: a cue's, or the sound a board view brings
+  // with its own picture of a moment (boardSounds.ts).
+  playFile(url: string, gain = 0.7) {
+    if (!this.unlocked || this.levels.muted) {
       return;
     }
     const idle = (entry: { audio: AudioLike }) => entry.audio.paused || entry.audio.ended;
@@ -264,7 +272,7 @@ export class AmbiencePlayer {
       sting.audio.src = url;
     }
     sting.ready = "";
-    sting.gain = cueById(cueId)?.gain ?? 0.7;
+    sting.gain = gain;
     this.setLevel(sting.audio, clamp(this.levels.master * sting.gain));
     void sting.audio.play().catch(() => {});
   }

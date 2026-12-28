@@ -415,6 +415,13 @@ area (`{ kind: "sphere" | "cone" | "line" | "cube", sizeFeet, tiles }`);
 the sound. Draw the swing, the bolt, the burst; the snapshot that follows has
 the result.
 
+A character's or a visible creature's spell carries `spell`, its English name,
+on `attack`, `spell`, `heal`, `condition` and area effects, so a view can draw
+Fire Bolt and Eldritch Blast apart. A `condition` that marks a creature
+(Hunter's Mark, Hex) is laid on its caster and carries `mark: { at, tokenId }`
+for the marked one. Both are optional: without them draw by `kind` and
+`damageType`.
+
 Resolved area spell events may include optional `mapId`, `spell`, `amounts`
 and `landings`. When present, `from` is the impact origin and `fromTokenId`
 identifies the visible caster separately. The `to`, `toTokenId`, `outcomes`,
@@ -438,10 +445,19 @@ From your page to the table:
 { odm: 1, type: "cancel" }                        // Escape: drop the native board's pending aim/target; no game action
 { odm: 1, type: "file", requestId, name }          // "backdrop", or one of snapshot.view.files[].name
 { odm: 1, type: "face", requestId, tokenId }       // the picture the figure wears on the flat board
+{ odm: 1, type: "voices", moments }                // moments you bring a sound for: "fire bolt", or "kind:heal" for one with no spell; [] for none
+{ odm: 1, type: "sound", file, of }                // play it now, for the effect with id `of`: an .ogg, .mp3 or .wav of your asset library, "sounds/fire-bolt.ogg"
 { odm: 1, type: "anchors", tokens }                // where you drew each figure (below)
 { odm: 1, type: "camera-state", x, y, zoom }         // session view's current camera; never an action
 { odm: 1, type: "error", message }                 // shown to the viewer under the board
 ```
+
+Sounds go through the table's own player, so the viewer's volume and mute
+hold, and nothing sounds on a screen where the table is silent. For a moment
+you named in `voices` the table leaves out its own cue on that screen. The TV
+view has no player: while it shows your view, the screens that play the
+table's audio sound your files in step with the TV, and leave out both their
+own cue and their own copy of your view's sound.
 
 Files in your asset library load straight from `snapshot.assetsUrl`
 (`fetch(snapshot.assetsUrl + "tiles.png")`, or a loader given that address);

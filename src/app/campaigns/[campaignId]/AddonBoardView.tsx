@@ -21,6 +21,7 @@ import {
   type ViewMessage,
 } from "@/lib/addons/board-bridge";
 import type { OfferedBoardView } from "@/lib/addons/offered";
+import { boardVoices, playBoardSound } from "@/app/campaigns/[campaignId]/boardSounds";
 import { boardViewShown } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { normalizeOptionValues } from "@/lib/addons/contracts";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
@@ -290,14 +291,23 @@ export function AddonBoardView({
   const drawing = Boolean(readyAt && view);
   useEffect(() => (drawing ? boardViewShown() : undefined), [drawing]);
 
+  // The moments the view has its own sound for, while it is the one drawing.
+  const [voices, setVoices] = useState<string[]>([]);
+  useEffect(() => (drawing && voices.length ? boardVoices(voices) : undefined), [drawing, voices]);
+
   // The moments, each sent once: effects by id, a ping and a camera move by
   // when they happened. A frame that loads late hears only what follows.
   const sentFx = useRef(new Set<string>());
+  // Those of them the TV sounds (boardSounds.ts).
+  const tvFx = useRef(new Set<string>());
   useEffect(() => {
     if (!readyAt || !view) return;
     const fresh = fx.filter((event) => !sentFx.current.has(event.id));
     if (!fresh.length) return;
-    for (const event of fresh) sentFx.current.add(event.id);
+    for (const event of fresh) {
+      sentFx.current.add(event.id);
+      if (event.voiced) tvFx.current.add(event.id);
+    }
     postTo(frame.current, { type: "fx", events: boardFx(fresh) });
   }, [readyAt, fx, view]);
 
@@ -493,6 +503,16 @@ export function AddonBoardView({
             if (!anchorFrame) anchorFrame = requestAnimationFrame(passAnchors);
           }
           break;
+        case "voices":
+          if (!native) setVoices(message.moments);
+          break;
+        case "sound":
+          // The panel's frame lives on, hidden, behind the enlarged tabletop.
+          if (current.view && !native && frame.current?.getClientRects().length) {
+            const { file, of } = message;
+            playBoardSound({ addonId: boardView.addonId, file, url: `${assetsUrl}${file}`, of }, Boolean(of && tvFx.current.has(of)));
+          }
+          break;
         case "error":
           setProblem(message.message);
           current.onFailure?.();
@@ -511,7 +531,7 @@ export function AddonBoardView({
       window.removeEventListener("message", onMessage);
       cancelAnimationFrame(anchorFrame);
     };
-  }, [boardView.addonId, campaignId, styles, nativeOnly]);
+  }, [boardView.addonId, campaignId, styles, nativeOnly, assetsUrl]);
 
   useEffect(() => {
     const api = shellHost()?.nativeBoard;

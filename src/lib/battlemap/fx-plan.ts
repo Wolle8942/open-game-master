@@ -49,7 +49,11 @@ export type FxEvent = {
   // Resolved area metadata. Arrays are parallel to the target squares/IDs.
   // The server projects these per viewer before anything reaches the wire.
   mapId?: string;
+  // The spell this is, by its English name, for a board view that draws a
+  // spell its own way. Absent when the caster is unseen: the name would tell.
   spell?: string;
+  // The creature a mark on its caster is about (Hunter's Mark, Hex).
+  mark?: { at: XY; tokenId: string };
   amounts?: Array<number | null>;
   landings?: boolean[];
   damageType?: string;
@@ -69,6 +73,9 @@ export type FxEvent = {
   state?: "open" | "closed" | "locked" | "secret" | "found";
   // A sting cue id from src/lib/ambience/catalog.ts, played once.
   sting?: string;
+  // The TV's board view brings its own sound for this (src/lib/dm/
+  // board-voices.ts), so no screen plays the sting.
+  voiced?: boolean;
   // Who may see the numbers on this effect. "all" for a public roll,
   // "dm" when the roll was hidden from the table. Redacted by the
   // projection before it reaches a player (src/lib/dm/fx.ts).
@@ -137,6 +144,8 @@ export type AttackPlan = {
   ranged?: boolean;
   damage?: number;
   damageType?: string;
+  // The spell a spell attack is made with.
+  spell?: string;
   visibility?: RollVisibility;
   // True when the number is a DM secret (the target is an enemy); the
   // client strips it for seats without real enemy numbers.
@@ -166,6 +175,7 @@ export function planAttackFx(input: AttackPlan): FxEvent | null {
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome,
     ranged,
+    ...(input.spell ? { spell: input.spell } : {}),
     ...(input.hit && input.damage ? { amount: input.damage } : {}),
     ...(input.damageType ? { damageType: input.damageType } : {}),
     sting: attackSting(outcome, ranged),
@@ -187,6 +197,7 @@ export type SpellPlan = {
   halfOnSave?: boolean;
   damage?: number;
   damageType?: string;
+  spell?: string;
   visibility?: RollVisibility;
   secretNumbers?: boolean;
 };
@@ -214,6 +225,7 @@ export function planSpellFx(input: SpellPlan): FxEvent | null {
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome,
     ranged: true,
+    ...(input.spell ? { spell: input.spell } : {}),
     ...(landed && input.damage ? { amount: input.damage } : {}),
     ...(input.damageType ? { damageType: input.damageType } : {}),
     sting: spellSting(input.damageType),
@@ -273,7 +285,7 @@ export function planAreaFx(input: AreaPlan): FxEvent | null {
   };
 }
 
-export function planHealFx(input: { to: XY; toTokenId?: string; amount: number }): FxEvent {
+export function planHealFx(input: { to: XY; toTokenId?: string; amount: number; spell?: string }): FxEvent {
   return {
     id: fxId("heal"),
     kind: "heal",
@@ -281,6 +293,7 @@ export function planHealFx(input: { to: XY; toTokenId?: string; amount: number }
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome: "hit",
     amount: input.amount,
+    ...(input.spell ? { spell: input.spell } : {}),
     sting: "heal",
     numbers: "all",
     at: Date.now(),
@@ -292,6 +305,8 @@ export function planConditionFx(input: {
   toTokenId?: string;
   condition: string;
   applied: boolean;
+  spell?: string;
+  mark?: FxEvent["mark"];
 }): FxEvent {
   return {
     id: fxId("cond"),
@@ -300,6 +315,8 @@ export function planConditionFx(input: {
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome: input.applied ? "fail" : "save",
     label: input.condition,
+    ...(input.spell ? { spell: input.spell } : {}),
+    ...(input.mark ? { mark: input.mark } : {}),
     numbers: "all",
     at: Date.now(),
   };

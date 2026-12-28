@@ -389,7 +389,9 @@ export type CampaignState = {
   // The last one-shot sting. Ephemeral by nature, like a map ping: a sting
   // is only true while it is happening, so it is never replayed and the
   // player hook drops it once it has sounded.
-  ambienceSting: { cue: string; at: number } | null;
+  // `of`: the effect it sounds for, which a board view may have its own
+  // sound for (boardSounds.ts). `url`: a sound the TV's view sent instead.
+  ambienceSting: { cue: string; at: number; of?: { kind: string; spell?: string }; url?: string } | null;
   // Effects the board has yet to play, newest last. Ephemeral like a ping:
   // planned on the server from a resolved outcome (src/lib/battlemap/
   // fx-plan.ts), never replayed, dropped by the renderer once played.
@@ -913,6 +915,13 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
             at: Number(payload.at ?? Date.now()),
           };
           return next;
+        case "board_sound":
+          next.ambienceSting = {
+            cue: "",
+            at: Number(payload.at ?? Date.now()),
+            url: `/api/addons/${encodeURIComponent(String(payload.addonId ?? ""))}/assets/${String(payload.file ?? "")}`,
+          };
+          return next;
         case "fx": {
           const raw = payload as unknown as FxEvent;
           if (!raw || typeof raw.id !== "string" || typeof raw.kind !== "string") {
@@ -924,8 +933,8 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
           // A bounded queue: an effect that waited through twelve others is
           // no longer a moment, so it is dropped rather than replayed late.
           next.fx = [...state.fx.slice(-11), fx];
-          if (fx.sting) {
-            next.ambienceSting = { cue: fx.sting, at: fx.at };
+          if (fx.sting && !fx.voiced) {
+            next.ambienceSting = { cue: fx.sting, at: fx.at, of: { kind: fx.kind, ...(fx.spell ? { spell: fx.spell } : {}) } };
           }
           return next;
         }
@@ -1570,6 +1579,8 @@ const EPHEMERAL_EVENTS = [
   // that face (useSpeakingFace.ts).
   "tts_cues",
   "narration_speaker",
+  // A sound the TV's board view brings (boardSounds.ts).
+  "board_sound",
   "dm_status",
   // Who the DM waits on before its next turn (src/lib/dm/table-wait.ts).
   // The whole view each time, and the snapshot carries it for a reload.

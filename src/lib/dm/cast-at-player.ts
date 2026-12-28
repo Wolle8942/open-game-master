@@ -835,7 +835,7 @@ function castAtPlayer(
       publishFx(
         campaign.id,
         planSpellFx({
-          ...(from && !from.hidden ? { from: from.at, fromTokenId: from.tokenId } : {}),
+          ...(from && !from.hidden ? { from: from.at, fromTokenId: from.tokenId, spell: castSpell } : {}),
           to: to.at,
           toTokenId: to.tokenId,
           resolution: "save",

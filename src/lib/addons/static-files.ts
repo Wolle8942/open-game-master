@@ -45,6 +45,10 @@ const CONTENT_TYPES: Record<string, string> = {
   // Godot Web resource packs and ordinary board-view UI audio.
   ".pck": "application/octet-stream",
   ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".mp3": "audio/mpeg",
+  // Effect clips a board view lays over its scene, transparency included.
+  ".webm": "video/webm",
   ".woff2": "font/woff2",
   ".ktx2": "image/ktx2",
 };

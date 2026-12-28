@@ -270,6 +270,8 @@ export const EVENT_AUDIENCE: Readonly<Record<string, Audience>> = {
   // (messages/[messageId]/speaking).
   tts_cues: TABLE,
   narration_speaker: TABLE,
+  // A sound the TV's board view brings (campaigns/[campaignId]/board-sound).
+  board_sound: TABLE,
   ambience_changed: TABLE,
   ambience_sting: TABLE,
   // Voice: who is on the call and who is speaking; signals carry no story.

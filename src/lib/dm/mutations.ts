@@ -1226,7 +1226,7 @@ function dmMutation(
         if (pos && restored > 0) {
           publishFx(
             campaign.id,
-            planHealFx({ to: pos.at, toTokenId: pos.tokenId, amount: restored }),
+            planHealFx({ to: pos.at, toTokenId: pos.tokenId, amount: restored, ...(healNote ? { spell: healSpell } : {}) }),
           );
         }
       }

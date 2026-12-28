@@ -520,6 +520,11 @@ export function handleSetCondition(
   {
     const pos = tokenPosition(campaign.id, sheet.id);
     if (pos) {
+      // A character's own spell is named, and its quarry shown where it stands
+      // (cast-buff.ts). A creature's is not: the table may not know who cast it.
+      const laid = options?.spellEffect;
+      const own = laid?.source && getSheetById(laid.source) ? laid : null;
+      const quarry = own?.quarry ? tokenPosition(campaign.id, own.quarry) : null;
       publishFx(
         campaign.id,
         planConditionFx({
@@ -527,6 +532,8 @@ export function handleSetCondition(
           toTokenId: pos.tokenId,
           condition: normalized,
           applied: true,
+          ...(own?.spell ? { spell: own.spell } : {}),
+          ...(quarry && !quarry.hidden ? { mark: { at: quarry.at, tokenId: quarry.tokenId } } : {}),
         }),
       );
     }

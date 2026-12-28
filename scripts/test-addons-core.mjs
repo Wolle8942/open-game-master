@@ -105,6 +105,10 @@ await test("native battlefield controls have a bounded explicit contract", () =>
   assert.equal(readViewMessage({...valid,value:"2"}),null,"only prompt-submit carries input");
   assert.deepEqual(readViewMessage({...valid,actionId:"prompt-submit",value:"2"}),{type:"board-control",revision:2,mapId:"map-1",actionId:"prompt-submit",value:"2"});
   assert.deepEqual(readViewMessage({odm:1,type:"ready",battlefieldTools:true}),{type:"ready",battlefieldTools:true});
+  assert.deepEqual(readViewMessage({odm:1,type:"voices",moments:["fire bolt","kind:heal"]}),{type:"voices",moments:["fire bolt","kind:heal"]});
+  assert.equal(readViewMessage({odm:1,type:"voices",moments:[""]}),null);
+  assert.deepEqual(readViewMessage({odm:1,type:"sound",file:"sounds/fire-bolt.ogg"}),{type:"sound",file:"sounds/fire-bolt.ogg"});
+  for(const file of ["../secret.ogg","/etc/x.ogg","https://a.b/c.ogg","a/../b.ogg","x.html","x.ogg?y"]) assert.equal(readViewMessage({odm:1,type:"sound",file}),null,file);
   assert.equal(readViewMessage({...valid,actionId:"move-mode",value:"jump"})?.value,"jump");
   const control={id:"move-mode",label:"Move",disabled:null,options:[{value:"walk",label:"Walk",disabled:null},{value:"jump",label:"Jump",disabled:"Cannot jump"}]};
   const hud={pending:false,controls:[control]};

@@ -259,6 +259,7 @@ export function missSwing(scene: SwingScene, record: AttackRecord, judged: Judge
     fumble: judged.natural1,
     ranged: record.ranged === true,
     damageType: record.damageType ?? "",
+    spell: record.spell,
     visibility,
   });
   const fresh = getFoe(enemy.id);
@@ -533,7 +534,7 @@ export function attackStage(campaignId: string, sheet: CharacterSheet, enemy: En
 export function emitAttackFx(
   campaignId: string,
   stage: AttackStage,
-  outcome: { hit: boolean; crit: boolean; fumble?: boolean; ranged: boolean; damage?: number; damageType?: string; visibility: RollVisibility },
+  outcome: { hit: boolean; crit: boolean; fumble?: boolean; ranged: boolean; damage?: number; damageType?: string; spell?: string; visibility: RollVisibility },
 ) {
   if (!stage) {
     return;

@@ -674,6 +674,7 @@ export function handleCastAtEnemy(
           to: to.at,
           fromTokenId: from.tokenId,
           toTokenId: to.tokenId,
+          spell: spellName,
           resolution: autoHit ? "auto" : "save",
           saved,
           halfOnSave,
