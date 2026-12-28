@@ -184,6 +184,43 @@ html[data-effects="low"] .tv-face { transition: none; }
 html[data-effects="low"] :is(.tv-mood, .tv-found) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tv-mood, .tv-found { animation: none; } .tv-found-going { transition: none; } }
 
+/* A hero's level on the corner of their face. */
+.tv-face { position: relative; }
+.tv-face-level { position: absolute; right: -0.55em; top: -0.55em; z-index: 1; display: grid; width: 2em; height: 2em; place-items: center; font-family: var(--font-display, serif); font-size: clamp(0.8rem, 2.2vh, 1.7rem); font-weight: 700; line-height: 1; color: #2a1a08; }
+.tv-face-level::before { content: ""; position: absolute; inset: 0.25em; z-index: -1; rotate: 45deg; border-radius: 0.12em; background: linear-gradient(135deg, #ffe9b0, #cf9a33); box-shadow: 0 0 0 2px #0d0b1c; }
+
+/* A level-up on the TV (TvLevelUp.tsx). The stage is laid out at 1920 by 1080
+   and scaled to the screen; the script moves everything on it. */
+.tv-ascent { position: fixed; inset: 0; z-index: 44; overflow: hidden; }
+.tv-ascent-veil { position: absolute; inset: 0; opacity: var(--veil, 0); background: radial-gradient(ellipse at 50% 60%, #120c1e, #050309 75%); }
+.tv-ascent-stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; }
+.tv-ascent-stage > * { position: absolute; }
+.tv-ascent-stage > canvas { inset: 0; width: 100%; height: 100%; }
+.tv-ascent-flash { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+.tv-ascent-figure { left: 0; top: 0; width: 605px; height: 1008px; transform-origin: 50% 95%; }
+.tv-ascent-figure > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tv-ascent-number { left: 0; top: 0; width: 900px; text-align: center; font-family: var(--font-display, serif); font-size: 860px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: transparent; background: linear-gradient(180deg, #fff0c4, #e9bd5c 45%, #8a5a1c 85%); -webkit-background-clip: text; background-clip: text; }
+.tv-ascent-title { left: 0; top: 800px; width: 100%; height: 280px; padding-top: 50px; text-align: center; font-family: var(--font-display, serif); background: linear-gradient(transparent, rgba(5, 3, 9, 0.85) 45%, rgba(5, 3, 9, 0.95)); }
+.tv-ascent-title > p:first-child { font-size: 100px; font-weight: 700; line-height: 1.1; color: #ffe9b0; }
+.tv-ascent-title > p:last-child { font-size: 42px; font-weight: 600; line-height: 1.2; color: #ecc673; }
+.tv-ascent-gains { left: 1000px; top: 96px; width: 850px; }
+.tv-ascent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display, serif); font-size: 80px; font-weight: 700; line-height: 1.15; color: #ffe9b0; }
+.tv-ascent-class { margin-bottom: 26px; font-family: var(--font-display, serif); font-size: 38px; font-weight: 600; line-height: 1.2; color: #ecc673; }
+.tv-ascent-hp { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; color: #f3e9d2; }
+.tv-ascent-hp-now { min-width: 70px; text-align: right; font-family: var(--font-display, serif); font-size: 54px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.tv-ascent-bar { flex: 1; height: 24px; overflow: hidden; border-radius: 14px; background: rgba(255, 255, 255, 0.14); }
+.tv-ascent-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, #7df0bd, #1fa872); }
+.tv-ascent-plus { font-size: 36px; font-weight: 700; color: #7df0bd; }
+.tv-ascent-gains li { display: flex; align-items: center; gap: 28px; min-height: 148px; margin-bottom: 20px; padding: 16px 26px 16px 18px; border-radius: 14px; color: #38230f; background: radial-gradient(ellipse at 20% 20%, #f3e2b8, #dcc08a 75%, #c5a268); box-shadow: inset 0 0 0 3px rgba(138, 100, 46, 0.4); }
+.tv-ascent-words { display: flex; min-width: 0; flex-direction: column; }
+.tv-ascent-label { font-size: 26px; font-weight: 600; line-height: 1.1; color: #8d2b17; }
+.tv-ascent-gain { font-family: var(--font-display, serif); font-size: 38px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.tv-ascent-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 27px; line-height: 1.2; }
+.tv-ascent-more { font-size: 30px; line-height: 1.25; color: #f1e3b8; }
+.tv-ascent-skip { position: absolute; inset: 0; cursor: pointer; }
+.tv-ascent-skip > span { position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 0.5rem; border: 1px solid rgba(227, 193, 92, 0.5); background: rgba(13, 11, 28, 0.8); padding: 0.6rem 1.1rem; color: #f1e3b8; opacity: 0; transition: opacity 0.2s; }
+.tv-ascent-skip:is(:hover, :focus-visible) > span { opacity: 0.8; }
+
 /* The TV's initiative ribbon. While it shows, the board's own small order
    rail and the strip under the board would say the same thing a third time. */
 [data-tv-ribbon] [data-tour="battle-initiative"],

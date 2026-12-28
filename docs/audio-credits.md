@@ -1061,3 +1061,13 @@ For the complete library including music, see [the source catalogue](../src/lib/
 - [`Closeup Thunder Strike 01`](https://freesound.org/people/loganzsound/sounds/840628/) by loganzsound · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 - [`Electric Sparks.wav`](https://freesound.org/people/kev_durr/sounds/396470/) by kev_durr · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 - [`Jacobs Ladder Climbing Arc`](https://freesound.org/people/Qvantor/sounds/881280/) by Qvantor · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## level-up scenes
+
+[level-up-party.opus](../public/assets/sounds/level-up-party.opus), [level-up-blades.opus](../public/assets/sounds/level-up-blades.opus), [level-up-vines.opus](../public/assets/sounds/level-up-vines.opus) and [level-up-stars.opus](../public/assets/sounds/level-up-stars.opus) · mixes of clips from this library, cut and layered for the TV's level-up · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+- [`Tempting Secrets`](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300038) by Kevin MacLeod (incompetech.com) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (blades, vines, stars)
+- [`StreamAndBirds03.wav`](https://opengameart.org/content/nature-sounds-pack) by Antoinemax · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (vines)
+- [`User Interface Magic Chimes`](https://freesound.org/people/mikiko850/sounds/849807/) by mikiko850 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (vines, stars)
+- charge_up, magic_pulse, heal, arrow_release and divine_presence, credited above or in [the source catalogue](../src/lib/ambience/sources.json) (all)
+- `sfx100v2_loop_ambient_02.ogg` by rubberduck, `Demon Growl.wav` by pauliuw, `Swords Clash - High Quality #1` by Christopherderp, `Sword Unsheathe` by SecureSubset, `Magic - Magnetic Force Field` by Vrymaa and the gong by sgossner · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)

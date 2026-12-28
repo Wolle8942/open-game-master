@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 const screen = z.string().min(1).max(64);
 const bodySchema = z.union([
   z.object({ screen, moments: z.array(z.string().min(1).max(80)).max(MAX_VOICES) }),
+  z.object({ levelUp: z.enum(["party", "blades", "vines", "stars"]) }),
   z.object({ screen, addonId: z.string().max(64).regex(ADDON_ID), file: z.string().regex(SOUND_FILE) }),
 ]);
 
@@ -27,7 +28,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ cam
     return Response.json({ error: requestT(request)("Invalid choice.") }, { status: 400 });
   }
   const body = parsed.data;
-  if ("moments" in body) {
+  if ("levelUp" in body) {
+    // The TV's level-up scene has begun (TvLevelUp.tsx).
+    publishEphemeral(campaignId, "ambience_sting", { cue: "", levelUp: body.levelUp, at: Date.now() });
+  } else if ("moments" in body) {
     announceVoices(campaignId, body.screen, body.moments);
   } else if (isVoicingScreen(campaignId, body.screen)) {
     publishEphemeral(campaignId, "board_sound", { addonId: body.addonId, file: body.file, at: Date.now() });

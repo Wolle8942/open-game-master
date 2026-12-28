@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { TvArrival } from "@/app/campaigns/[campaignId]/TvArrival";
 import { TvFound } from "@/app/campaigns/[campaignId]/TvFound";
 import { TvPlace } from "@/app/campaigns/[campaignId]/TvPlace";
+import { owedLevel } from "@/app/campaigns/[campaignId]/tv-level-up-logic";
 import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { useScenePeople } from "@/app/campaigns/[campaignId]/useScenePeople";
 import { useSpeakingFace } from "@/app/campaigns/[campaignId]/useSpeakingFace";
@@ -29,7 +30,7 @@ export function TvPlaceWithPeople({ campaignId, state, rolling, onTitleShown }: 
         ...(sheet.exhaustion > 0 ? [t("Exhaustion {level}", { level: sheet.exhaustion })] : []),
         ...sheet.conditions.map((condition) => conditionWord(condition, t, locale)),
       ];
-      return [{ id, name: sheet.name, faces: speakerFaces({ kind: "pc", id, name: sheet.name }, sheets) ?? [], health: { current: sheet.currentHp, max: sheet.maxHp, conditions }, rolling: rolling.has(id) }];
+      return [{ id, name: sheet.name, faces: speakerFaces({ kind: "pc", id, name: sheet.name }, sheets) ?? [], health: { current: sheet.currentHp, max: sheet.maxHp, conditions }, rolling: rolling.has(id), level: sheet.level, levelUp: owedLevel(sheet) !== null }];
     });
   }, [party, state.sheets, rolling, t, locale]);
   const others = useMemo(() => people.map(({ id, name, portraitUrl }) => ({ id, name, faces: [portraitUrl] })), [people]);

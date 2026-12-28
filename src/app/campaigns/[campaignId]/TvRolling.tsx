@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices } from "lucide-react";
+import { ChevronsUp, Dices } from "lucide-react";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
 import { useT } from "@/lib/locale";
 import { speakerFaces } from "@/lib/speaker-faces";
@@ -13,6 +13,17 @@ export function TvRollingTag() {
     <span className="tv-rolling" role="status">
       <Dices className="size-[1.2em] shrink-0" aria-hidden="true" />
       {t("Is rolling")}
+    </span>
+  );
+}
+
+// The hero has earned a level, and its choices are still to be made.
+export function TvLevelUpTag() {
+  const t = useT();
+  return (
+    <span className="tv-rolling tv-leveling">
+      <ChevronsUp className="size-[1.2em] shrink-0" aria-hidden="true" />
+      {t("Level up")}
     </span>
   );
 }

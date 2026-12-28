@@ -913,6 +913,8 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
           next.ambienceSting = {
             cue: String(payload.cue ?? ""),
             at: Number(payload.at ?? Date.now()),
+            // The TV's level-up scene has begun (TvLevelUp.tsx).
+            ...(payload.levelUp ? { url: `/assets/sounds/level-up-${encodeURIComponent(String(payload.levelUp))}.opus` } : {}),
           };
           return next;
         case "board_sound":

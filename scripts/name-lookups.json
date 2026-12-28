@@ -9,6 +9,11 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "app/campaigns/[campaignId]/TvLevelUp.tsx#partial": [["key",1,"the \"Prefix:\" of ODM's own feature names, set above the name on its card; display only"]],
+    "app/campaigns/[campaignId]/TvLevelUp.tsx#fallback": [["key",1,"which act comes next, or none"]],
+    "app/campaigns/[campaignId]/tv-level-up-canvas.ts#first": [["key",1,"a canvas out of its own pair with the context; no record"]],
+    "app/campaigns/[campaignId]/tv-level-up-logic.ts#fallback": [["key",1,"the look of a class's magic by the class id; a class without one gets the plain stars, display only"]],
+    "app/campaigns/[campaignId]/tv-level-up-logic.ts#partial": [["pattern",2,"what the sheet after a level holds that the one before did not, by whole name, and the first sentence of a rule cut for a card; display only"],["key",3,"the \"Prefix:\" of ODM's own feature names, read so a class feature is not shown beside the pick that filled it (the TV's level-up scene); display only, a miss shows one line more"]],
     "app/campaigns/[campaignId]/boardSounds.ts#partial": [["key",1,"a moment's key (textKey of the spell's whole English name, or kind:<effect>), asked of the set the view announced"]],
     "app/campaigns/[campaignId]/useNarrationAudio.ts#partial": [["key", 1, "the marker in a stream's own address"]],
     "app/campaigns/[campaignId]/TvFound.tsx#whole": [["key", 1, "the item's name as the grant stored it against the same sheet's row, only for its icon"]],

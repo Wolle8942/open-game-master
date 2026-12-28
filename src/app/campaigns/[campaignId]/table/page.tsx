@@ -21,6 +21,7 @@ import { DiceOverlay } from "@/app/campaigns/[campaignId]/DiceOverlay";
 import { RollToast } from "@/app/campaigns/[campaignId]/CinematicParts";
 import { TvRollers } from "@/app/campaigns/[campaignId]/TvRolling";
 import { useTvDice } from "@/app/campaigns/[campaignId]/useTvDice";
+import { TvLevelUp } from "@/app/campaigns/[campaignId]/TvLevelUp";
 import { TvInitiative } from "@/app/campaigns/[campaignId]/TvInitiative";
 import { TableTimerTv } from "@/app/campaigns/[campaignId]/TableTimerFace";
 import { TableStandby } from "@/app/campaigns/[campaignId]/TableStandby";
@@ -132,6 +133,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
       >
         <X className="size-4" />
       </Link>
+      <TvLevelUp campaignId={campaignId} state={state} busy={rolling.size > 0} />
       <SceneTitle card={state.titleCard} onShown={markTitleCardShown} />
       <ScareFlash scare={state.scare} onDone={markScareDone} onSting={playSting} blocked={state.safetyPause !== null} />
       <HandoutStage campaignId={campaignId} handout={state.handout} userId={state.me.id} steersStory={false} canTakeDown={false} reading={readingKey(state.sheets, state.me.id)} onDismiss={async () => {}} />
