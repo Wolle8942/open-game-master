@@ -6,7 +6,7 @@ import type { SceneState } from "@/lib/scene/state";
 import type { Scenery } from "@/lib/scene/scenery-logic";
 import type { SkyAbove } from "@/lib/scene/sky-above";
 
-export type Wash = "morning" | "dusk" | "night" | "overcast" | "snow" | "ground";
+export type Wash = "morning" | "dusk" | "night" | "lamplit" | "overcast" | "snow" | "ground";
 export type Falling = "rain" | "storm" | "snow" | "fog";
 
 export type Mood = {
@@ -41,8 +41,13 @@ export function moodOf(scene: SceneState | null, kind: string | null, above: Sky
     washes.push("ground");
   } else if (scene) {
     if (part === "dawn" || part === "morning") washes.push("morning");
-    if (part === "dusk") washes.push("dusk");
-    if (part === "evening" || part === "night") washes.push("night");
+    // A room is lived in by its lamps after dark: a breath of blue in the
+    // corners and no more. The night outside made a taproom black between its
+    // candles (reported from play on 2026-12-28). A place not known to lie
+    // outside is taken for a room here too, as the lighter mistake.
+    if (dark && !open) washes.push("lamplit");
+    if (open && part === "dusk") washes.push("dusk");
+    if (open && (part === "evening" || part === "night")) washes.push("night");
   }
   if (falling === "snow") {
     washes.push("snow");

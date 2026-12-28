@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { startMood } from "@/app/campaigns/[campaignId]/tv-mood-canvas";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { dimmable, startMood } from "@/app/campaigns/[campaignId]/tv-mood-canvas";
 import { moodOf, type Wash } from "@/app/campaigns/[campaignId]/tv-mood-logic";
 import { cn } from "@/lib/cn";
 import { useLowEffects } from "@/lib/effects-mode";
@@ -9,7 +9,7 @@ import type { Scenery } from "@/lib/scene/scenery-logic";
 import { skyAbove } from "@/lib/scene/sky-above";
 import type { SceneState } from "@/lib/scene/state";
 
-const WASHES: Wash[] = ["morning", "dusk", "night", "overcast", "snow", "ground"];
+const WASHES: Wash[] = ["morning", "dusk", "night", "lamplit", "overcast", "snow", "ground"];
 
 // The hour, the weather and the lights over a place's map on the TV
 // (TvPlace.tsx). Stronger than SkyLayer, which has a board to keep readable,
@@ -21,12 +21,12 @@ export function TvMood({ src, scene, kind, scenery }: { src: string; scene: Scen
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const running = useRef<ReturnType<typeof startMood> | null>(null);
-  const [loaded, setLoaded] = useState<{ src: string; image: HTMLImageElement } | null>(null);
+  const [loaded, setLoaded] = useState<{ src: string; image: HTMLImageElement; dim: number } | null>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
     const image = new Image();
-    image.onload = () => setLoaded({ src, image });
+    image.onload = () => setLoaded({ src, image, dim: dimmable(image) });
     image.src = src;
     return () => {
       image.onload = null;
@@ -68,7 +68,7 @@ export function TvMood({ src, scene, kind, scenery }: { src: string; scene: Scen
   return (
     <div ref={box} className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden data-tv-mood={mood.falling ?? "dry"}>
       {picture ? (
-        <div className="tv-mood relative shrink-0 overflow-hidden" style={{ width: across, height: down }}>
+        <div className="tv-mood relative shrink-0 overflow-hidden" style={{ width: across, height: down, "--tv-dim": loaded?.dim } as CSSProperties}>
           {WASHES.map((wash) => (
             <div key={wash} className={cn("tv-wash", `tv-wash-${wash}`, mood.washes.includes(wash) && "tv-wash-on")} />
           ))}
