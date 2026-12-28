@@ -8,7 +8,11 @@ import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { publishMediaStatus } from "@/lib/dm/images";
 import { enqueueMediaJob } from "@/lib/media-queue";
 import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withNarrationModel, type TtsBackend } from "@/lib/tts-backend";
+import { getCampaignMessage, listMessagesInSeqRange, listRecentMessages } from "@/lib/db/messages";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
+import { localeOfTableLanguage } from "@/lib/i18n/locale";
+import { translate, type TranslateVars } from "@/lib/i18n/translate";
+import { cutSpoken, cutWords } from "@/lib/scene-bridge-logic";
 import { closeLiveNarration, keepLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
 import { withStrangers } from "@/lib/tts-strangers";
 import { isElevenModelId, performsAudioTags } from "@/lib/model-registry/catalog-logic";
@@ -83,6 +87,7 @@ function passagePlan(
   roster: RosterEntry[],
   lines: readonly SpokenLine[],
   speaker: Speaker | null = null,
+  bridge = "",
 ) {
   const lasting = lastingVoices(backend, settings.tableLanguage, settings.ttsVoice);
   return planSpeech(speech, {
@@ -93,7 +98,26 @@ function passagePlan(
     lines,
     language: settings.tableLanguage,
     manners: performsAudioTags(backend.model),
+    bridge,
   });
+}
+
+// What the narrator says before this passage when the scene has just cut to
+// the other half of a split party: the table's line about it, which stands
+// between the GM's last passage and this one. `messageId` null for the
+// passage about to land. Never throws.
+function sceneBridge(campaignId: string, messageId: string | null, speech: string, language?: TableLanguage): string {
+  try {
+    const locale = localeOfTableLanguage(language);
+    const t = Object.assign((key: string, vars?: TranslateVars) => translate(locale, key, vars), { locale });
+    const seq = messageId === null ? Infinity : (getCampaignMessage(messageId)?.seq ?? 0);
+    const before = (messageId === null ? listRecentMessages(campaignId, 60) : listMessagesInSeqRange(campaignId, seq - 60, seq - 1)).reverse();
+    const line = before.find((message) => message.authorType === "dm" || (message.glyph === "system-party" && cutWords(t, message.content) !== null));
+    return line?.authorType === "system" ? cutSpoken(t, line.content, speech) : "";
+  } catch (error) {
+    console.warn(`[tts] the cut to the others goes unsaid: ${error instanceof Error ? error.message : String(error)}`);
+    return "";
+  }
 }
 
 // The narrator's opening words of a passage the turn is still checking,
@@ -117,7 +141,7 @@ export async function voiceOpeningAhead(campaignId: string, text: string, lines:
     if (lastingVoices(backend, settings.tableLanguage, settings.ttsVoice)) {
       ({ lines: said, roster } = withStrangers(campaignId, null, speech, lines, roster));
     }
-    const plan = passagePlan(speech, settings, backend, roster, said);
+    const plan = passagePlan(speech, settings, backend, roster, said, null, sceneBridge(campaignId, null, speech, settings.tableLanguage));
     if (plan[0]?.speaker !== null) {
       return;
     }
@@ -306,7 +330,9 @@ export function enqueueNarrationAudio(
         }
         // Prose in the narrator's voice, each attributed line in its
         // speaker's own, concatenated into the one file the transcript keys.
-        const plan = passagePlan(speech, settings, backend, roster, said, speaker);
+        // A passage whose opening the table has heard is past its beginning.
+        const bridge = opening?.audio ? "" : sceneBridge(campaignId, messageId, speech, settings.tableLanguage);
+        const plan = passagePlan(speech, settings, backend, roster, said, speaker, bridge);
         // The opening the table has heard already is not read to it twice.
         const heard = opening?.audio ? opening : undefined;
         const [begins] = plan;

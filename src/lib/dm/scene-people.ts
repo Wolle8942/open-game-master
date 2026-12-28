@@ -5,8 +5,10 @@
 import type { Campaign } from "@/lib/db/campaigns";
 import { listPartyLeavers } from "@/lib/db/character-events";
 import { getDatabase } from "@/lib/db/core";
-import { getCurrentLocation } from "@/lib/db/locations";
+import { getCurrentLocation, getLocation } from "@/lib/db/locations";
+import { getCampaignMessage } from "@/lib/db/messages";
 import { listCastNpcs } from "@/lib/db/npcs";
+import { getParty } from "@/lib/db/party";
 import { listSheets } from "@/lib/db/sheets";
 import { haveFought, haveSpoken } from "@/lib/dm/known-portraits";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
@@ -15,6 +17,7 @@ import { fightingParty } from "@/lib/dm/party-budget";
 import { sceneSheets } from "@/lib/dm/party-split";
 import { scenePeople, type ScenePerson, type ToldPassage } from "@/lib/dm/scene-people-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
+import { textKey } from "@/lib/language/text-logic";
 
 export type ScenePeopleView = {
   // The party's own, by sheet id: those in the scene while it is split.
@@ -39,26 +42,37 @@ function passageOf(row: Row): ToldPassage {
 
 // The GM's passages, those told since the party came to the place it is at
 // apart from the ones before: each keeps where the scene stood as it was
-// told, so the visit is the unbroken run at the end.
-function passages(campaignId: string, placeId: string): { here: ToldPassage[]; before: () => ToldPassage[] } {
+// told, so the visit is the unbroken run at the end. `upTo`: the last one
+// that counts, for a screen the story has already run ahead of.
+function passages(campaignId: string, placeId: string, upTo: number): { here: ToldPassage[]; before: () => ToldPassage[] } {
   const db = getDatabase();
   const left = db
-    .prepare(`SELECT MAX(seq) AS seq FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND told_at_location_id IS NOT ?`)
-    .get(campaignId, placeId) as { seq: number | null };
+    .prepare(`SELECT MAX(seq) AS seq FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND told_at_location_id IS NOT ? AND seq <= ?`)
+    .get(campaignId, placeId, upTo) as { seq: number | null };
   const read = (where: string) =>
     (
       db
-        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND seq ${where} ? ORDER BY seq`)
-        .all(campaignId, left.seq ?? 0) as Row[]
+        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND seq ${where} ? AND seq <= ? ORDER BY seq`)
+        .all(campaignId, left.seq ?? 0, upTo) as Row[]
     ).map(passageOf);
   let earlier: ToldPassage[] | null = null;
   return { here: read(">"), before: () => (earlier ??= read("<=")) };
 }
 
-export function scenePeopleView(campaign: Campaign): ScenePeopleView {
+// `asOf`: a passage of the GM's that the voice is still at while the scene has
+// moved on (useToldPlace.ts). The answer is then for the place it was told
+// at, as the story stood with it: a passage told since is no part of it.
+export function scenePeopleView(campaign: Campaign, asOf: string | null = null): ScenePeopleView {
   const sheets = listSheets(campaign.id);
-  const party = sceneSheets(campaign.id, fightingParty(campaign, sheets)).filter((sheet) => !sheet.summon);
-  const place = getCurrentLocation(campaign.id);
+  const fielded = fightingParty(campaign, sheets).filter((sheet) => !sheet.summon);
+  const passage = asOf ? getCampaignMessage(asOf) : null;
+  const then = passage?.campaignId === campaign.id && passage.toldAtId ? getLocation(passage.toldAtId) : null;
+  const place = then ?? getCurrentLocation(campaign.id);
+  const upTo = then && passage ? passage.seq : Number.MAX_SAFE_INTEGER;
+  // Those the scene has left there; a party that has walked on whole is
+  // still the party the passage tells of.
+  const behind = then && !then.isCurrent ? getParty(campaign.id).away.find((group) => textKey(group.place) === textKey(then.name)) : undefined;
+  const party = behind ? fielded.filter((sheet) => behind.ids.includes(sheet.id)) : sceneSheets(campaign.id, fielded);
   if (!place) {
     return { party: party.map((sheet) => sheet.id), people: [] };
   }
@@ -87,7 +101,7 @@ export function scenePeopleView(campaign: Campaign): ScenePeopleView {
         follows: following.has(npc.id),
         leftAt: left.get(npc.id) ?? null,
       })),
-    ...passages(campaign.id, place.id),
+    ...passages(campaign.id, place.id, upTo),
   });
   return { party: party.map((sheet) => sheet.id), people };
 }

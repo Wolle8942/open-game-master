@@ -9,6 +9,9 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/scene-people.ts#whole": [["identity", 1, "the group the scene has left at a place against that place's own name, whole names through textKey (party-split.ts keeps groups by place name)"]],
+    "lib/scene-bridge-logic.ts#partial": [["pattern", 3, "the server's own line about a cut, read back by its fixed shape to translate it and read it aloud"]],
+    "lib/language/german-place.ts#partial": [["pattern", 10, "a German place name taken apart into its articles, endings and noun, only to say \"im Keller\" in a line; names no record"]],
     "app/campaigns/[campaignId]/TvLevelUp.tsx#partial": [["key",1,"the \"Prefix:\" of ODM's own feature names, set above the name on its card; display only"]],
     "app/campaigns/[campaignId]/TvLevelUp.tsx#fallback": [["key",1,"which act comes next, or none"]],
     "app/campaigns/[campaignId]/tv-level-up-canvas.ts#first": [["key",1,"a canvas out of its own pair with the context; no record"]],
@@ -977,7 +980,7 @@
     "app/campaigns/[campaignId]/MessageActions.tsx#whole": [["key",1,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"]],
     "app/campaigns/[campaignId]/MessageContent.tsx#partial": [["key",1,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"]],
     "app/campaigns/[campaignId]/MessageParts.tsx#keyed": [["key",2,"condition word lookup in translateConditionWord"]],
-    "app/campaigns/[campaignId]/MessageParts.tsx#partial": [["pattern",52,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["key",1,"a system line's own marker prefix (RECAP_PREFIX, issue 668), as the lead note and the pact reveal are read"],["pattern",9,"Known stored system-note templates, marker-qualified joins and fixed plural count words; display only, literal names/backstories preserved; no engine facts inferred."],["key",1,"table talk by the prefix ODM stores it under"]],
+    "app/campaigns/[campaignId]/MessageParts.tsx#partial": [["pattern",51,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["key",1,"a system line's own marker prefix (RECAP_PREFIX, issue 668), as the lead note and the pact reveal are read"],["pattern",9,"Known stored system-note templates, marker-qualified joins and fixed plural count words; display only, literal names/backstories preserved; no engine facts inferred."],["key",1,"table talk by the prefix ODM stores it under"]],
     "app/campaigns/[campaignId]/Moments.tsx#bypass": [["key",1,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"],["key",2,"counting a pack's lines by their own names"]],
     "app/campaigns/[campaignId]/Moments.tsx#partial": [["key",1,"counting a pack's lines by their own names"],["key",4,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"]],
     "app/campaigns/[campaignId]/Moments.tsx#whole": [["key",1,"UI keys, ids, refs, view choices and documented defaults (a palette, a tile, a peer volume, the first sheet)"]],

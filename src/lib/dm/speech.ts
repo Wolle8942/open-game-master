@@ -428,6 +428,21 @@ export function spokenKey(line: string): string {
   return line.replace(UNSPOKEN_MARKS, "").replace(/\s+/g, " ").trim();
 }
 
+// Prose beside a line lifted out of it, without the emphasis marks whose
+// other half went with the line. A person whose whole speech was set in
+// italics (*„Drei Fragen.“*) left a lone asterisk standing as the narrator's
+// paragraph above them.
+function withoutTornMarks(text: string, afterLine: boolean, beforeLine: boolean): string {
+  let prose = text;
+  if (beforeLine) {
+    prose = prose.replace(/(^|\s)[*_]{1,3}$/, "$1");
+  }
+  if (afterLine) {
+    prose = prose.replace(/^[*_]{1,3}(?=$|[\s.,;:!?])/, "");
+  }
+  return prose;
+}
+
 // The message as prose and speech, from the lines stored with it: a quote
 // whose words a stored line holds is that speaker's, every other quote
 // stays prose. The lines are stored as written, while the voices read the
@@ -450,7 +465,8 @@ export function segmentsOf(text: string, lines: readonly SpokenLine[]): SpeechSe
   if (last < text.length) {
     out.push({ kind: "prose", text: text.slice(last) });
   }
-  return out.filter((segment) => segment.text.trim().length > 0);
+  const cut = out.length > 1 ? out.map((segment, at) => (segment.kind === "prose" ? { ...segment, text: withoutTornMarks(segment.text, at > 0, at < out.length - 1) } : segment)) : out;
+  return cut.filter((segment) => segment.text.trim().length > 0);
 }
 
 // Every quoted line of a passage where it stands, marks included, with the

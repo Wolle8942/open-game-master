@@ -39,6 +39,13 @@
     "lib/roll-parts.ts": [7,"the one reader: a roll that has no parts is read by the sentence the engine wrote for it"]
   },
   "sites": {
+    "lib/scene-bridge-logic.ts#str-list": [["english-extra", 1, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],
+    "lib/scene-bridge-logic.ts#str-eq": [["english-extra", 2, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],
+    "lib/scene-bridge-logic.ts#re-word": [["english-extra", 2, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],
+    "lib/language/german-place.ts#re-affix": [["english-extra", 2, "German nouns for a kind of place, their articles and endings, read only to put a place's name into a German line: a miss leaves the name as it is"]],
+    "lib/language/german-place.ts#re-word": [["english-extra", 2, "German nouns for a kind of place, their articles and endings, read only to put a place's name into a German line: a miss leaves the name as it is"]],
+    "lib/language/german-place.ts#str-list": [["english-extra", 9, "German nouns for a kind of place, their articles and endings, read only to put a place's name into a German line: a miss leaves the name as it is"]],
+    "lib/language/german-place.ts#toUpperCase": [["english-extra", 1, "German nouns for a kind of place, their articles and endings, read only to put a place's name into a German line: a miss leaves the name as it is"]],
     "app/campaigns/[campaignId]/TvLevelUp.tsx#str-key": [["key", 2, "the two kinds of scene, party and hero"]],
     "app/campaigns/[campaignId]/tv-level-up-canvas.ts#str-key": [["key", 1, "the three looks of a hero's magic, by their own names"]],
     "app/campaigns/[campaignId]/tv-level-up-logic.ts#str-key": [["key", 1, "class ids, each with the look of its magic"]],
@@ -4046,7 +4053,7 @@
     "app/characters/builder/steps/ClassChoices.tsx#str-split": [["display", 1, "display-only tool grant category splitting in ClassChoices.tsx"]],
     "app/campaigns/[campaignId]/CardReturnedNote.tsx#re-word": [["display", 2, "display-only translation of DB-stored English reach/range refusal lines in CardReturnedNote.tsx"]],
     "app/campaigns/[campaignId]/MessageParts.tsx#\\b": [["display", 2, "display-only calendar year/day boundary in translateCalendarClause"]],
-    "app/campaigns/[campaignId]/MessageParts.tsx#re-word": [["display",89,"display-only translation of DB-stored English system note and player action templates"],["display",9,"Known stored system-note templates, marker-qualified joins and fixed plural count words; display only, literal names/backstories preserved; no engine facts inferred."]],
+    "app/campaigns/[campaignId]/MessageParts.tsx#re-word": [["display",87,"display-only translation of DB-stored English system note and player action templates"],["display",9,"Known stored system-note templates, marker-qualified joins and fixed plural count words; display only, literal names/backstories preserved; no engine facts inferred."]],
     "app/campaigns/[campaignId]/MessageParts.tsx#re-affix": [["display", 1, "display-only plural suffix stripping for duration unit translation in MessageParts.tsx"]],
     "app/campaigns/[campaignId]/MessageParts.tsx#str-startsWith": [["display", 1, "display-only: whether the split and the joining lines came back in English (no translation for them), so the server's own sentence is shown"]],
     "app/campaigns/[campaignId]/MessageParts.tsx#str-eq": [["display",27,"display-only translation of DB-stored English system note and player action templates"],["display",1,"Known stored system-note templates, marker-qualified joins and fixed plural count words; display only, literal names/backstories preserved; no engine facts inferred."]],

@@ -9,6 +9,8 @@ import { use, useMemo } from "react";
 import { useT } from "@/lib/locale";
 import { BattleMapPanel } from "@/app/campaigns/[campaignId]/BattleMapPanel";
 import { TvPlaceWithPeople } from "@/app/campaigns/[campaignId]/TvPlaceWithPeople";
+import { useHeldTitle } from "@/app/campaigns/[campaignId]/useHeldTitle";
+import { useToldPlace } from "@/app/campaigns/[campaignId]/useToldPlace";
 import { useCampaignStream } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
@@ -43,21 +45,26 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
   // behind it (src/lib/backdrop-cover.ts); its loading and error states do not.
   useCoversBackdrop(!state.loading && !state.error && Boolean(state.campaign) && Boolean(state.me));
   // The table's view, whoever's seat opened the TV (tv-projection.ts).
-  const encounter = useMemo(() => tableEncounter(state.encounter), [state.encounter]);
+  // The screen is where the voice is: a fight that has begun at one place
+  // waits until what is being told of another has been heard.
+  const told = useToldPlace(state);
+  const fight = told.held ? null : state.encounter;
+  const encounter = useMemo(() => tableEncounter(fight), [fight]);
   // The ribbon shows while a fight's order is rolled; the board's own small
   // order rail and the strip under it say the same thing, so the TV hides
   // them then (gm-table.css, data-tv-ribbon).
   const ribbon = Boolean(encounter?.orderReady && encounter.status === "active" && encounter.order.some((entry) => !entry.hidden));
   const battleMap = useMemo(
-    () => (state.battleMap ? { ...state.battleMap, tokens: tableTokens(state.battleMap.tokens) } : null),
-    [state.battleMap],
+    () => (state.battleMap && !told.held ? { ...state.battleMap, tokens: tableTokens(state.battleMap.tokens) } : null),
+    [state.battleMap, told.held],
   );
+  const titleCard = useHeldTitle(state.titleCard, battleMap ? false : told.placeId !== (state.locations.find((location) => location.isCurrent)?.id ?? null));
   // The dice as every seat has them, a moment behind the roller's own screen.
   const { thrown, staged, setStaged, rolling } = useTvDice(state);
   const fx = useMemo(() => tableFx(state.fx), [state.fx]);
 
   const timer = state.campaign ? (
-    <TableTimerTv timer={state.tableTimer} encounter={state.encounter ?? null} genre={state.campaign.gameSettings?.genre ?? null} />
+    <TableTimerTv timer={state.tableTimer} encounter={fight ?? null} genre={state.campaign.gameSettings?.genre ?? null} />
   ) : null;
 
   if (state.loading) {
@@ -106,7 +113,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
             {ribbon ? null : <TvRollers rolling={rolling} sheets={state.sheets} />}
           </div>
         ) : (
-          <TvPlaceWithPeople campaignId={campaignId} state={state} rolling={rolling} onTitleShown={markTitleCardShown} />
+          <TvPlaceWithPeople campaignId={campaignId} state={state} told={told} rolling={rolling} onTitleShown={markTitleCardShown} />
         )}
       </div>
       {/* The turn order across the foot of the screen, the turn under way
@@ -134,7 +141,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
         <X className="size-4" />
       </Link>
       <TvLevelUp campaignId={campaignId} state={state} busy={rolling.size > 0} />
-      <SceneTitle card={state.titleCard} onShown={markTitleCardShown} />
+      <SceneTitle card={titleCard} onShown={markTitleCardShown} />
       <ScareFlash scare={state.scare} onDone={markScareDone} onSting={playSting} blocked={state.safetyPause !== null} />
       <HandoutStage campaignId={campaignId} handout={state.handout} userId={state.me.id} steersStory={false} canTakeDown={false} reading={readingKey(state.sheets, state.me.id)} onDismiss={async () => {}} />
     </main>

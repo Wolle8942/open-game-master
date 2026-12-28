@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { coalesceRefresh } from "@/app/campaigns/[campaignId]/coalesce";
 import { stepLimitMs, tellingStep, type TellingStep } from "@/app/campaigns/[campaignId]/told-aloud-logic";
 import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
+import type { ToldPlace } from "@/app/campaigns/[campaignId]/useToldPlace";
 import type { ScenePeopleView } from "@/lib/dm/scene-people";
 
 const NOBODY: ScenePeopleView = { party: [], people: [] };
@@ -13,28 +14,43 @@ const NOBODY: ScenePeopleView = { party: [], people: [] };
 // changed it, and keeps someone new back until the passage that shows them
 // has been read out, so the screen never runs ahead of the narrator. One who
 // speaks up in it is there from their first word, their name still to come.
-export function useScenePeople(campaignId: string, state: CampaignState): ScenePeopleView {
+// While the scene is ahead of the voice, it is the voice's place they stand
+// at (useToldPlace.ts).
+export function useScenePeople(campaignId: string, state: CampaignState, { placeId, asOf }: ToldPlace): ScenePeopleView {
+  // By the passage asked about: an answer for the place before, coming late,
+  // is not taken for this one's.
+  const [answers, setAnswers] = useState<Readonly<Record<string, ScenePeopleView>>>({});
   const [view, setView] = useState(NOBODY);
+  const about = asOf ?? "";
+  const answer = answers[about];
+  if (answer && answer !== view) {
+    setView(answer);
+  }
   const refresh = useMemo(
     () =>
       coalesceRefresh(
         async () => {
-          const response = await fetch(`/api/campaigns/${campaignId}/scene-people`);
+          const response = await fetch(`/api/campaigns/${campaignId}/scene-people${about ? `?asOf=${encodeURIComponent(about)}` : ""}`);
           // An older host has no such list, and its TV keeps the map alone.
           return response.ok ? response.text() : null;
         },
-        (body) => setView(JSON.parse(body) as ScenePeopleView),
+        (body) => setAnswers((before) => ({ ...before, [about]: JSON.parse(body) as ScenePeopleView })),
       ),
-    [campaignId],
+    [campaignId, about],
   );
   const newest = state.messages.at(-1);
   const place = state.locations.find((location) => location.isCurrent)?.id;
   const party = state.campaign?.party;
   // The GM's status too: a turn's last tools can move somebody after its
   // passage has landed, and nothing else tells a player's screen of that.
+  // Nothing was told at the place shown since this screen came up: who stood
+  // there stays, rather than the people of the place to come.
+  const between = placeId !== null && placeId !== place && asOf === null;
   useEffect(() => {
-    void refresh();
-  }, [refresh, newest, place, party, state.cast, state.sheets.length, state.dmStatus]);
+    if (!between) {
+      void refresh();
+    }
+  }, [refresh, between, newest, place, party, state.cast, state.sheets.length, state.dmStatus]);
 
   // The passages this screen found on the table as it loaded were told
   // before it came, but for one still being read.

@@ -32,6 +32,9 @@ export type CampaignMessage = {
   // Set on DM messages that moved the party somewhere new; the chat renders
   // that location's map inline (the map itself lives on the locations row).
   locationId?: string;
+  // Where the scene stood as the GM told this, for a TV that shows the place
+  // the voice is at (tv-place-logic.ts). DM messages only.
+  toldAtId?: string;
   // Narration rerolls: every prose variant of this message the lead has
   // generated, oldest first, with variants[0] the prose originally published.
   // Absent until the first reroll; content always mirrors the selected entry.
@@ -97,6 +100,7 @@ type MessageRow = {
   image_request_json: string | null;
   generated_image_json: string | null;
   location_id: string | null;
+  told_at_location_id?: string | null;
   variants_json: string | null;
   variant_index: number | null;
   edited_take?: number | null;
@@ -142,6 +146,7 @@ function mapMessage(row: MessageRow): CampaignMessage {
     imageRequest: parseJson<ImageRequest | undefined>(row.image_request_json, undefined),
     generatedImage: parseJson<GeneratedImage | undefined>(row.generated_image_json, undefined),
     locationId: row.location_id ?? undefined,
+    ...(row.told_at_location_id ? { toldAtId: row.told_at_location_id } : {}),
     variants: parseJson<string[] | undefined>(row.variants_json, undefined),
     variantIndex: row.variant_index ?? undefined,
     editedTake: row.edited_take ?? undefined,

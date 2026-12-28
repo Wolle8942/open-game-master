@@ -18,6 +18,7 @@ import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]
 // the people it has met here on its right.
 export function TvPlace({
   locations,
+  placeId,
   mediaStatus = {},
   genre,
   scene = null,
@@ -26,6 +27,8 @@ export function TvPlace({
   speaking = "",
 }: {
   locations: CampaignLocation[];
+  // The place the voice is at, which the scene may have left (useToldPlace.ts).
+  placeId: string | null;
   mediaStatus?: Record<string, MediaStatus>;
   // The table's setting, for the stand-in plate of a place with no map.
   genre?: string | null;
@@ -36,7 +39,7 @@ export function TvPlace({
   speaking?: string;
 }) {
   const t = useT();
-  const place = locations.find((location) => location.isCurrent) ?? null;
+  const place = locations.find((location) => location.id === placeId) ?? null;
   if (!place) {
     return <EmptyState art="map" title={t("No areas charted yet. Maps appear as the party explores.")} />;
   }

@@ -64,6 +64,9 @@ export function planSpeech(
     // The model can act out every manner a tag names, not only what the
     // others are asked for (src/lib/dm/delivery-logic.ts).
     manners?: boolean;
+    // What the narrator says before the passage begins, "" for nothing
+    // (scene-bridge-logic.ts).
+    bridge?: string;
   },
 ): SpeechPlan {
   const byName = new Map<string, CastVoice>();
@@ -82,10 +85,19 @@ export function planSpeech(
   // The text keeps its line breaks for reading who said what; the speech
   // server hears each part as one flowing run.
   const flat = (part: string) => part.replace(/\s+/g, " ").trim();
+  // The bridge flows into the narrator's own opening, and stands alone ahead
+  // of anybody else's.
+  const bridged = (plan: SpeechPlan): SpeechPlan => {
+    const [first, ...rest] = plan;
+    if (!options.bridge || !first) {
+      return plan;
+    }
+    return first.speaker === null && !first.how ? [{ ...first, text: `${options.bridge} ${first.text}` }, ...rest] : [{ text: options.bridge, ...narrator, speaker: null }, ...plan];
+  };
   // Spoken outright as one person: the whole message in their voice.
   if (options.speaker && options.speaker.kind !== "narrator") {
     const chosen = voiceFor(options.speaker.name);
-    return flat(text) ? [{ text: flat(text), ...chosen, speaker: options.speaker.name }] : [];
+    return flat(text) ? bridged([{ text: flat(text), ...chosen, speaker: options.speaker.name }]) : [];
   }
   // The lines' speakers are the ones the transcript draws
   // (src/lib/dm/speech.ts).
@@ -123,7 +135,7 @@ export function planSpeech(
     cursor = end;
   }
   tell(text.slice(cursor));
-  return plan;
+  return bridged(plan);
 }
 
 // Text cut for the speech server. A long run is split at sentence ends so

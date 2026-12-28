@@ -27,6 +27,8 @@ import { TURN_CHANGE_WORDS } from "@/lib/dm/turn-rows-logic";
 import { contentName, partyIdentityName } from "@/lib/content/names";
 import { playerFaces } from "@/lib/speaker-faces";
 import { translateMoveLine } from "@/lib/battlemap/move-note-words";
+import { withGermanPlace } from "@/lib/language/german-place";
+import { cutWords, namesList } from "@/lib/scene-bridge-logic";
 import {
   ADVENTURE_BEGINS_NOTE,
   haltedTurnPrefix,
@@ -152,12 +154,6 @@ function translateMountDesc(t: T, desc: string): string {
     .replace(/(?<!\p{L})independent \(acts on its own turn\)/gu, () => t("independent (acts on its own turn)"));
 }
 
-// "Bram, Mira and Tovin" (party-split-logic.ts joinNames): the last "and" is
-// the language's own.
-function namesList(t: T, names: string): string {
-  return names.replace(/ and (?=(?:(?! and ).)*$)/, () => t(" and "));
-}
-
 // A death save's running count, "1 success, 2 failures" (death.ts tally).
 function translateTally(t: T, tally: string): string {
   const m = /^(\d+) success(?:es)?, (\d+) failures?$/.exec(tally);
@@ -182,6 +178,9 @@ function translateConditionWord(t: T, word: string): string {
 }
 
 // A join marker is provenance; its backstory and all names stay literal.
+// A German line with a place in it, in the place's own gender.
+const inPlaces = (t: T, said: string, place: string) => (t.locale === "de" && place ? withGermanPlace(said, place) : said);
+
 export function translatePartyNote(t: T, raw: string, join = false): string {
   const locale = t.locale ?? "en";
   if (!hasMessage(locale, "{name}, {identity}, joins the party{replaced}.")) return raw;
@@ -285,11 +284,11 @@ export function translateSystemNote(t: T, raw: string, calendar?: CalendarDefini
   // A party that split up (src/lib/dm/party-split-logic.ts tableLine).
   m = /^The party is together again at (.+)\.$/.exec(raw);
   if (m) {
-    return t("The party is together again at {place}.", { place: m[1] });
+    return inPlaces(t, t("The party is together again at {place}.", { place: m[1] }), m[1]);
   }
-  m = /^Meanwhile, at (.+): (.+)\.$/.exec(raw);
-  if (m) {
-    return t("Meanwhile, at {place}: {names}.", { place: m[1], names: namesList(t, m[2]) });
+  const cut = cutWords(t, raw);
+  if (cut !== null) {
+    return cut;
   }
   // English keeps the sentence the server wrote; another language gets the
   // same facts in a form that needs no verb agreed with the names.
@@ -298,12 +297,12 @@ export function translateSystemNote(t: T, raw: string, calendar?: CalendarDefini
     const said = m[4]
       ? t("The party splits up. To {place}: {went}. Staying at {from}: {stayed}.", { went: namesList(t, m[1]), place: m[2], stayed: namesList(t, m[3]), from: m[4] })
       : t("The party splits up. To {place}: {went}. Staying behind: {stayed}.", { went: namesList(t, m[1]), place: m[2], stayed: namesList(t, m[3]) });
-    return said.startsWith("The party splits up. To ") ? raw : said;
+    return said.startsWith("The party splits up. To ") ? raw : inPlaces(t, said, m[4] ?? "");
   }
   m = /^(.+) (?:joins|join) the others at (.+)\.$/.exec(raw);
   if (m) {
     const said = t("Joining the others at {place}: {names}.", { names: namesList(t, m[1]), place: m[2] });
-    return said.startsWith("Joining the others at ") ? raw : said;
+    return said.startsWith("Joining the others at ") ? raw : inPlaces(t, said, m[2]);
   }
   // A rider who comes off a mount, a character's (mount-thrown.ts,
   // mount-tools.ts) or an enemy's (enemy-rider-falls.ts), whole lines.

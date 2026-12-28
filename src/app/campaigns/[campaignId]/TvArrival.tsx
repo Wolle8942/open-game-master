@@ -7,7 +7,7 @@ import { useT } from "@/lib/locale";
 import { skyAbove } from "@/lib/scene/sky-above";
 import type { SceneState, TitleCard } from "@/lib/scene/state";
 
-// The map changes with the storyteller's call; its picture first, then the
+// The map changes as the voice gets there; its picture first, then the
 // name over it. The storyteller may also announce the place with a card of
 // its own (show_title), which usually comes in the same moment.
 const AFTER_MS = 900;
@@ -19,10 +19,8 @@ const SKY: Partial<Record<string, string>> = { rain: "Rain", storm: "Thunderstor
 // The name of a place across the TV as the party gets there. The card was
 // only ever shown when the storyteller thought of it. `busy`: the dice are out,
 // and a card over them would hide the roll.
-export function TvArrival({ state, busy, onTitleShown }: { state: CampaignState; busy: boolean; onTitleShown: (id: string) => void }) {
+export function TvArrival({ state, placeId, busy, onTitleShown }: { state: CampaignState; placeId: string | null; busy: boolean; onTitleShown: (id: string) => void }) {
   const t = useT();
-  const place = state.locations.find((location) => location.isCurrent) ?? null;
-  const placeId = place?.id ?? null;
   const [card, setCard] = useState<TitleCard | null>(null);
   const before = useRef(placeId);
   const now = useRef(state);

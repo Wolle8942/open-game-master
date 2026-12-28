@@ -8,17 +8,18 @@ import { owedLevel } from "@/app/campaigns/[campaignId]/tv-level-up-logic";
 import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { useScenePeople } from "@/app/campaigns/[campaignId]/useScenePeople";
 import { useSpeakingFace } from "@/app/campaigns/[campaignId]/useSpeakingFace";
+import type { ToldPlace } from "@/app/campaigns/[campaignId]/useToldPlace";
 import { conditionWord } from "@/lib/battlemap/hand-display";
 import { useLocale, useT } from "@/lib/locale";
 import { speakerFaces } from "@/lib/speaker-faces";
 
 // The TV's place view with whoever is there beside it. Its own component so
 // that nothing is asked for while a fight has the screen.
-export function TvPlaceWithPeople({ campaignId, state, rolling, onTitleShown }: { campaignId: string; state: CampaignState; rolling: ReadonlySet<string>; onTitleShown: (id: string) => void }) {
+export function TvPlaceWithPeople({ campaignId, state, told, rolling, onTitleShown }: { campaignId: string; state: CampaignState; told: ToldPlace; rolling: ReadonlySet<string>; onTitleShown: (id: string) => void }) {
   const t = useT();
   const locale = useLocale();
   const speaking = useSpeakingFace(state.narrationSpeaker);
-  const { party, people } = useScenePeople(campaignId, state);
+  const { party, people } = useScenePeople(campaignId, state, told);
   const heroes = useMemo(() => {
     const sheets = new Map(state.sheets.map((sheet) => [sheet.id, sheet]));
     return party.flatMap((id) => {
@@ -38,6 +39,7 @@ export function TvPlaceWithPeople({ campaignId, state, rolling, onTitleShown }: 
     <>
       <TvPlace
         locations={state.locations}
+        placeId={told.placeId}
         mediaStatus={state.mediaStatus}
         genre={state.campaign?.gameSettings?.genre}
         scene={state.scene ?? null}
@@ -46,7 +48,7 @@ export function TvPlaceWithPeople({ campaignId, state, rolling, onTitleShown }: 
         speaking={speaking}
       />
       <TvFound state={state} busy={rolling.size > 0} />
-      <TvArrival state={state} busy={rolling.size > 0} onTitleShown={onTitleShown} />
+      <TvArrival state={state} placeId={told.placeId} busy={rolling.size > 0} onTitleShown={onTitleShown} />
     </>
   );
 }
