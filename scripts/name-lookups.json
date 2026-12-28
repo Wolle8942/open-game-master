@@ -1410,7 +1410,7 @@
     "lib/addons/admin-view.ts#keyed": [["key",2,"ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"]],
     "lib/addons/archive.ts#keyed": [["key",1,"ids, refs, slugs, tool names, field names, env names, event kinds, UI keys, caches, door and map keys; a sheet's conditionMeta by the condition key it was written under; the usage route's gear map by the sheet's own stored item names (src/: every site read)"]],
     "lib/addons/archive.ts#partial": [["key",13,"addon ids, archive paths, manifest fields, protocol messages"]],
-    "lib/addons/board-bridge.ts#partial": [["pattern",5,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["key",5,"addon ids, paths, offered native control/option ids, MIME and protocol keys"]],
+    "lib/addons/board-bridge.ts#partial": [["pattern",6,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["key",5,"addon ids, paths, offered native control/option ids, MIME and protocol keys"]],
     "lib/addons/board-bridge.ts#whole": [["key",1,"addon ids, archive paths, manifest fields, protocol messages"]],
     "lib/addons/catalog-entry.ts#whole": [["key",1,"addon ids, archive paths, manifest fields, protocol messages"]],
     "lib/addons/contracts.ts#first": [["key",1,"an addon option's first allowed value (protocol)"]],
