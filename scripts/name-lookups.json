@@ -9,6 +9,7 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "app/campaigns/[campaignId]/boardSounds.ts#partial": [["key",1,"a moment's key (textKey of the spell's whole English name, or kind:<effect>), asked of the set the view announced"]],
     "app/campaigns/[campaignId]/useNarrationAudio.ts#partial": [["key", 1, "the marker in a stream's own address"]],
     "app/campaigns/[campaignId]/TvFound.tsx#whole": [["key", 1, "the item's name as the grant stored it against the same sheet's row, only for its icon"]],
     "app/campaigns/[campaignId]/TvFound.tsx#fallback": [["key", 1, "an item no longer on the sheet gets its icon by its stored name alone; no rule reads it"]],
