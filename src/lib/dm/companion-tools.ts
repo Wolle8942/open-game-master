@@ -11,7 +11,7 @@ import {
   rejoinRelationshipsWithSubject,
   returnRelationshipsToNpc,
 } from "@/lib/db/relationships";
-import { insertCharacterEvent } from "@/lib/db/character-events";
+import { FIGHT_OVER, insertCharacterEvent, leftPartySummary } from "@/lib/db/character-events";
 import { getActiveEncounter, saveEncounter, type OrderEntry } from "@/lib/db/encounters";
 import { activePublicEncounter } from "@/lib/db/encounter-view";
 import {
@@ -781,7 +781,7 @@ function removeCompanion(campaign: Campaign, sheet: CharacterSheet, reason?: str
     campaignId: campaign.id,
     seq: allocateSeq(campaign.id),
     kind: "story",
-    summary: `${sheet.name} left the party${reason ? `: ${reason}` : "."}`,
+    summary: leftPartySummary(sheet.name, reason),
   });
   // Their sheet goes, but what the party felt for them does not: a bond with
   // a departing companion is parted, not ended, so it comes back whole if
@@ -803,6 +803,13 @@ function removeCompanion(campaign: Campaign, sheet: CharacterSheet, reason?: str
   // them into the party's next fight unhurt.
   if (person && sheet.deathSaves?.dead) {
     setNpcState(person.id, { ...person.state, condition: "dead" });
+  }
+  // Nor does the record go on saying they travel with the party: it walked
+  // one who had left to every place after, beside the TV's map at each. A
+  // guest let go by the fight's end may well be travelling with it still.
+  const row = person ?? companionNpcFor(sheet);
+  if (row?.state.withParty && reason !== FIGHT_OVER && !sheet.deathSaves?.dead) {
+    setNpcState(row.id, { ...row.state, withParty: false });
   }
   const home = sheet.deathSaves?.dead ? null : person;
   const bonds = sheet.deathSaves?.dead

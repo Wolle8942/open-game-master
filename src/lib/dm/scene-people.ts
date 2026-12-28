@@ -3,13 +3,14 @@
 // one answer for every seat, the room's, so it holds nothing a player's own
 // screen would not show.
 import type { Campaign } from "@/lib/db/campaigns";
+import { listPartyLeavers } from "@/lib/db/character-events";
 import { getDatabase } from "@/lib/db/core";
 import { getCurrentLocation } from "@/lib/db/locations";
 import { listCastNpcs } from "@/lib/db/npcs";
 import { listSheets } from "@/lib/db/sheets";
 import { haveFought, haveSpoken } from "@/lib/dm/known-portraits";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
-import { castWithSheets } from "@/lib/dm/one-body";
+import { castWithSheets, personNamed } from "@/lib/dm/one-body";
 import { fightingParty } from "@/lib/dm/party-budget";
 import { sceneSheets } from "@/lib/dm/party-split";
 import { scenePeople, type ScenePerson, type ToldPassage } from "@/lib/dm/scene-people-logic";
@@ -65,6 +66,10 @@ export function scenePeopleView(campaign: Campaign): ScenePeopleView {
   const following = new Set(partyFollowers(cast, sheets.map((sheet) => sheet.name)));
   // A guest or companion shows with the party, by their sheet.
   const onSheets = castWithSheets(campaign.id, cast);
+  const left = new Map(listPartyLeavers(campaign.id).flatMap(({ name, seq }) => {
+    const npc = personNamed(cast, name);
+    return npc ? [[npc.id, seq] as const] : [];
+  }));
   const spoken = haveSpoken(campaign.id);
   const fought = haveFought(campaign.id);
   const people = scenePeople({
@@ -80,6 +85,7 @@ export function scenePeopleView(campaign: Campaign): ScenePeopleView {
         seen: Boolean(npc.metAt) || spoken.has(npc.id) || fought.has(npc.id),
         dead: npc.state.condition === "dead",
         follows: following.has(npc.id),
+        leftAt: left.get(npc.id) ?? null,
       })),
     ...passages(campaign.id, place.id),
   });

@@ -1,3 +1,4 @@
+import { FIGHT_OVER } from "@/lib/db/character-events";
 import { noteMarkFell } from "@/lib/dm/attack-marks";
 import { stillOnLine } from "@/lib/dm/fight-end-conditions-logic";
 import { feedItemGrowth } from "@/lib/dm/item-growth";
@@ -384,7 +385,7 @@ export function afterTheFight(
   publishBattleMapUpdate(campaign.id);
   // Guest allies joined for this fight, so the fight ending writes them out;
   // lasting party companions stay. XP was already counted with them in.
-  const guestsGone = dismissGuestCompanions(campaign, "the fight ended");
+  const guestsGone = dismissGuestCompanions(campaign, FIGHT_OVER);
   // A lasting companion that fought against the party leaves, fell, or lies
   // at the party's mercy (issue 503, src/lib/dm/turncoat.ts).
   const turncoats = turncoatsAfterTheFight(campaign, encounter);

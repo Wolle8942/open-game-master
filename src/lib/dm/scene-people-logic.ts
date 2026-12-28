@@ -30,6 +30,9 @@ export type Candidate = {
   dead: boolean;
   // Goes where the party goes (npc-state-logic.ts partyFollowers).
   follows: boolean;
+  // When they last left the party they had joined with a sheet, by the same
+  // count as a passage's seq. Null for one who never did.
+  leftAt?: number | null;
 };
 
 export type ScenePerson = {
@@ -78,12 +81,21 @@ export function scenePeople({
     if (!person.portraitUrl || !person.seen || person.dead) {
       continue;
     }
-    const location = person.location.trim();
+    // One who left the party is away, whatever the record still says: that
+    // they go along with it, which moved their place with its own, or that
+    // they are here, where the table watched them go. Their goodbye is told
+    // after they left, so it is the passages after that one that can bring
+    // them back, by a line of theirs.
+    const left = person.leftAt ?? null;
+    const wentHere = left !== null && here.length > 0 && !before().some((passage) => passage.seq > left);
+    const away = left !== null && (person.follows || wentHere);
+    const goodbye = wentHere ? told.find((passage) => passage.seq > left) : undefined;
+    const location = away ? "" : person.location.trim();
     const atPlace = location !== "" && place !== "" && (containsPhrase(location, place) || containsPhrase(place, location));
     // One who travels with the party but was left behind when it split has
     // the other place on their record (party-npcs-fight.ts).
-    const along = person.follows && (location === "" || atPlace);
-    const spoke = told.filter((passage) => speaksIn(person, passage));
+    const along = !away && person.follows && (location === "" || atPlace);
+    const spoke = told.filter((passage) => speaksIn(person, passage) && (!wentHere || (goodbye !== undefined && passage.seq > goodbye.seq)));
     const shown = atPlace || along ? told.filter((passage) => speaksIn(person, passage) || isNamedIn(person, passage.narrated)) : spoke;
     const known = along && before().some((passage) => speaksIn(person, passage) || isNamedIn(person, passage.content));
     if (!known && !(atPlace || along ? shown.length : spoke.some((passage) => lately.has(passage.id)))) {

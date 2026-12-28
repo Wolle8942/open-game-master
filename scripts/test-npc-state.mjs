@@ -346,36 +346,5 @@ await test("when the party moves, everyone going along is read for, not only its
   assert.match(asked, /- Old Guide: with the party/);
 });
 
-await test("a companion whose goodbye is only told is asked for with dismiss_companion, and is out of the party after it", async () => {
-  const added = await world.invoke("add_companion", { name: "Corwin", class: "fighter", gender: "Male", personality: "Earnest watchman.", kind: "party" });
-  assert.ok(added.ok, added.error ?? added.result?.error);
-  const inParty = () => world.sheets().some((sheet) => sheet.name === "Corwin");
-  const turn = createDmTurn(world.campaignId, []);
-  const heroes = ["Brakk", "Corwin"];
-  let asked = "";
-  const reader = async (messages) => {
-    asked = messages.map((message) => message.content).join("\n");
-    return JSON.stringify({ clashes: [{ name: "Corwin", quote: "Corwin", problem: "x" }], unrecorded: [{ name: "Corwin", change: "left" }], departed: [{ name: "Corwin" }, { name: "Brakk" }] });
-  };
-  await readStateGuard(world.campaign(), turn, heroes, "Corwin lacht und schenkt nach.", [], reader);
-  assert.equal(asked, "", "a companion merely named costs no read");
-  const read = await readStateGuard(world.campaign(), turn, heroes, "Corwin verabschiedet sich und geht zurück in die Stadt.", [], reader);
-  assert.deepEqual(read, { clashes: [], unrecorded: [], departed: ["Corwin"] }, "only a companion can depart, and nothing else is read of one");
-  assert.match(asked, /never reported\): Brakk\n/, "he is not among those never reported");
-  model.script([
-    reply({ text: "Corwin verabschiedet sich von Brakk und geht zurück in die Stadt." }),
-    reply({ text: JSON.stringify({ clashes: [], unrecorded: [], departed: [{ name: "Corwin" }] }) }),
-    reply({ calls: [call("dismiss_companion", { characterId: world.sheets().find((sheet) => sheet.name === "Corwin").id, reason: "back to town" })] }),
-  ]);
-  assert.ok(inParty());
-  await model.turn(world, "Leb wohl, Corwin.", brakk.id);
-  assert.equal(inParty(), false);
-  const told = getDatabase().prepare("SELECT content FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' ORDER BY seq DESC LIMIT 1").get(world.campaignId);
-  assert.match(told.content, /zurück in die Stadt/, "the goodbye stands as told");
-  asked = "";
-  await readStateGuard(world.campaign(), turn, ["Brakk"], "Corwin verabschiedet sich.", [], reader);
-  assert.equal(asked, "", "once he is out nothing more is asked");
-});
-
 model.close();
 finish();

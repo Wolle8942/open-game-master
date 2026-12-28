@@ -112,6 +112,53 @@ await test("one who travels with the party comes along, unless the split left th
   t.world.close();
 });
 
+await test("one who leaves the party is off the screen with their goodbye, there and at every place after", async () => {
+  for (const kind of ["party", "guest"]) {
+    const t = await table();
+    t.go("The Salt Lantern");
+    const kes = t.person("Kes", { location: "The Salt Lantern", state: { withParty: true } });
+    t.say("Kes takes up her pack and joins you.");
+    const added = await t.world.invoke("add_companion", { name: "Kes", class: "fighter", gender: "Female", personality: "Wry.", kind });
+    assert.ok(added.ok, added.error ?? added.result?.error);
+    const sheet = t.world.sheets().find((each) => each.name === "Kes");
+    assert.ok((await t.view()).party.includes(sheet.id), kind);
+    t.say("Kes walks beside you.");
+    assert.ok((await t.world.invoke("dismiss_companion", { characterId: sheet.id, reason: "home" })).ok);
+    assert.equal(npcs.getNpcById(kes.id).state.withParty, false, "the record lets go of her too");
+    // As a table played before that was so still has it.
+    npcs.setNpcState(kes.id, { ...DEFAULT_NPC_STATE, withParty: true });
+    const gone = async (when) => {
+      const view = await t.view();
+      assert.deepEqual([view.party, view.people], [[t.hero.id], []], `${kind}: ${when}`);
+    };
+    await gone("as she goes");
+    t.say('"Farewell," says Kes, and the door closes behind her.', [kes, "Farewell,"]);
+    await gone("her goodbye told");
+    t.say("The stool where Kes sat stays empty.");
+    await gone("spoken of");
+    t.go("The Quay");
+    t.say("Gulls cry. You think of Kes.");
+    await gone("at the next place");
+    t.say('"Did you miss me?" asks Kes.', [kes, "Did you miss me?"]);
+    assert.deepEqual(await t.names(), ["Kes"], "back when she speaks up");
+    t.world.close();
+  }
+});
+
+await test("one who left long ago shows at home like anybody else", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  const kes = t.person("Kes", { location: "The Old Mill" });
+  assert.ok((await t.world.invoke("add_companion", { name: "Kes", class: "fighter", gender: "Female", personality: "Wry.", kind: "party" })).ok);
+  assert.ok((await t.world.invoke("dismiss_companion", { characterId: t.world.sheets().find((each) => each.name === "Kes").id })).ok);
+  t.say("Kes heads home.");
+  npcs.setNpcPlace(kes.id, { location: "The Old Mill" });
+  t.go("The Old Mill");
+  t.say("Kes looks up from the millstone.");
+  assert.deepEqual(await t.names(), ["Kes"]);
+  t.world.close();
+});
+
 await test("a name the table has not heard is not written under the face", async () => {
   const t = await table();
   t.go("The Quay");

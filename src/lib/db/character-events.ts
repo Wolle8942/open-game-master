@@ -81,6 +81,34 @@ export function insertCharacterEvent(input: {
   return mapEvent(row);
 }
 
+// A companion or guest going, as the story log keeps it. The TV reads who
+// went and when out of these (src/lib/dm/scene-people.ts), at tables that
+// played before it did too, so the words are made and read in one place.
+const LEFT_PARTY = " left the party";
+// A guest let go because the fight is over is still about, not gone.
+export const FIGHT_OVER = "the fight ended";
+
+export function leftPartySummary(name: string, reason?: string): string {
+  return `${name}${LEFT_PARTY}${reason ? `: ${reason}` : "."}`;
+}
+
+// Everyone who had a sheet as an ally and left with it, by the name on it,
+// with the seq of their last going, oldest first.
+export function listPartyLeavers(campaignId: string): Array<{ name: string; seq: number }> {
+  const rows = getDatabase()
+    .prepare(`SELECT summary, seq FROM character_events WHERE campaign_id = ? AND kind = 'story' AND instr(summary, ?) > 0 ORDER BY seq`)
+    .all(campaignId, LEFT_PARTY) as Array<{ summary: string; seq: number }>;
+  const last = new Map<string, number>();
+  for (const { summary, seq } of rows) {
+    const name = summary.slice(0, summary.indexOf(LEFT_PARTY));
+    last.delete(name);
+    if (summary !== leftPartySummary(name, FIGHT_OVER)) {
+      last.set(name, seq);
+    }
+  }
+  return [...last].map(([name, seq]) => ({ name, seq }));
+}
+
 export function listEventsForLibraryCharacter(
   libraryCharacterId: string,
   limit = 200,
