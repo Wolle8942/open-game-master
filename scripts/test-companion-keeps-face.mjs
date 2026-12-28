@@ -9,7 +9,7 @@ import { suite } from "./lib/enforce-harness.mjs";
 const { test, finish } = suite("test-companion-keeps-face");
 const { upsertNpc, getNpcByName, addNpcAlias, setNpcPortrait, setNpcVoice } = await import("../src/lib/db/npcs.ts");
 const { castPortraitFor } = await import("../src/lib/db/companion-npcs.ts");
-const { listSheets, getSheetById } = await import("../src/lib/db/sheets.ts");
+const { listSheets, getSheetById, patchSheet } = await import("../src/lib/db/sheets.ts");
 const { portraitStatus } = await import("../src/lib/portrait.ts");
 const { finalizeNewCompanion } = await import("../src/lib/dm/companion-tools.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
@@ -96,6 +96,17 @@ await test("the voice they were heard in comes along, for a companion and a gues
     assert.deepEqual(heard(sheet.id), voice, kind);
     assert.equal(heard(stranger.id), null, "a stranger is cast when they first speak");
   }
+});
+
+await test("one who left and comes back wears the face the table saw while they were away", async () => {
+  const { world, npc, recruit } = await table();
+  const other = "/uploads/painted-on-joining.png";
+  const first = await recruit();
+  patchSheet(first.id, { portrait: { url: other } });
+  assert.ok((await world.invoke("dismiss_companion", { characterId: first.id })).ok);
+  assert.equal(getNpcByName(world.campaignId, NAME).portraitUrl, FACE, "away, he looks as he did before he joined");
+  assert.equal(npc.id, getNpcByName(world.campaignId, NAME).id);
+  assert.equal((await recruit()).portrait.url, FACE);
 });
 
 finish();

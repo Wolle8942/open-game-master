@@ -8,11 +8,14 @@
 import type { Campaign } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { listNpcs } from "@/lib/db/npcs";
+import { listSheets } from "@/lib/db/sheets";
+import { personNamed } from "@/lib/dm/one-body";
 import { askReader } from "@/lib/dm/reader-call";
 import { partyFollowers, npcStateWords } from "@/lib/dm/npc-state-logic";
 import {
   parseStateReading,
   peopleNamed,
+  showsParting,
   stateGuardDue,
   stateReading,
   type GuardPerson,
@@ -44,12 +47,29 @@ export async function readStateGuard(
   if (!campaign.gameSettings.narrationGuard || !narration.trim()) {
     return null;
   }
-  const cast = listNpcs(campaign.id).filter((npc) => !npc.archived && !npc.companionSheetId);
+  const known = listNpcs(campaign.id);
+  const partyMoved = calls.some((call) => PARTY_MOVES.has(call.name));
+  // The party's own companions, read as they stand now: one this turn's
+  // dismiss_companion took out has no sheet any more. Their rows were left out
+  // of the read, so a companion whose goodbye was only told stayed in the
+  // party for good: beside the TV's map, in its fights, in its share. Asked
+  // about only when the prose names them and shows a parting, or the party
+  // moves on.
+  const allies = listSheets(campaign.id).filter((sheet) => sheet.isCompanion && !sheet.summon && !sheet.deathSaves?.dead);
+  const companions: GuardPerson[] =
+    partyMoved || showsParting(narration)
+      ? peopleNamed(
+          narration,
+          allies.map((sheet) => ({ name: sheet.name, aliases: personNamed(known, sheet.name)?.aliases ?? [], record: "a companion travelling in the party", companion: true })),
+        )
+      : [];
+  // A guest's own row is the same person, asked about once.
+  const asGuests = new Set(companions.flatMap((ally) => personNamed(known, ally.name)?.id ?? []));
+  const cast = known.filter((npc) => !npc.archived && !npc.companionSheetId && !asGuests.has(npc.id));
   const record = (npc: (typeof cast)[number]) =>
     [npcStateWords(npc.state), npc.location ? `at ${npc.location}` : ""].filter(Boolean).join(", ");
   const people: GuardPerson[] = cast.map((npc) => ({ name: npc.name, aliases: npc.aliases, record: npcStateWords(npc.state) ? record(npc) : "" }));
-  const named = peopleNamed(narration, people);
-  const partyMoved = calls.some((call) => PARTY_MOVES.has(call.name));
+  const named = [...peopleNamed(narration, people), ...companions];
   const followers = new Set(
     partyFollowers(
       cast.map((npc) => ({ id: npc.id, name: npc.name, aliases: npc.aliases, state: npc.state })),
@@ -70,7 +90,7 @@ export async function readStateGuard(
   const asked = [...named, ...(partyMoved ? along.map((npc) => people.find((person) => person.name === npc.name)).filter((person): person is GuardPerson => Boolean(person)) : [])];
   const unique = asked.filter((person, index) => asked.findIndex((other) => other.name === person.name) === index);
   const stateCalls = calls.filter((call) => call.name === "npc_state").map((call) => JSON.stringify(call.args));
-  const reply = await read(stateReading({ narration, people: unique, calls: stateCalls, heroes }));
+  const reply = await read(stateReading({ narration, people: unique, calls: stateCalls, heroes: heroes.filter((name) => !companions.some((ally) => ally.name === name)) }));
   if (reply === null) {
     console.warn(`[npc-state-guard] turn ${turn.id}: the reader call failed; nothing was checked`);
     return null;
@@ -80,8 +100,8 @@ export async function readStateGuard(
     console.warn(`[npc-state-guard] turn ${turn.id}: the reader's reply was unreadable; nothing was checked`);
     return null;
   }
-  if (reading.clashes.length || reading.unrecorded.length) {
-    console.warn(`[npc-state-guard] turn ${turn.id}: ${reading.clashes.length} clash(es), ${reading.unrecorded.length} unrecorded change(s)`);
+  if (reading.clashes.length || reading.unrecorded.length || reading.departed?.length) {
+    console.warn(`[npc-state-guard] turn ${turn.id}: ${reading.clashes.length} clash(es), ${reading.unrecorded.length} unrecorded change(s), ${reading.departed?.length ?? 0} companion(s) gone`);
   }
   return reading;
 }

@@ -607,9 +607,10 @@ export function finalizeNewCompanion(
 ): { sheet: CharacterSheet; hadEncounter: boolean } {
   const botUser = createCompanionUser(input.name);
   // Someone the party already met keeps the face they were met with; a sheet
-  // that brings its own portrait keeps that one.
+  // that brings its own portrait keeps that one. One who comes back wears
+  // what the table saw of them last: away from the party that was their row's.
   const knownFace = () => castPortraitFor(campaign.id, input.name, personality);
-  const portrait = input.portrait ?? knownFace();
+  const portrait = formerSheetIds.length ? (knownFace() ?? input.portrait) : (input.portrait ?? knownFace());
   const created = createSheet(campaign.id, botUser.id, level, { ...input, portrait }, libraryCharacterId, { companion: true });
   const marked = markSheetAsCompanion(created.id, kind, personality) ?? created;
   // And the voice they were heard in: a sheet's voice is kept apart from an

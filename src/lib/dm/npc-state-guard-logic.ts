@@ -14,11 +14,13 @@
 
 import { containsPhrase, textKey } from "../language/text-logic.ts";
 
-export type GuardPerson = { name: string; aliases: readonly string[]; record: string };
+// `companion`: an ally with a character sheet in the party. Their body is the
+// sheet's to hold, so all that is asked of them is whether they left.
+export type GuardPerson = { name: string; aliases: readonly string[]; record: string; companion?: boolean };
 
 export type StateClash = { name: string; quote: string; problem: string };
 export type StateUnrecorded = { name: string; change: string };
-export type StateReading = { clashes: StateClash[]; unrecorded: StateUnrecorded[] };
+export type StateReading = { clashes: StateClash[]; unrecorded: StateUnrecorded[]; departed?: string[] };
 
 // Words that show a body changing on screen, in the table languages the
 // sheet's users play in. Only a prefilter: a narration with none of them and
@@ -33,6 +35,23 @@ const CHANGE_WORDS = [
 export function showsStateChange(narration: string): boolean {
   const text = ` ${textKey(narration)} `;
   return CHANGE_WORDS.some((word) => text.includes(word));
+}
+
+// Words of a goodbye or a going, in the same languages and German. A
+// companion is named in most passages, so without one of them (or the party
+// moving on) a table with a companion would pay for this read every turn. A
+// word too many here costs one read; the reader decides.
+const PARTING_WORDS = [
+  "farewell", "goodbye", "good-bye", "good bye", "part ways", "parts ways", "parted ways", "take their leave", "takes his leave", "takes her leave", "takes their leave",
+  "stays behind", "stay behind", "leaves the party", "leaves you", "leave you here", "walks away", "walks off", "heads off", "sets off", "slips away", "turns to go", "on his way", "on her way", "on their way", "is gone",
+  "verabschied", "abschied", "lebewohl", "lebt wohl", "leb wohl", "auf wiedersehen", "macht's gut", "macht es gut", "mach's gut", "bis bald", "trennen sich", "trennt sich", "verlässt", "lässt euch", "zurückbleib", "bleibt zurück", "bleibt hier",
+  "macht sich auf", "macht kehrt", "wendet sich zum gehen", "zieht weiter", "zieht davon", "geht davon", "geht seiner wege", "geht ihrer wege", "eigenen weg", "verschwindet", "entfernt sich", "ist fort", "ist gegangen",
+  "addio", "arrivederci", "congeda", "se ne va", "si allontana", "resta indietro", "vi lascia", "per la sua strada",
+];
+
+export function showsParting(narration: string): boolean {
+  const text = textKey(narration).replaceAll("’", "'");
+  return PARTING_WORDS.some((word) => text.includes(textKey(word)));
 }
 
 // The tracked people the narration names, by whole name or alias.
@@ -63,7 +82,18 @@ export function stateReading(input: {
     "2. unrecorded: a person whose body changes on screen in this narration (taken prisoner, tied, chained, locked up, freed, knocked out, killed, badly wounded, disarmed, setting out with the party or parting from it) when neither their record nor this turn's npc_state calls already say so.",
     "Player characters are never reported.",
     'Reply with JSON only: {"clashes":[{"name":"who","quote":"the exact words from the narration","problem":"what the record says, in a few words"}],"unrecorded":[{"name":"who","change":"what changed, in a few words"}]}. Nothing to report: {"clashes":[],"unrecorded":[]}.',
-  ].join("\n");
+  ];
+  const companions = input.people.filter((person) => person.companion);
+  if (companions.length) {
+    system.splice(
+      4,
+      0,
+      `3. departed: a companion of the party (${companions.map((person) => person.name).join(", ")}) who leaves it in this narration: says goodbye and goes their own way, is left behind for good, or walks out. Not one who steps aside, scouts ahead, runs an errand, keeps watch or waits somewhere for the party to come back, and not one who only talks of leaving. Companions are reported here only, never under 1 or 2.`,
+    );
+    system[1] = "Report these, only when they are clear:";
+    system[system.length - 1] =
+      'Reply with JSON only: {"clashes":[{"name":"who","quote":"the exact words from the narration","problem":"what the record says, in a few words"}],"unrecorded":[{"name":"who","change":"what changed, in a few words"}],"departed":[{"name":"who"}]}. Nothing to report: {"clashes":[],"unrecorded":[],"departed":[]}.';
+  }
   const user = [
     input.heroes.length ? `Player characters (never reported): ${input.heroes.join(", ")}` : "",
     `The record, for the people the narration names:\n${input.people.map((person) => `- ${person.name}: ${person.record || "free, on their feet"}`).join("\n")}`,
@@ -73,7 +103,7 @@ export function stateReading(input: {
     .filter(Boolean)
     .join("\n\n");
   return [
-    { role: "system", content: system },
+    { role: "system", content: system.join("\n") },
     { role: "user", content: user },
   ];
 }
@@ -103,7 +133,7 @@ export function parseStateReading(reply: string, narration: string, people: read
   for (const entry of record.clashes as unknown[]) {
     const { name, quote, problem } = (entry ?? {}) as Record<string, unknown>;
     const person = personOf(name);
-    if (!person || typeof quote !== "string" || typeof problem !== "string" || textKey(quote).length < 3 || !text.includes(textKey(quote))) {
+    if (!person || person.companion || typeof quote !== "string" || typeof problem !== "string" || textKey(quote).length < 3 || !text.includes(textKey(quote))) {
       continue;
     }
     clashes.push({ name: person.name, quote: quote.trim().slice(0, 200), problem: problem.trim().slice(0, 160) });
@@ -112,12 +142,17 @@ export function parseStateReading(reply: string, narration: string, people: read
   for (const entry of record.unrecorded as unknown[]) {
     const { name, change } = (entry ?? {}) as Record<string, unknown>;
     const person = personOf(name);
-    if (!person || typeof change !== "string" || !change.trim() || unrecorded.some((seen) => seen.name === person.name)) {
+    if (!person || person.companion || typeof change !== "string" || !change.trim() || unrecorded.some((seen) => seen.name === person.name)) {
       continue;
     }
     unrecorded.push({ name: person.name, change: change.trim().slice(0, 160) });
   }
-  return { clashes: clashes.slice(0, 4), unrecorded: unrecorded.slice(0, 4) };
+  const gone = Array.isArray(record.departed) ? (record.departed as unknown[]) : [];
+  const departed = gone.flatMap((entry) => {
+    const person = personOf(((entry ?? {}) as Record<string, unknown>).name);
+    return person?.companion ? [person.name] : [];
+  });
+  return { clashes: clashes.slice(0, 4), unrecorded: unrecorded.slice(0, 4), ...(departed.length ? { departed: [...new Set(departed)] } : {}) };
 }
 
 // The note that sends the narrator back once. A clash takes the narration
@@ -126,8 +161,14 @@ export function parseStateReading(reply: string, narration: string, people: read
 export function stateGuardPrompt(reading: StateReading): string {
   const changes = reading.unrecorded.map((entry) => `- ${entry.name}: ${entry.change}`).join("\n");
   const clashes = reading.clashes.map((entry) => `- ${entry.name} (${entry.problem}). You wrote: "${entry.quote}"`).join("\n");
+  const departed = reading.departed ?? [];
   return [
-    "[Table note] The server's record of who is a prisoner, bound or down does not match your narration.",
+    changes || clashes
+      ? "[Table note] The server's record of who is a prisoner, bound or down does not match your narration."
+      : "[Table note] The server's record of who is in the party does not match your narration.",
+    departed.length
+      ? `The narration shows ${departed.join(" and ")} leaving the party, but the server still has them in it: on the party's screen, in its fights and in its share of what it earns. Call dismiss_companion for each who really left; what they are is kept for the day they return. If they are only away for a moment, leave it.`
+      : "",
     changes ? `The narration shows these changes, which no npc_state call recorded. Call npc_state for each now, with what really happened:\n${changes}` : "",
     clashes
       ? `These passages contradict the record:\n${clashes}\nIf the record is out of date because the story changed it, call npc_state to set it right. Then narrate this moment again in full, consistent with the record; your previous narration of it has been withdrawn.`

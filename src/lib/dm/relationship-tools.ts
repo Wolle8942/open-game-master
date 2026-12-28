@@ -966,6 +966,7 @@ export function handleRelationshipEnd(
     sheet,
     args.note?.trim() || endText(sheet.name, subject.name, args.reason, byNpc),
   );
+  const stillInParty = listSheets(campaign.id).some((entry) => entry.isCompanion && !entry.summon && textKey(entry.name) === textKey(subject.name));
   publishRelationshipsUpdated(campaign.id);
 
   return {
@@ -978,7 +979,7 @@ export function handleRelationshipEnd(
     standing: friendshipTier(updated.approval),
     ...(byNpc ? { by: "npc" } : {}),
     note: parting
-      ? `${sheet.name} and ${subject.name} are parted, not finished: what they are to each other stands, and ${subject.name} will feel the distance as chapters pass. Narrate the farewell.`
+      ? `${sheet.name} and ${subject.name} are parted, not finished: what they are to each other stands, and ${subject.name} will feel the distance as chapters pass. Narrate the farewell.${stillInParty ? ` This moved only the bond: ${subject.name} is still one of the party until dismiss_companion, so call it if they are leaving.` : ""}`
       : byNpc
         ? `${subject.name} betrayed ${sheet.name}, and they are over. ${subject.name}'s regard stays what it truly was${relationship.pretense?.revealed ? ", and the whole table now sees it: the warmth was an act" : ""}. Narrate it, and treat it as done.`
         : `${sheet.name} and ${subject.name} are over (${args.reason}). Narrate it, and treat it as done: ${subject.name} does not simply come back around.`,

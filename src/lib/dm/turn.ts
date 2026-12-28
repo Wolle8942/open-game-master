@@ -2544,15 +2544,17 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // a body changed on screen with no npc_state, or a line the record
       // makes impossible, sends the narrator back once. A change alone keeps
       // the narration and asks for the calls; a clash withdraws this reply's
-      // narration to be told again. A read that fails lets it all stand.
+      // narration to be told again. A companion whose goodbye was told but who
+      // is still in the party is asked for the same way, by dismiss_companion.
+      // A read that fails lets it all stand.
       const stateRead =
         !finalCall && !stateNudged && turn.narrationParts.length > 0
           ? await readStateGuard(campaign, turn, sheets.map((sheet) => sheet.name), turn.narrationParts.join("\n\n"), turnCalls(turn.conversation, toolCalls), stateReader)
           : null;
       // With no tools left, only a clash is sent: its retelling needs none,
-      // and the npc_state calls a change asks for could not be made.
-      const stateOwed = stateRead && !toolsLeft ? { ...stateRead, unrecorded: [] } : stateRead;
-      if (stateOwed && (stateOwed.clashes.length || stateOwed.unrecorded.length)) {
+      // and the calls a change asks for could not be made.
+      const stateOwed = stateRead && !toolsLeft ? { ...stateRead, unrecorded: [], departed: [] } : stateRead;
+      if (stateOwed && (stateOwed.clashes.length || stateOwed.unrecorded.length || stateOwed.departed?.length)) {
         stateNudged = true;
         if (stateOwed.clashes.length && narration && turn.narrationParts[turn.narrationParts.length - 1] === narration) {
           holdBack({ quotes: stateOwed.clashes.map((clash) => clash.quote), rests: true });
