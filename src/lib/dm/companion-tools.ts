@@ -47,7 +47,7 @@ import { portraitStatus, queueCompanionPortrait } from "@/lib/portrait";
 import { settingClassIds } from "@/lib/classes";
 import { TOLD_GENDER_HELP, TOLD_GENDERS, toldGender } from "@/lib/gender";
 import { attractionFromTold, TOLD_ATTRACTION } from "@/lib/attraction";
-import { companionNpcFor, lastingCompanion, rememberDepartingSheet } from "@/lib/db/companion-npcs";
+import { castPortraitFor, companionNpcFor, lastingCompanion, rememberDepartingSheet } from "@/lib/db/companion-npcs";
 import { getNpcByName, setNpcState, type Npc } from "@/lib/db/npcs";
 import { standsInFight } from "@/lib/dm/one-body";
 import { returningCompanion, settleReturn } from "@/lib/dm/companion-return";
@@ -605,7 +605,11 @@ export function finalizeNewCompanion(
   formerSheetIds: readonly string[] = [],
 ): { sheet: CharacterSheet; hadEncounter: boolean } {
   const botUser = createCompanionUser(input.name);
-  const created = createSheet(campaign.id, botUser.id, level, input, libraryCharacterId, { companion: true });
+  // Someone the party already met keeps the face they were met with; a sheet
+  // that brings its own portrait keeps that one.
+  const knownFace = () => castPortraitFor(campaign.id, input.name, personality);
+  const portrait = input.portrait ?? knownFace();
+  const created = createSheet(campaign.id, botUser.id, level, { ...input, portrait }, libraryCharacterId, { companion: true });
   const marked = markSheetAsCompanion(created.id, kind, personality) ?? created;
   // The class features' picks it owes, a fighting style or invocations.
   settleCompanionPicks(campaign, marked.id);
@@ -654,6 +658,7 @@ export function finalizeNewCompanion(
       // A GM-written companion's backstory is its brief, already the
       // personality; a built one's is its own.
       backstory: input.backstory && input.backstory !== personality ? input.backstory : undefined,
+      knownFace,
     });
   }
 
