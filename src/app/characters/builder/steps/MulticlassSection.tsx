@@ -1,6 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { useOfficialOnly } from "@/components/OfficialFilter";
+import { officialRows } from "@/lib/content/official-logic";
+import { withOtherBooks } from "../usePickerGroups";
 import { Trash2 } from "lucide-react";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { Select } from "@/components/ui/Select";
@@ -327,10 +330,12 @@ function ExtraClassCard({
 // level it takes reaches the pick.
 export function ExtraSubclassField({ state, entry, index }: { state: BuilderState; entry: ExtraClassRow; index: number }) {
   const t = useT();
-  const { archetypes } = useArchetypeOptions(entry.klass.id);
+  const { archetypes: everyArchetype } = useArchetypeOptions(entry.klass.id);
+  const officialOnly = useOfficialOnly();
   const groups = useMemo<PickerGroup[]>(() => {
     const builtIn = subclassNamesFor(entry.klass.id);
     const known = new Set(builtIn.map(textKey));
+    const archetypes = officialRows(everyArchetype, officialOnly, [entry.subclass]);
     const others = archetypes.filter((archetype) => !known.has(textKey(archetype.name)));
     return [
       { label: null, options: [{ id: "", name: t("None yet") }] },
@@ -350,13 +355,13 @@ export function ExtraSubclassField({ state, entry, index }: { state: BuilderStat
         ? [{ label: t("More subclasses"), options: others.map((archetype) => ({ id: archetype.name, name: archetype.name, infoText: archetype.desc })) }]
         : []),
     ];
-  }, [entry.klass.id, archetypes, t]);
+  }, [entry.klass.id, entry.subclass, everyArchetype, officialOnly, t]);
   const blurb = entry.subclass ? subclassBlurb(entry.klass.id, entry.subclass) : "";
   return (
     <Field label={t("{class} subclass", { class: entry.klass.name })} className="mt-3">
       <OptionPicker
         value={entry.subclass}
-        groups={groups}
+        groups={withOtherBooks(groups, everyArchetype)}
         placeholder={t("None yet")}
         className={inputClass}
         onChange={(name) => state.changeExtraSubclass(index, name)}

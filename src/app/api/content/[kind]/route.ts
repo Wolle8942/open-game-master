@@ -82,6 +82,7 @@ export async function GET(
     // labeled with what they need; every picker that puts one into play
     // does not (issue #570, src/lib/content/levelup-logic.ts).
     levelUp: scope.levelUp,
+    officialOnly: url.searchParams.get("official") === "1",
     unoffered: url.searchParams.get("all") === "1" || mechanics,
     ...(Number.isFinite(limitRaw) ? { limit: limitRaw } : {}),
     ...(Number.isFinite(offsetRaw) ? { offset: offsetRaw } : {}),

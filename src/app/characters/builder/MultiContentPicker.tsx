@@ -5,6 +5,7 @@ import { Check, Loader2, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { BookLine } from "@/components/ui/BookLine";
+import { OfficialFilter, useOfficialOnly } from "@/components/OfficialFilter";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { describeContentEntry, spellSummary } from "@/lib/help";
 import { useContentSearch, type PickerEntry } from "./useContentSearch";
@@ -41,8 +42,9 @@ export default function MultiContentPicker({
   const t = useT();
   const tp = useTp();
   const locale = useLocale();
-  const { query, setQuery, results, setResults, open, setOpen, loading, unavailable, failed, unadmitted } =
-    useContentSearch(kind, extraParams);
+  const officialOnly = useOfficialOnly();
+  const { query, setQuery, results, setResults, open, setOpen, loading, unavailable, packMissing, failed, unadmitted } =
+    useContentSearch(kind, officialOnly ? { ...extraParams, official: "1" } : extraParams);
   const [pending, setPending] = useState<MultiPick[]>([]);
   const container = useRef<HTMLDivElement>(null);
 
@@ -107,6 +109,7 @@ export default function MultiContentPicker({
           <Loader2 className="absolute right-3 top-2.5 size-4 animate-spin text-stone-500" />
         ) : null}
       </div>
+      {open && !packMissing && !failed ? <OfficialFilter className="mt-1" /> : null}
       {open && (results.length || trimmedQuery || unavailable) ? (
         <ul className="mt-1 max-h-48 overflow-y-auto rounded-lg panel panel-smoke">
           {results.map((entry) => {

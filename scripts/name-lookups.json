@@ -1775,6 +1775,8 @@
     "lib/content/scope.ts#keyed": [["key",1,"the pack's English ability and proficiency labels; baked spells by textKey"]],
     "lib/content/scope.ts#partial": [["identity",1,"an asker's entry among the names the table already admits, by whole name"]],
     "lib/content/scope.ts#whole-single": [["key",1,"a subclass's class id compared as stored"]],
+    "lib/content/official-logic.ts#keyed": [["identity",1,"a row the character already holds, by its whole id or whole name, textKey on both sides; a miss is a row not offered"]],
+    "lib/content/official-logic.ts#partial": [["key",1,"document slugs"],["identity",1,"a row the character already holds, by its whole id or whole name, textKey on both sides; a miss is a row not offered"]],
     "lib/content/spell-overrides.ts#keyed": [["key",2,"the pack's English ability and proficiency labels; baked spells by textKey"]],
     "lib/content/spell-overrides.ts#partial": [["key",5,"pack documents and authored rows by name"],["pattern",1,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"]],
     "lib/content/spell-overrides.ts#whole": [["key",1,"spell schools"]],

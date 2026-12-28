@@ -21,6 +21,8 @@ import type {
   RaceOption,
 } from "./useBuilderOptions";
 import { textKey } from "@/lib/language/text-logic";
+import { isOfficialOption, officialRows } from "@/lib/content/official-logic";
+import { useOfficialOnly } from "@/components/OfficialFilter";
 
 export const ALIGNMENTS = ["LG", "NG", "CG", "LN", "N", "CN", "LE", "NE", "CE"];
 
@@ -165,18 +167,32 @@ function shownOption<T extends { name: string; packName?: string }>(
   return entry.packName ? entry.name : contentName(table, entry.name, locale);
 }
 
+// The groups marked for the filter when the whole list has a row it hides
+// (a filtered list no longer shows one, and still needs the way back). One
+// group list per input, so the steps' own memos over it hold.
+const marked = new WeakMap<PickerGroup[], PickerGroup[]>();
+export function withOtherBooks(groups: PickerGroup[], rows: Array<{ documentSlug?: string; genres?: readonly string[] }>): PickerGroup[] {
+  if (rows.every((row) => isOfficialOption(row))) {
+    return groups;
+  }
+  const known = marked.get(groups) ?? groups.map((group) => ({ ...group, otherBooks: true }));
+  marked.set(groups, known);
+  return known;
+}
+
 export function usePickerGroups({
-  races,
+  races: everyRace,
   rawRaces,
-  classes,
+  classes: everyClass,
   rawClasses,
-  backgrounds,
+  backgrounds: everyBackground,
   pack,
   genre,
   klass,
   subclass,
   effectiveLevel,
-  archetypes,
+  archetypes: everyArchetype,
+  chosen,
 }: {
   races: Reskinned<RaceOption>[];
   rawRaces: RaceOption[];
@@ -189,9 +205,21 @@ export function usePickerGroups({
   subclass: string;
   effectiveLevel: number;
   archetypes: ArchetypeOption[];
+  // The race and background picked, by id: "Official content only" keeps
+  // their rows, as it does the class's and the subclass's.
+  chosen: { race: string; background: string };
 }) {
   const locale = useLocale();
   const t = useT();
+  const officialOnly = useOfficialOnly();
+  const races = useMemo(() => officialRows(everyRace, officialOnly, [chosen.race]), [everyRace, officialOnly, chosen.race]);
+  const classId = klass?.id ?? "";
+  const classes = useMemo(() => officialRows(everyClass, officialOnly, [classId]), [everyClass, officialOnly, classId]);
+  const backgrounds = useMemo(
+    () => officialRows(everyBackground, officialOnly, [chosen.background]),
+    [everyBackground, officialOnly, chosen.background],
+  );
+  const archetypes = useMemo(() => officialRows(everyArchetype, officialOnly, [subclass]), [everyArchetype, officialOnly, subclass]);
   const steered = genre && genre !== "custom" && genre !== "high_fantasy" ? genre : null;
   const recommendedLabel = t("Recommended for this setting");
 
@@ -462,10 +490,12 @@ export function usePickerGroups({
   return {
     alignmentGroups,
     alignmentInfo: t("Alignment is a two-word shorthand for how your character treats rules (lawful, neutral, chaotic) and other people (good, neutral, evil). It binds nothing: it is a note to yourself and to the GM about how this person tends to act, and characters drift over a campaign. Pick the one that sounds most like them and stop worrying about it."),
-    raceGroups,
-    classGroups,
-    subclassGroups,
-    backgroundGroups,
+    raceGroups: withOtherBooks(raceGroups, everyRace),
+    classGroups: withOtherBooks(classGroups, everyClass),
+    // Below the subclass level nothing is offered, so there is nothing to
+    // filter either.
+    subclassGroups: withOtherBooks(subclassGroups, gate.locked ? [] : everyArchetype),
+    backgroundGroups: withOtherBooks(backgroundGroups, everyBackground),
     // Whether the subclass picker has anything to offer at this level.
     offersSubclass: builtInSubclasses.length > 0 || packOnlyArchetypes.length > 0,
     // The level the class picks its subclass at, while this level is below

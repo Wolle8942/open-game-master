@@ -14,6 +14,7 @@
 //
 // Pure, no JSX, so scripts/test-any-list-picks.mjs drives it.
 import type { ClassSpellGrants } from "@/lib/srd/class-spell-grants";
+import { isOfficialSpell } from "@/lib/content/official-logic";
 import { textKey } from "@/lib/language/text-logic";
 
 export type AnyListGroup = {
@@ -308,6 +309,7 @@ export type AnyListTile = {
   data?: Record<string, unknown>;
   slug?: string;
   homebrew?: boolean;
+  otherBook?: boolean;
   source?: string;
 };
 
@@ -342,6 +344,7 @@ export function anyListTiles(input: {
         data: row.data,
         slug: row.slug,
         homebrew: row.source === "homebrew",
+        otherBook: !isOfficialSpell(row),
         ...(row.document && row.documentSlug !== "wotc-srd" ? { source: row.document } : {}),
       },
     ];

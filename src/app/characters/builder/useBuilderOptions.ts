@@ -45,7 +45,7 @@ export {
 // oath actually does before committing to it.
 // `workshop`: a subclass from the table's (or your own) workshop, with its
 // features listed by level; the rest are the content pack's.
-export type ArchetypeOption = { id: string; name: string; desc: string; workshop?: boolean; features?: string };
+export type ArchetypeOption = { id: string; name: string; desc: string; documentSlug?: string; workshop?: boolean; features?: string };
 
 // Loads race/class/background options from the Open5e content pack with the
 // bundled SRD data as fallback (and as the shape contract). `keepRaceId` is
@@ -262,6 +262,7 @@ export function useArchetypeOptions(classId: string): {
               id: row.slug,
               name: row.name,
               desc: String(contentReadingData(row)?.desc ?? ""),
+              documentSlug: row.documentSlug,
               ...(workshop ? { workshop: true } : {}),
               ...(table
                 ? {

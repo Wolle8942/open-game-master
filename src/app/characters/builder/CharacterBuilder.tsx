@@ -1,5 +1,7 @@
 "use client";
 import { carriedItemLabel } from "@/lib/content/item-labels";
+import { useOfficialOnly } from "@/components/OfficialFilter";
+import { isOfficialSpell, officialRows } from "@/lib/content/official-logic";
 
 import { ContentScopeProvider } from "@/lib/content-scope";
 import { Loader2 } from "lucide-react";
@@ -362,6 +364,7 @@ function CharacterBuilderForm({
   // and the gates below flag a picked feat a later choice broke.
   const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial?.feats);
   const actions = builderActions(state, klass, race, background);
+  const officialOnly = useOfficialOnly();
   const pickers = usePickerGroups({
     races,
     rawRaces,
@@ -375,6 +378,7 @@ function CharacterBuilderForm({
     // The first class's own levels open its subclass pick (backlog F9).
     effectiveLevel: derived.primaryLevel,
     archetypes,
+    chosen: { race: race?.id ?? "", background: background?.id ?? "" },
   });
 
   const capabilities = useCapabilities();
@@ -504,7 +508,8 @@ function CharacterBuilderForm({
     background,
     offered,
     subclasses: pickers.subclassGroups.flatMap((group) => group.options.map((option) => option.id)).filter(Boolean),
-    spellPool,
+    // "Choose for me" picks from what the pickers show.
+    spellPool: officialRows(spellPool, officialOnly, [], isOfficialSpell),
     // A quiz character opens on the last step, where every part shows with
     // a way back to it.
     onDone: (done) => {

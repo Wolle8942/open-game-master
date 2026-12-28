@@ -101,6 +101,7 @@ export function AncestryStep({
       raceGroups.map((group) => ({
         label: group.label,
         recommended: group.recommended,
+        otherBooks: group.otherBooks,
         options: group.options.flatMap((option) => {
           const slide = slides.find((candidate) => candidate.id === option.id);
           if (!slide) {

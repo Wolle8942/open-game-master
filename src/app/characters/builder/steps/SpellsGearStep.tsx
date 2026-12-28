@@ -1,6 +1,7 @@
 "use client";
 
 import { hasMessage } from "@/lib/i18n/translate";
+import { isOfficialSpell } from "@/lib/content/official-logic";
 import { Star } from "lucide-react";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { SpellBook, type SpellTile } from "@/components/sheet/SpellBook";
@@ -659,6 +660,7 @@ export function SpellsSection({
         data: row?.data,
         slug: row?.slug,
         homebrew: row?.source === "homebrew",
+        otherBook: row ? !isOfficialSpell(row) : false,
         ...(level === 0 && isRacial(name)
           ? { note: t("From your race") }
           : isFeat(name)

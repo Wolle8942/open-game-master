@@ -41,6 +41,7 @@ import { checklistSpellsOn } from "@/lib/srd/spell-lists";
 import type { SqliteDatabase } from "@/lib/db/driver";
 import { isTwinSlug, needsOfSlug, offeredSlug, servedSlug } from "@/lib/content/levelup";
 import { offeredInPlay } from "@/lib/content/levelup-logic";
+import { isOfficialSpell, OFFICIAL_DOCUMENTS_SQL } from "@/lib/content/official-logic";
 import { mechanicsNeeded, type Need } from "@/lib/content/needs-logic";
 
 export { itemWeightByName, repairedWeight } from "@/lib/content/item-weights";
@@ -106,6 +107,10 @@ type SearchOptions = {
   // The table plays the Level Up add-on (gameSettings.levelUp), so what it
   // brings is offered with the rest.
   levelUp?: boolean;
+  // The picker's "Official content only" (src/lib/content/official-logic.ts):
+  // read by the lists that come in pages (spells, items, feats), since a page
+  // filtered in the browser would come up short.
+  officialOnly?: boolean;
 };
 
 const DEFAULT_LIMIT = 50;
@@ -318,6 +323,7 @@ export function searchSpells(
         // reads them (spellOnListKey): a substring match offered a paladin the
         // pack's "anti-paladin" spells, which the level-up then refused.
         (!classSlug || spellOnListKey(classSlug, row)) &&
+        (!options.officialOnly || isOfficialSpell(row)) &&
         (options.level === undefined || (options.exactLevel ? row.level === options.level : row.level <= options.level)) &&
         (!schools.length || schools.includes(row.school.toLowerCase())) &&
         (!options.attack || /\bspell attack\b/i.test(String(row.data.desc ?? ""))) &&
@@ -547,7 +553,8 @@ export function searchItems(
   const db = getContentDb();
   const rows: ItemEntry[] = [];
   if (db) {
-    const slugs = foundSlugs(db, "items", options.kind ? { clauses: [CARRIED_SQL, "kind = ?"], params: [options.kind] } : { clauses: [CARRIED_SQL], params: [] }, options);
+    const clauses = [CARRIED_SQL, ...(options.officialOnly ? [OFFICIAL_DOCUMENTS_SQL] : [])];
+    const slugs = foundSlugs(db, "items", options.kind ? { clauses: [...clauses, "kind = ?"], params: [options.kind] } : { clauses, params: [] }, options);
     const found = packPage<{
       slug: string;
       name: string;
@@ -622,13 +629,14 @@ function searchSimpleTable(
 }
 
 export function searchFeats(options: SearchOptions = {}): ContentEntry[] {
-  const served = searchSimpleTable("feats", options);
+  const official = options.officialOnly ? ` AND ${OFFICIAL_DOCUMENTS_SQL}` : "";
+  const served = searchSimpleTable("feats", { ...options, ...(official ? { extraWhere: OFFICIAL_DOCUMENTS_SQL } : {}) });
   // Every name the pack serves for this search, on any page, so ODM's own
   // feats fill only what the pack lacks (src/lib/content/authored-feats.ts).
   const packRows = options.offset
     ? []
     : (getContentDb()
-        ?.prepare(`SELECT name FROM feats WHERE ${PLAYED_DOCUMENTS_SQL}`)
+        ?.prepare(`SELECT name FROM feats WHERE ${PLAYED_DOCUMENTS_SQL}${official}`)
         .all() as Array<{ name: string }> | undefined) ?? [];
   const packNames = packRows.map((row) => row.name);
   return asOneList([
