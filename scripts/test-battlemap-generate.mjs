@@ -184,6 +184,29 @@ test("a token with no spawn stands on open ground of its own, never on nothing",
   assert.deepEqual(party[0], map.pcSpawns[0]);
 });
 
+test("a town is streets and houses in one piece, with nothing growing in it", () => {
+  for (const scene of ["town", "city", "market"]) {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const map = generateBattleMap({ seed, scene, pcCount: 4, enemyCount: 4 });
+      const context = `${scene}, seed ${seed}`;
+      assert.equal(map.theme, "field", context);
+      assert.ok(!map.terrain.includes(TERRAIN.difficult) && !map.terrain.includes(TERRAIN.water), context);
+      // A house stands on the rim, never as a clump in the street.
+      const middle = Math.floor(map.height / 2);
+      assert.ok(!map.terrain.slice(middle * map.width + 1, (middle + 1) * map.width - 1).includes(TERRAIN.wall), context);
+      const houses = [...map.terrain].filter((ch) => ch === TERRAIN.wall).length - 2 * (map.width + map.height) + 4;
+      assert.ok(houses >= 8, `${context}: ${houses} house tiles`);
+      const clear = generateBattleMap({ seed, scene, pcCount: 4, enemyCount: 4, building: true });
+      assert.equal([...clear.terrain].filter((ch) => ch === TERRAIN.wall).length, 2 * (map.width + map.height) - 4, `${context}: a house in the square`);
+    }
+  }
+  // Somebody who names the theme outright still gets it.
+  assert.equal(
+    generateBattleMap({ ...base, scene: "city", theme: "field" }).terrain,
+    generateBattleMap({ ...base, scene: "plains" }).terrain,
+  );
+});
+
 test("mulberry32 is deterministic", () => {
   const a = mulberry32(42);
   const b = mulberry32(42);

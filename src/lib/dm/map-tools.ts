@@ -42,6 +42,7 @@ import { planTeleportFx } from "@/lib/battlemap/fx-plan";
 import { placeTeleported } from "@/lib/dm/teleport-place";
 import { publishFx } from "@/lib/dm/fx";
 import { buildingSkin, drawBuilding, holdsBuilding, type BuildingPlan } from "@/lib/battlemap/building";
+import { groundAround } from "@/lib/dm/ground-around";
 import { sceneSkin } from "@/lib/battlemap/skins";
 import {
   defaultAmbient,
@@ -194,7 +195,10 @@ export function createBattleMapForEncounter(
 ): { map: BattleMap; formation: string; distance?: string; building?: string; features?: string; positions?: string } | null {
   const location = getCurrentLocation(campaign.id);
   const askedTiles = distanceFeet ? Math.max(1, Math.round(distanceFeet / TILE_FEET)) : undefined;
-  const ground = scene ?? location?.ambience?.bed ?? null;
+  const own = scene ?? location?.ambience?.bed ?? null;
+  // An inn's yard, and a street nobody gave a kind, lie in the town around
+  // them (ground-around.ts), not on a meadow.
+  const ground = own === null || (building && !holdsBuilding(own)) ? groundAround(campaign.id, Boolean(building)) : own;
   // The place's own painted map, where one is read (place-board.ts). A fight
   // on other ground than the place's, or around a building it stands in, is
   // not on that map.
@@ -210,9 +214,8 @@ export function createBattleMapForEncounter(
     : null;
   const drawn = onPlace ?? generateBattleMap({
     seed: fnv1a(encounter.id),
-    // The place itself may be the building: an inn's own ambience would draw
-    // the yard as more inn, so the ground outside it is open ground.
-    scene: building && !holdsBuilding(ground) ? null : ground,
+    scene: ground,
+    building: Boolean(building),
     pcCount: sheets.length + allies.length,
     enemyCount: enemies.length,
     enemyDistanceTiles: askedTiles,
@@ -284,7 +287,7 @@ export function createBattleMapForEncounter(
       lights: generated.lights,
       seed: fnv1a(encounter.id),
       ...(place && onPlace ? { backdrop: { path: place.path, transform: DEFAULT_BACKDROP_TRANSFORM } } : {}),
-      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme) : sceneSkin(campaign.gameSettings.genre, ground),
+      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme, ground) : sceneSkin(campaign.gameSettings.genre, ground),
       ...(dressed?.labels.length ? { scene: { labels: dressed.labels.map((label) => ({ ...label, dmOnly: false })) } } : {}),
     });
     if (onPlace) {

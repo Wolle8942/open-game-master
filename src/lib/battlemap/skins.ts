@@ -231,6 +231,17 @@ export const SKINS: Skin[] = [
     sets: ["tavern", "kitchen"], favour: ["table-round", "stool", "keg-rack", "barrel", "chair"],
     wallDensity: 0.3, scatterDensity: 0.08, scatterDecalDensity: 0.05,
   },
+  {
+    id: "town-street", name: "Town street",
+    note: "Cobbles between plastered houses, carts and crates.",
+    bind: { ".": "cobblestone-street", "#": "wall-stucco", "~": "water-shallow-clear", ",": "rough-debris-crates", "+": "door-wood-plain", "|": "lowwall-crate-stack" },
+    floorSpan: 2.4, roughSpan: 2.2, waterSpan: 3, wallSpan: 1.6, wallTint: "#8f8677", grade: "rgba(255,225,175,.12)", glow: false,
+    patch: { id: "cobblestone-wet", span: 3, t: 0.62, alpha: 0.4 },
+    wallDecals: "wall-stone", shoreDecals: "water", roughDecals: "rough", ground: "stone",
+    shore: ["shore-wet-sand"], lip: ["edge-mortar-lip","edge-damp-stain"], fringe: ["rough-gravel-spill"],
+    sets: ["market"], favour: ["barrel", "crate", "sacks"],
+    wallDensity: 0.24, scatterDensity: 0.04, scatterDecalDensity: 0.05,
+  },
   // ---- the other settings (docs/visual-overhaul-plan.md 8b.1) ----
   {
     id: "cp-street", name: "Neon street", genre: "cyberpunk", theme: "interior",
@@ -467,14 +478,21 @@ export function mapSkinKey(skin: MapSkin | null | undefined): string {
 
 // The scenes with a skin of their own. A theme is only as fine as "interior",
 // whose default is the stone dungeon, so a brawl in a taproom was fought among
-// weapon racks and cannons.
-const SKIN_BY_SCENE: Record<string, string> = { tavern: "tavern", tavern_quiet: "tavern" };
+// weapon racks and cannons; and a street is a "field", whose default is a
+// meadow with hedges, so a fight outside a city tavern was fought in a wood.
+const SKIN_BY_SCENE: Record<string, { id: string; over: string }> = {
+  tavern: { id: "tavern", over: "interior" },
+  tavern_quiet: { id: "tavern", over: "interior" },
+  town: { id: "town-street", over: "field" },
+  city: { id: "town-street", over: "field" },
+  market: { id: "town-street", over: "field" },
+};
 
 // What a new fight's map wears for its scene, or null for the theme's default.
 // A setting with skins of its own keeps them: its bar is no fantasy taproom.
 export function sceneSkin(genre: string | null | undefined, scene: string | null | undefined): MapSkin | null {
-  const id = scene ? SKIN_BY_SCENE[scene] : undefined;
-  return id && !skinFor(genre, "interior").genre ? { id, bind: {} } : null;
+  const own = scene ? SKIN_BY_SCENE[scene] : undefined;
+  return own && !skinFor(genre, own.over).genre ? { id: own.id, bind: {} } : null;
 }
 
 // The skin a map is painted with: the one it names (else the default for its

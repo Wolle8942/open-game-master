@@ -6,7 +6,7 @@ import {
   tilesBetweenSides,
   type GeneratedMap,
 } from "@/lib/battlemap/generate";
-import { skinFor, type MapSkin } from "@/lib/battlemap/skins";
+import { sceneSkin, skinFor, type MapSkin } from "@/lib/battlemap/skins";
 import { TERRAIN, blocksMove, tileIndex, type XY } from "@/lib/battlemap/types";
 
 // A fight that opens inside a building on an outdoor place (issue 743): a
@@ -381,7 +381,9 @@ export function drawBuilding(
 // A hedge or a tree clump is no house wall, and those skins paint a wall as
 // soft green, so the walls go to timber. The other settings' field skins are
 // already built things (a container yard, a gaslit street), and so keep their own.
-export function buildingSkin(genre: string | null | undefined, theme: string | null | undefined): MapSkin | null {
+// In a town the ground keeps its cobbles around the house.
+export function buildingSkin(genre: string | null | undefined, theme: string | null | undefined, scene?: string | null): MapSkin | null {
   const base = skinFor(genre, theme);
-  return base.genre ? null : { id: "", bind: { "#": "wall-wood-log", "+": "door-wood-plain" } };
+  const ground = sceneSkin(genre, scene);
+  return base.genre ? null : { id: ground?.id ?? "", bind: { "#": "wall-wood-log", "+": "door-wood-plain" } };
 }

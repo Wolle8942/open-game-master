@@ -549,6 +549,28 @@ await test("a fight in a taproom is painted as a tavern, not as the stone dungeo
   assert.equal(sceneSkin(null, null), null);
 });
 
+await test("a fight in a street is painted as one, and an inn in a city has the city outside", async () => {
+  const street = await world.invoke("start_encounter", { enemies: [{ monster: "goblin" }], scene: "city" });
+  assert.equal(street.ok, true, street.error);
+  assert.deepEqual(boardNow().map.skin, { id: "town-street", bind: {} });
+  close();
+  assert.equal(sceneSkin("steampunk", "city"), null, "a setting with a street of its own keeps it");
+
+  const id = world.campaignId;
+  const before = getCurrentLocation(id);
+  upsertCurrentLocation({ campaignId: id, name: "Probestadt", layoutDescription: "", connections: [] });
+  setLocationLinks(getCurrentLocation(id).id, { ambience: { bed: "city", music: "" } });
+  upsertCurrentLocation({ campaignId: id, name: "Probeschenke", layoutDescription: "", connections: ["Probestadt"] });
+  setLocationLinks(getCurrentLocation(id).id, { ambience: { bed: "tavern", music: "" } });
+  const siege = await world.invoke("start_encounter", { enemies: [{ monster: "goblin" }], building: { enemySide: "south" } });
+  assert.equal(siege.ok, true, siege.error);
+  assert.deepEqual(boardNow().map.skin, { id: "town-street", bind: { "#": "wall-wood-log", "+": "door-wood-plain" } });
+  close();
+  if (before) {
+    upsertCurrentLocation({ campaignId: id, name: before.name, layoutDescription: before.layoutDescription, connections: before.connections });
+  }
+});
+
 await test("the GM is told when to use it, and the compact cut keeps what the engine reads", () => {
   const compact = compactTool(startEncounterTool).function.parameters.properties.building;
   assert.match(compact.description, /Party inside a building, enemies outside on enemySide/);
