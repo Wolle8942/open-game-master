@@ -1,3 +1,4 @@
+import type { PlaceBoard } from "@/lib/battlemap/place-board-logic";
 import type { LocalTextModelId, TextProvider } from "@/lib/text-models";
 
 // A picture's shape, and how long the model may spend on it.
@@ -75,6 +76,9 @@ export type GeneratedImage = {
   elapsedSeconds?: number;
   seed?: number;
   warnings?: string[];
+  // On a place's map: the battle board read off it (src/lib/dm/place-board.ts),
+  // or null when it holds none, so it is not read again.
+  board?: PlaceBoard | null;
 };
 
 // Who writes a campaign's story, and where that model is reached.

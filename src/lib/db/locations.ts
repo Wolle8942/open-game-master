@@ -1,3 +1,4 @@
+import type { PlaceBoard } from "@/lib/battlemap/place-board-logic";
 import { textKey } from "@/lib/language/text-logic";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { parseNpcState, partyFollowers } from "@/lib/dm/npc-state-logic";
@@ -478,6 +479,19 @@ export function replaceMapPicture(campaignId: string, oldUrl: string, image: Gen
     }
   }
   return shown;
+}
+
+// The battle board read off a map, kept on every copy of that map the
+// campaign has. Not a change to the places, so nothing is announced.
+export function setMapBoard(campaignId: string, url: string, board: PlaceBoard | null): void {
+  const withBoard = (image: GeneratedImage) => (image.url === url ? { ...image, board } : image);
+  for (const place of listLocations(campaignId)) {
+    const kept = listKeptMaps(place.id);
+    if (place.mapImage && [place.mapImage, ...kept].some((image) => image.url === url)) {
+      const stored: StoredMap = { ...withBoard(place.mapImage), ...(kept.length ? { kept: kept.map(withBoard) } : {}) };
+      getDatabase().prepare(`UPDATE locations SET map_image_json = ? WHERE id = ?`).run(JSON.stringify(stored), place.id);
+    }
+  }
 }
 
 function writeStoredMap(locationId: string, image: StoredMap | null): boolean {

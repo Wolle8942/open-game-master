@@ -175,6 +175,7 @@ import { isHeldPark, registerNamedHeldRunner, runHeld } from "@/lib/dm/held-call
 import { BACKSTOP_CALL, backstopWaiting } from "@/lib/dm/backstop-calls";
 import { beginFirstTurns, beginTurnsOf, carryStoredSaves, costLostTurns } from "@/lib/dm/turns-begin";
 import { castingTurnBudget } from "@/lib/dm/long-casting";
+import { emptyPlaceBoard } from "@/lib/dm/place-board";
 import { endEncounterTool, endTurnTool, enemyAttackTool, startEncounterTool, type ToolDef } from "@/lib/dm/encounter-tool-defs";
 import { RUN_PREPARED_ENCOUNTER, runPreparedEncounter } from "@/lib/dm/prepared-encounter-tool";
 import { asEventTurn, fireFightEvents } from "@/lib/dm/fight-events";
@@ -589,6 +590,7 @@ function handleStartEncounter(
   // A mercenary wary of the party asks its share first (party-conduct.ts).
   const shares = askShares(campaign);
   publishEncounter(campaign.id);
+  void emptyPlaceBoard(campaign, encounter.id);
   // The fight's card: the opening line in ember, "Ambush" when the party
   // was caught, with the combat sting (SceneTitle.tsx).
   const enemiesSurprised = enemies.some((enemy) => encounter.surprisedIds.includes(enemy.id));

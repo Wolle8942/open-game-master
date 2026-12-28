@@ -85,6 +85,15 @@ export function normalizeBackdrop(path: unknown, transform: unknown): Backdrop |
   return { path, transform: normalizeBackdropTransform(transform) };
 }
 
+const PLACE_PATH = /^\/uploads\/place-[a-f0-9-]{36}\.png$/;
+
+// Whether a board's backdrop is its place's own map (place-board-logic.ts):
+// its walls are the picture's, so the board draws no walls, lights or shade
+// of its own there.
+export function isPlaceBackdrop(path: string | null | undefined): boolean {
+  return Boolean(path && PLACE_PATH.test(path));
+}
+
 // Where the image lands, in the same pixel space the tile grid is drawn in.
 // The natural fit is the whole board; scale grows it about its centre so
 // zooming does not also walk it off the corner, and the offset is applied in

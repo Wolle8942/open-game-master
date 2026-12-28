@@ -357,8 +357,14 @@ async function start(options: HarnessStartOptions) {
     },
   });
   return {
-    send(text: string) {
-      program.write(JSON.stringify({ type: "user", message: { role: "user", content: text } }));
+    send(text: string, pictures: readonly string[] = []) {
+      const shown = pictures.map((url) => {
+        // data:<type>;base64,<data>
+        const [head, data] = url.split(",");
+        return { type: "image", source: { type: "base64", media_type: head.split(/[:;]/)[1], data } };
+      });
+      const content = shown.length ? [...shown, { type: "text", text }] : text;
+      program.write(JSON.stringify({ type: "user", message: { role: "user", content } }));
     },
     close() {
       closed = true;

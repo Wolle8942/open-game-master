@@ -184,7 +184,8 @@ async function start(options: HarnessStartOptions) {
   };
 
   return {
-    send(text: string) {
+    send(text: string, pictures: readonly string[] = []) {
+      if (pictures.length) log("pictures", pictures.length);
       runTurn(text).catch((error) => {
         if (!closed) {
           options.onEvent({ type: "error", kind: "crash", message: error instanceof Error ? error.message : String(error) });

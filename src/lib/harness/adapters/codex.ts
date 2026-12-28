@@ -451,11 +451,11 @@ async function start(options: HarnessStartOptions) {
   options.onEvent({ type: "ready", tools: [] });
 
   return {
-    send(text: string) {
+    send(text: string, pictures: readonly string[] = []) {
       peer
         .request("turn/start", {
           threadId,
-          input: [{ type: "text", text }],
+          input: [...pictures.map((url) => ({ type: "image", url })), { type: "text", text }],
           approvalPolicy: "never",
           sandboxPolicy: { type: "readOnly" },
           ...(options.model ? { model: options.model } : {}),

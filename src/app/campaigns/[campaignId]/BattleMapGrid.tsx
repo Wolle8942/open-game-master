@@ -35,7 +35,7 @@ import { recoilFor, seedOf, type Shake } from "@/lib/battlemap/delivery";
 import type { MapDrawing, MapLabel } from "@/lib/battlemap/scene";
 import { FxLayer, useFxPlayer } from "@/app/campaigns/[campaignId]/BoardFx";
 import { ParticleCanvas, type ParticleHandle } from "@/components/ParticleCanvas";
-import { backdropRect } from "@/lib/battlemap/backdrop";
+import { backdropRect, isPlaceBackdrop } from "@/lib/battlemap/backdrop";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import type { PlayerMapView } from "@/lib/battlemap/view";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -552,7 +552,7 @@ export const BattleMapGrid = memo(
           />
         ) : null}
         {catcher}
-        {view.lights.map((light, index) => (
+        {(isPlaceBackdrop(view.backdrop?.path) ? [] : view.lights).map((light, index) => (
           <circle
             key={`light-${index}`}
             cx={light.x * TILE + TILE / 2}

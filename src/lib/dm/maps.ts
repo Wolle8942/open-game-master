@@ -6,6 +6,7 @@ import { settingHere } from "@/lib/realms/realm-here";
 import { publishPersisted } from "@/lib/events";
 import { pictureFailureReason, publishMediaStatus } from "@/lib/dm/images";
 import { mapPeopleOn } from "@/lib/dm/map-people";
+import { readPlaceBoard } from "@/lib/dm/place-board";
 import { mapChangePrompt, plannedWith, withChanges, type MapOrder, type MapPlan } from "@/lib/dm/map-read-logic";
 import { patchedPicture } from "@/lib/picture-patch";
 import { isGeneratedImagePath } from "@/lib/uploads";
@@ -126,6 +127,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
           for (const place of replaceMapPicture(campaign.id, source.url, image)) {
             publishPersisted(campaign.id, "location_map_ready", { locationId: place, image });
           }
+          void readPlaceBoard(current, locationId);
           return;
         }
         if (!plan.instead || !isGeneratedImagePath(source.url)) {
@@ -161,6 +163,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
         locationId: location.id,
         image,
       });
+      void readPlaceBoard(current, location.id);
     } catch (error) {
       const reason = pictureFailureReason(error);
       publishMediaStatus(campaign.id, "map", locationId, "failed", reason);

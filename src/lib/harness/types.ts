@@ -169,7 +169,9 @@ export type HarnessStartOptions = {
 
 export type HarnessSession = {
   // Sends one user message. The first call starts the turn.
-  send(text: string): void;
+  // `pictures` (data URLs) go with a plain completion's question, to a
+  // program whose adapter can hand them over; the others drop them.
+  send(text: string, pictures?: readonly string[]): void;
   // Ends the program and releases everything it holds.
   close(): void;
 };
