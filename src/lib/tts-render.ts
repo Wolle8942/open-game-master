@@ -108,12 +108,13 @@ function renderClip(request: SpeechRequest, backend: TtsBackend, limit: number, 
 // Every request's audio, in order. `onAudio` is handed the passage as it is
 // made, in the order it is heard: the clip being waited on part by part, for
 // a server that sends one before it is finished, and a clip behind it as
-// soon as every clip before it is done. The first failure stops the passage:
+// soon as every clip before it is done, each with its place among the
+// requests. The first failure stops the passage:
 // nothing new is started, and the error is the caller's.
 export async function renderSpeech(
   requests: SpeechRequest[],
   backend: TtsBackend,
-  onAudio: (audio: Buffer) => void = () => undefined,
+  onAudio: (audio: Buffer, index: number) => void = () => undefined,
   options: { concurrency?: number; synthesize?: Synthesize } = {},
 ): Promise<Buffer[]> {
   const limit = options.concurrency ?? speechConcurrency();
@@ -135,7 +136,7 @@ export async function renderSpeech(
   const hear = (index: number, part: Buffer) => {
     settled[index].begun = true;
     if (index === hearing) {
-      onAudio(part);
+      onAudio(part, index);
     } else {
       settled[index].early.push(part);
     }
@@ -161,14 +162,14 @@ export async function renderSpeech(
   for (let index = 0; index < requests.length; index += 1) {
     hearing = index;
     for (const part of settled[index].early.splice(0)) {
-      onAudio(part);
+      onAudio(part, index);
     }
     const audio = await settled[index].promise;
     clips.push(audio);
     // A clip that came whole: one kept from before, or from a server that
     // sends nothing until it is done.
     if (!settled[index].begun) {
-      onAudio(audio);
+      onAudio(audio, index);
     }
   }
   return clips;

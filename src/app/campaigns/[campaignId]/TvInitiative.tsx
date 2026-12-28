@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
+import { TvRollingTag } from "@/app/campaigns/[campaignId]/TvRolling";
 import { orderFaceLookup } from "@/app/campaigns/[campaignId]/order-faces";
 import { litOrderRows, pointerOrderIndex } from "@/lib/battlemap/initiative-rows";
 import { hpTone } from "@/lib/dm/gm-tracker-logic";
@@ -38,11 +39,14 @@ export function TvInitiative({
   encounter,
   sheets,
   genre,
+  rolling,
   aside,
 }: {
   encounter: PublicEncounter | null;
   sheets: CharacterSheet[];
   genre?: string | null;
+  // Whose dice the table waits on (tv-rolling-logic.ts).
+  rolling: ReadonlySet<string>;
   // The GM's timer, at the ribbon's right end, where the eye already is.
   aside?: ReactNode;
 }) {
@@ -110,6 +114,7 @@ export function TvInitiative({
               >
                 <span className={cn("tv-plate-face", health && "ring-4", health && HEALTH_RING[health])}>
                   <TokenFace candidates={faceOf(entry)} name={entry.name} enemy={entry.kind === "enemy"} className="size-full"/>
+                  {sheet && rolling.has(sheet.id) ? <TvRollingTag /> : null}
                 </span>
                 <span className="tv-plate-name">{entry.name}</span>
                 {hp ? (

@@ -35,6 +35,7 @@ export function sceneFromClock(clock: CampaignClock, climate: Climate): SceneSta
     isDark: sunLight(sky) === "dark",
     weather: clock.weather,
     climate,
+    season: seasonOf(clock.calendar, breakDown(clock.calendar, clock.instant).month),
     summary: describeWeather(clock.weather),
     at: Date.now(),
   };

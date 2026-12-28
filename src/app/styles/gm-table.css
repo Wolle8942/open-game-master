@@ -103,6 +103,85 @@
 .table-standby-dots > span:nth-child(2) { animation-delay: 0.18s; }
 .table-standby-dots > span:nth-child(3) { animation-delay: 0.36s; }
 
+/* The TV's place view: the party left of the map, the people there on its
+   right. Both sides hold their width while either has anyone, so the map
+   keeps still and stays in the middle as people come and go. */
+@keyframes tv-face-in {
+  0% { opacity: 0; transform: scale(0.7); filter: brightness(1.8); }
+  35% { opacity: 1; transform: scale(1.14); filter: brightness(1.15); box-shadow: 0 0 0 3px #e9c65a, 0 0 60px 14px rgba(212, 171, 58, 0.6); }
+  70% { transform: scale(1.14); filter: none; box-shadow: 0 0 0 3px #e9c65a, 0 0 60px 14px rgba(212, 171, 58, 0.6); }
+  100% { transform: none; }
+}
+.tv-place { display: flex; min-height: 0; width: 100%; flex: 1; gap: clamp(0.5rem, 1vw, 1.25rem); }
+.tv-faces { container-type: size; flex: 0 0 15%; min-width: 0; }
+.tv-faces > ul { display: grid; height: 100%; grid-template-columns: repeat(var(--tv-columns), minmax(0, 1fr)); align-content: center; justify-items: center; gap: 1.25rem 0.75rem; }
+/* The widest square its column holds, or the tallest its row does under a
+   name of two lines. */
+.tv-faces { --tv-lines: 3; }
+.tv-faces-health { --tv-lines: 6.5; }
+/* A face keeps a little room to grow into. The one the narration speaks for
+   takes it and what the others on its side give up, so the column stays as
+   tall as it was. */
+.tv-face { --tv-name: clamp(0.8rem, 2.1vh, 1.6rem); --tv-room: calc(100cqh / var(--tv-rows) - 1.25rem - var(--tv-lines) * var(--tv-name)); display: flex; width: min(78%, var(--tv-room)); transition: width 500ms var(--ease-settle, ease-out); flex-direction: column; align-items: center; gap: 0.4rem; }
+.tv-face-frame { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 1rem; border: 2px solid rgba(227, 193, 92, 0.55); background: #0d0b1c; animation: tv-face-in 2.6s var(--ease-settle, ease-out); }
+.tv-faces[data-speaking] .tv-face { width: min(62%, calc(var(--tv-room) * 0.8)); }
+.tv-faces .tv-face[data-speaks] { width: min(100%, calc(var(--tv-room) * 1.2)); }
+.tv-face-frame { position: relative; transition: box-shadow 300ms ease, border-color 300ms ease; }
+.tv-face[data-speaks] .tv-face-frame { border-color: #f4d774; box-shadow: 0 0 0 3px #f4d774, 0 0 46px 12px rgba(212, 171, 58, 0.6); }
+/* The table waits on this one's dice: across the foot of the face. */
+.tv-rolling { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 0.35em; padding: 0.3em 0.2em; background: linear-gradient(0deg, rgba(8, 6, 18, 0.95), rgba(8, 6, 18, 0.72)); color: #f4d774; font-size: clamp(0.75rem, 1.9vh, 1.35rem); font-weight: 600; line-height: 1.15; }
+.tv-rolling > svg { animation: tv-rolling-die 1.4s ease-in-out infinite; }
+@keyframes tv-rolling-die { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+.tv-rollers { pointer-events: none; position: absolute; inset: auto 0 clamp(4.5rem, 13vh, 9rem); z-index: 30; display: flex; justify-content: center; gap: clamp(0.75rem, 1.5vw, 1.5rem); }
+.tv-roller { display: flex; width: clamp(5rem, 9vw, 10rem); flex-direction: column; align-items: center; gap: 0.35rem; color: #f1e3b8; text-shadow: 0 1px 4px #000; }
+/* The seats' own roll toast, sized for the room. */
+.tv-roll .cine-roll { max-width: 80vw; gap: 0.6em; padding: 0.4em 1em 0.4em 0.5em; font-size: clamp(1rem, 3vh, 2.2rem); }
+.tv-roll .cine-roll-die { width: 1.8em; height: 1.8em; }
+.tv-roll .cine-roll-crit { font-size: 0.8em; }
+.tv-face-name { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-align: center; font-family: var(--font-display, serif); font-size: var(--tv-name); line-height: 1.15; color: #f1e3b8; }
+.tv-face-bar { display: block; width: 100%; height: clamp(0.35rem, 1vh, 0.7rem); flex: none; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); }
+.tv-face-bar > span { display: block; height: 100%; border-radius: inherit; transition: width 420ms ease; }
+.tv-face-hp { font-size: calc(var(--tv-name) * 0.9); font-variant-numeric: tabular-nums; line-height: 1.1; color: #e7e2d5; }
+.tv-face-conditions { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; font-size: calc(var(--tv-name) * 0.8); line-height: 1.15; color: #e0c8ff; }
+.tv-face-more { align-self: center; font-family: var(--font-display, serif); font-size: clamp(1.2rem, 4vh, 2.5rem); color: rgba(241, 227, 184, 0.75); }
+html[data-effects="low"] :is(.tv-face-frame, .tv-rolling > svg) { animation: none; }
+html[data-effects="low"] .tv-face { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tv-face-frame, .tv-rolling > svg { animation: none; } .tv-face { transition: none; } }
+/* A screen higher than it is wide has its room above and below the map. */
+@media (max-aspect-ratio: 1/1) {
+  .tv-place { flex-direction: column; }
+  .tv-faces { flex-basis: 16%; }
+  .tv-faces > ul { grid-template-columns: none; grid-auto-flow: column; justify-content: center; }
+  .tv-face { --tv-room: calc(100cqh - var(--tv-lines) * var(--tv-name)); width: min(18cqw, calc(var(--tv-room) * 0.85)); }
+  .tv-faces[data-speaking] .tv-face { width: min(15cqw, calc(var(--tv-room) * 0.7)); }
+  .tv-faces .tv-face[data-speaks] { width: min(24cqw, var(--tv-room)); }
+}
+
+/* The light over the map on the TV (TvMood.tsx). Each wash is a layer of its
+   own and only fades, which a graphics chip does without painting again. */
+@keyframes tv-mood-in { from { opacity: 0; } }
+.tv-mood { animation: tv-mood-in 1.2s ease-out; }
+.tv-wash { position: absolute; inset: 0; opacity: 0; transition: opacity 3s ease; }
+.tv-wash-on { opacity: 1; }
+.tv-wash-morning { background: linear-gradient(160deg, rgba(255, 207, 138, 0.3), rgba(255, 176, 112, 0.1) 60%); }
+.tv-wash-dusk { background: linear-gradient(200deg, rgba(196, 96, 43, 0.44), rgba(28, 22, 56, 0.72) 75%); }
+.tv-wash-night { background: linear-gradient(180deg, rgba(6, 10, 38, 0.8), rgba(5, 7, 24, 0.85)); }
+.tv-wash-overcast { background: rgba(32, 38, 47, 0.5); }
+.tv-wash-snow { background: rgba(230, 238, 250, 0.24); }
+.tv-wash-ground { background: linear-gradient(180deg, rgba(4, 6, 15, 0.66), rgba(5, 4, 12, 0.58)); }
+.tv-wash-edge { background: radial-gradient(ellipse, transparent 45%, rgba(0, 0, 0, 0.6)); }
+
+/* What somebody just found, on the TV (TvFound.tsx): up from the foot of the
+   map, a while to be read, then off to the face of whoever took it. */
+@keyframes tv-found-in { from { opacity: 0; transform: translateY(2.5rem) scale(0.9); } }
+.tv-found { position: fixed; left: 50%; bottom: 5vh; z-index: 30; translate: -50% 0; display: flex; max-width: 60vw; align-items: center; gap: clamp(0.75rem, 1.4vw, 1.6rem); border: 1px solid rgba(227, 193, 92, 0.6); border-radius: 1.25rem; background: rgba(13, 11, 28, 0.94); padding: clamp(0.75rem, 1.6vh, 1.4rem) clamp(1.25rem, 2vw, 2.25rem); box-shadow: 0 0 60px rgba(212, 171, 58, 0.25); animation: tv-found-in 0.7s var(--ease-settle, ease-out); }
+.tv-found-going { transition: transform 0.75s ease-in, opacity 0.75s ease-in; opacity: 0; }
+.tv-found-label { font-size: clamp(0.8rem, 1.8vh, 1.25rem); letter-spacing: 0.08em; color: rgba(241, 227, 184, 0.75); }
+.tv-found-name { font-family: var(--font-display, serif); font-size: clamp(1.4rem, 3.8vh, 2.6rem); line-height: 1.15; color: #f1e3b8; overflow-wrap: anywhere; }
+.tv-found-taker { font-size: clamp(0.9rem, 2.1vh, 1.5rem); color: #e7e2d5; }
+html[data-effects="low"] :is(.tv-mood, .tv-found) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .tv-mood, .tv-found { animation: none; } .tv-found-going { transition: none; } }
+
 /* The TV's initiative ribbon. While it shows, the board's own small order
    rail and the strip under the board would say the same thing a third time. */
 [data-tv-ribbon] [data-tour="battle-initiative"],

@@ -26,6 +26,8 @@ export type SceneState = {
   weather: Weather | null;
   // Climate from the genre preset; the sky layer picks embers or motes.
   climate: "temperate" | "arid" | "boreal" | "tropical" | "blighted";
+  // Absent on a scene logged before it was sent.
+  season?: "winter" | "spring" | "summer" | "autumn";
   // The line the prompt reads, so the client can print the same words.
   summary: string;
   at: number;

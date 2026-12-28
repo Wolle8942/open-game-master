@@ -4,6 +4,7 @@ import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { parseNpcState, partyFollowers } from "@/lib/dm/npc-state-logic";
 import { placeTree } from "@/lib/overworld/places";
 import type { GeneratedImage } from "@/lib/types";
+import type { Scenery } from "@/lib/scene/scenery-logic";
 
 // Structured location state: the DM records each area's layout and exits so
 // narration stays spatially consistent and maps render per area.
@@ -481,14 +482,24 @@ export function replaceMapPicture(campaignId: string, oldUrl: string, image: Gen
   return shown;
 }
 
-// The battle board read off a map, kept on every copy of that map the
-// campaign has. Not a change to the places, so nothing is announced.
+// The battle board read off a map.
 export function setMapBoard(campaignId: string, url: string, board: PlaceBoard | null): void {
-  const withBoard = (image: GeneratedImage) => (image.url === url ? { ...image, board } : image);
+  noteOnMap(campaignId, url, { board });
+}
+
+// Its lights and water, for the TV.
+export function setMapScenery(campaignId: string, url: string, scenery: Scenery | null): void {
+  noteOnMap(campaignId, url, { scenery });
+}
+
+// Something read off a map, kept on every copy of that map the campaign has.
+// Not a change to the places, so nothing is announced.
+function noteOnMap(campaignId: string, url: string, read: Pick<GeneratedImage, "board" | "scenery">): void {
+  const noted = (image: GeneratedImage) => (image.url === url ? { ...image, ...read } : image);
   for (const place of listLocations(campaignId)) {
     const kept = listKeptMaps(place.id);
     if (place.mapImage && [place.mapImage, ...kept].some((image) => image.url === url)) {
-      const stored: StoredMap = { ...withBoard(place.mapImage), ...(kept.length ? { kept: kept.map(withBoard) } : {}) };
+      const stored: StoredMap = { ...noted(place.mapImage), ...(kept.length ? { kept: kept.map(noted) } : {}) };
       getDatabase().prepare(`UPDATE locations SET map_image_json = ? WHERE id = ?`).run(JSON.stringify(stored), place.id);
     }
   }

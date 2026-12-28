@@ -7,6 +7,7 @@ import { publishPersisted } from "@/lib/events";
 import { pictureFailureReason, publishMediaStatus } from "@/lib/dm/images";
 import { mapPeopleOn } from "@/lib/dm/map-people";
 import { readPlaceBoard } from "@/lib/dm/place-board";
+import { readPlaceScenery } from "@/lib/dm/place-scenery";
 import { mapChangePrompt, plannedWith, withChanges, type MapOrder, type MapPlan } from "@/lib/dm/map-read-logic";
 import { patchedPicture } from "@/lib/picture-patch";
 import { isGeneratedImagePath } from "@/lib/uploads";
@@ -128,6 +129,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
             publishPersisted(campaign.id, "location_map_ready", { locationId: place, image });
           }
           void readPlaceBoard(current, locationId);
+          void readPlaceScenery(current, locationId);
           return;
         }
         if (!plan.instead || !isGeneratedImagePath(source.url)) {
@@ -164,6 +166,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
         image,
       });
       void readPlaceBoard(current, location.id);
+      void readPlaceScenery(current, location.id);
     } catch (error) {
       const reason = pictureFailureReason(error);
       publishMediaStatus(campaign.id, "map", locationId, "failed", reason);

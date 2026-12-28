@@ -8,7 +8,7 @@ import { ui } from "@/lib/ui";
 import { use, useMemo } from "react";
 import { useT } from "@/lib/locale";
 import { BattleMapPanel } from "@/app/campaigns/[campaignId]/BattleMapPanel";
-import { TvPlace } from "@/app/campaigns/[campaignId]/TvPlace";
+import { TvPlaceWithPeople } from "@/app/campaigns/[campaignId]/TvPlaceWithPeople";
 import { useCampaignStream } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
@@ -16,6 +16,10 @@ import { ScareFlash } from "@/components/ScareFlash";
 import { readingKey } from "@/lib/language/understands-logic";
 import { useCoversBackdrop } from "@/lib/backdrop-cover";
 import { tableEncounter, tableFx, tableTokens } from "@/lib/battlemap/tv-projection";
+import { DiceOverlay } from "@/app/campaigns/[campaignId]/DiceOverlay";
+import { RollToast } from "@/app/campaigns/[campaignId]/CinematicParts";
+import { TvRollers } from "@/app/campaigns/[campaignId]/TvRolling";
+import { useTvDice } from "@/app/campaigns/[campaignId]/useTvDice";
 import { TvInitiative } from "@/app/campaigns/[campaignId]/TvInitiative";
 import { TableTimerTv } from "@/app/campaigns/[campaignId]/TableTimerFace";
 import { TableStandby } from "@/app/campaigns/[campaignId]/TableStandby";
@@ -45,6 +49,8 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
     () => (state.battleMap ? { ...state.battleMap, tokens: tableTokens(state.battleMap.tokens) } : null),
     [state.battleMap],
   );
+  // The dice as every seat has them, a moment behind the roller's own screen.
+  const { thrown, staged, setStaged, rolling } = useTvDice(state);
   const fx = useMemo(() => tableFx(state.fx), [state.fx]);
 
   const timer = state.campaign ? (
@@ -94,15 +100,20 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
               sky={state.scene ?? null}
               canDraw={false}
             />
+            {ribbon ? null : <TvRollers rolling={rolling} sheets={state.sheets} />}
           </div>
         ) : (
-          <TvPlace locations={state.locations} mediaStatus={state.mediaStatus} genre={state.campaign.gameSettings?.genre} scene={state.scene ?? null} />
+          <TvPlaceWithPeople campaignId={campaignId} state={state} rolling={rolling} onTitleShown={markTitleCardShown} />
         )}
       </div>
       {/* The turn order across the foot of the screen, the turn under way
           in the middle (TvInitiative.tsx), and the GM's timer drawn as the
           setting's own clock in the corner. */}
-      <TvInitiative encounter={encounter} sheets={state.sheets} genre={state.campaign.gameSettings?.genre ?? null} aside={ribbon ? timer : null} />
+      <TvInitiative encounter={encounter} sheets={state.sheets} genre={state.campaign.gameSettings?.genre ?? null} rolling={rolling} aside={ribbon ? timer : null} />
+      <DiceOverlay rolls={thrown} enabled onStage={setStaged} />
+      <div className="tv-roll">
+        <RollToast staged={staged} sheets={state.sheets} />
+      </div>
       {/* Out of a fight (a countdown for a scene) the timer has the corner. */}
       {!ribbon ? (
         <div className="pointer-events-none absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-[40]">

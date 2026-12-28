@@ -2,27 +2,38 @@
 
 import { Loader2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
-import { SkyLayer } from "@/components/SkyLayer";
 import { useT } from "@/lib/locale";
 import { mapPlaceholder } from "@/lib/placeholders";
 import type { SceneState } from "@/lib/scene/state";
+import { TvFaces, type TvFace } from "@/app/campaigns/[campaignId]/TvFaces";
+import { TvMood } from "@/app/campaigns/[campaignId]/TvMood";
 import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]/useCampaignStream";
 
 // The TV outside a fight (table/page.tsx): where the party stands, its name
 // and its map as large as the screen allows. No list of places, no routes
 // and no description: nobody in the room can scroll or tap them, and the map
 // panel this replaces read a whole module's places out to the table.
+//
+// A map is squarer than a television, so the party stands on its left and
+// the people it has met here on its right.
 export function TvPlace({
   locations,
   mediaStatus = {},
   genre,
   scene = null,
+  party = [],
+  people = [],
+  speaking = "",
 }: {
   locations: CampaignLocation[];
   mediaStatus?: Record<string, MediaStatus>;
   // The table's setting, for the stand-in plate of a place with no map.
   genre?: string | null;
   scene?: SceneState | null;
+  party?: TvFace[];
+  people?: TvFace[];
+  // Whom the narration speaks for now, by id.
+  speaking?: string;
 }) {
   const t = useT();
   const place = locations.find((location) => location.isCurrent) ?? null;
@@ -30,28 +41,34 @@ export function TvPlace({
     return <EmptyState art="map" title={t("No areas charted yet. Maps appear as the party explores.")} />;
   }
   const status = mediaStatus[place.id];
+  const peopled = party.length > 0 || people.length > 0;
+  const picture = place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id);
   const drawing = !place.mapImage && status !== undefined && status.state !== "failed";
   return (
     <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place>
       <figcaption className="gold-title shrink-0 px-14 pt-1 text-center font-display text-2xl lg:text-4xl">{place.name}</figcaption>
-      <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-lg">
-        {/* The whole picture, not a copy sized for a panel: a TV is the
-            largest screen at the table. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={place.mapImage?.url ?? place.id}
-          src={place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id)}
-          alt={place.mapImage ? t("Map of {name}", { name: place.name }) : ""}
-          decoding="async"
-          className={place.mapImage ? "h-full w-full object-contain" : "h-full w-full object-contain opacity-80"}
-        />
-        <SkyLayer scene={scene} mode="art" />
-        {drawing ? (
-          <p role="status" className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-lg text-stone-200">
-            <Loader2 className="size-5 animate-spin text-amber-400" aria-hidden="true" />
-            {t("Drawing the map...")}
-          </p>
-        ) : null}
+      <div className={peopled ? "tv-place" : "flex min-h-0 w-full flex-1"}>
+        {peopled ? <TvFaces label={t("The party")} people={party} speaking={speaking} /> : null}
+        <div className="tv-place-map relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
+          {/* The whole picture, not a copy sized for a panel: a TV is the
+              largest screen at the table. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={place.mapImage?.url ?? place.id}
+            src={picture}
+            alt={place.mapImage ? t("Map of {name}", { name: place.name }) : ""}
+            decoding="async"
+            className={place.mapImage ? "h-full w-full object-contain" : "h-full w-full object-contain opacity-80"}
+          />
+          <TvMood src={picture} scene={scene} kind={place.ambience?.bed ?? null} scenery={place.mapImage?.scenery ?? null} />
+          {drawing ? (
+            <p role="status" className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-lg text-stone-200">
+              <Loader2 className="size-5 animate-spin text-amber-400" aria-hidden="true" />
+              {t("Drawing the map...")}
+            </p>
+          ) : null}
+        </div>
+        {peopled ? <TvFaces label={t("Also here")} people={people} speaking={speaking} /> : null}
       </div>
     </figure>
   );
