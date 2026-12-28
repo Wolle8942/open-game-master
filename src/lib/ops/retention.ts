@@ -21,6 +21,8 @@ import { removeFile } from "@/lib/image-files";
 //     card, the agents' floor state. The newest EVENTS_KEPT_PER_TYPE of each
 //     kind stay, so does the newest of each kind before every chapter
 //     boundary (a rewind reads those back), and so does the last held floor.
+//     Every map a place has shown stays too: the table may put an old one
+//     back (src/lib/dm/map-versions.ts).
 //   - Context traces (what each prompt cost, block by block) on turns more
 //     than a week old, past the newest few per campaign. The trace panel
 //     reads the latest turn only.
@@ -104,9 +106,11 @@ function keptEvents(campaignId: string): Set<number> {
        WHERE e.campaign_id = ? GROUP BY s.boundary_seq, e.type
        UNION
        SELECT MAX(seq) FROM campaign_events
-       WHERE campaign_id = ? AND type = 'floor_changed' AND json_extract(payload_json, '$.floor.mode') = 'hold'`,
+       WHERE campaign_id = ? AND type = 'floor_changed' AND json_extract(payload_json, '$.floor.mode') = 'hold'
+       UNION
+       SELECT seq FROM campaign_events WHERE campaign_id = ? AND type = 'location_map_ready'`,
     )
-    .all(campaignId, EVENTS_KEPT_PER_TYPE, campaignId, campaignId) as Array<{ seq: number | null }>;
+    .all(campaignId, EVENTS_KEPT_PER_TYPE, campaignId, campaignId, campaignId) as Array<{ seq: number | null }>;
   return new Set(rows.flatMap((row) => (row.seq === null ? [] : [row.seq])));
 }
 

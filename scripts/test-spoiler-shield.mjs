@@ -4,6 +4,8 @@
 // holds what the shield is, whose it is, and what still works behind it.
 // Run: npx vitest run scripts/test-spoiler-shield.mjs
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { fight, maps } from "./lib/moving-parts-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
 
@@ -113,6 +115,40 @@ await test("behind it a map can be redrawn where the party has been, and nowhere
   assert.ok(!kept.text.includes("Greywatch"));
   assert.equal((await redraw(player, here)).status, 403);
   const upload = await redraw(world.owner, here, { imageUrl: "/uploads/00000000-0000-4000-8000-000000000000.png" });
+  // The maps it has shown are listed and put back by the same rule.
+  const pictures = path.join(process.cwd(), "public", "generated");
+  fs.mkdirSync(pictures, { recursive: true });
+  const painted = (name) => {
+    fs.writeFileSync(path.join(pictures, `${name}.png`), "x");
+    return { id: name, url: `/generated/${name}.png`, prompt: name, mode: "fast", aspect: "landscape", width: 3, height: 2 };
+  };
+  const hang = (place, image) => {
+    locations.setLocationMap(place.id, image);
+    events.publishPersisted(id, "location_map_ready", { locationId: place.id, image });
+  };
+  const [one, two, gone] = [painted("1-map-one"), painted("2-map-two"), painted("3-map-gone")];
+  hang(here, one);
+  locations.setMapBoard(id, one.url, null);
+  hang(here, gone);
+  hang(here, two);
+  fs.rmSync(path.join(pictures, "3-map-gone.png"));
+  hang(far, painted("4-map-far"));
+  const list = (user, place) => call(user, "GET", MAP, { params: { locationId: place.id } });
+  assert.deepEqual((await list(world.owner, here)).json().versions.map((entry) => entry.url), [two.url, one.url], "newest first, none whose picture is gone, none of another place");
+  assert.equal((await list(world.owner, far)).status, 404);
+  assert.equal((await list(player, here)).status, 403);
+  assert.equal((await redraw(player, here, { version: one.url })).status, 403);
+  assert.equal((await redraw(world.owner, here, { version: "/generated/4-map-far.png" })).status, 404, "another place's map is not one of its own");
+  assert.equal((await redraw(world.owner, here, { version: one.url })).status, 200);
+  const back = locations.getLocation(here.id).mapImage;
+  assert.equal(back.url, one.url);
+  assert.equal(back.board, null, "what was read off it came back with it");
+  assert.equal(back.prompt, one.prompt, "later changes start from what it shows");
+  assert.deepEqual(locations.listKeptMaps(here.id), [], "the drawing it replaced is not a room for the story to go back to");
+  assert.deepEqual((await list(world.owner, here)).json().versions.map((entry) => entry.url), [two.url, one.url], "switching moves none");
+  locations.setLocationMap(here.id, two, { keepOld: true });
+  assert.equal((await redraw(world.owner, here, { version: one.url })).status, 200);
+  assert.deepEqual(locations.listKeptMaps(here.id).map((image) => image.url), [two.url], "between two rooms the other stays put by");
   assert.equal(upload.status, 403, "their own picture still waits for the shield to come down");
   assert.ok(upload.json().shielded);
   assert.equal((await call(world.owner, "DELETE", MAP, { params: { locationId: here.id } })).status, 403);

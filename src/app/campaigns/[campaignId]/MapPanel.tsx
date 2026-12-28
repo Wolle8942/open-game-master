@@ -3,7 +3,7 @@
 import { EmptyState } from "@/components/EmptyState";
 import * as Dialog from "@radix-ui/react-dialog";
 import { returnFocus } from "@/components/ui/return-focus";
-import { ImageOff, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
+import { Images, ImageOff, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useT, useTp } from "@/lib/locale";
@@ -16,6 +16,7 @@ import { SectionHead } from "@/components/ui/SectionHead";
 import { KitButton, PanelError, RowMenu } from "./PanelKit";
 import { SkyLayer } from "@/components/SkyLayer";
 import { TheatreInserts } from "@/app/campaigns/[campaignId]/TheatreInserts";
+import { MapVersionsDialog, useMapVersions } from "@/app/campaigns/[campaignId]/MapVersionsDialog";
 import { PlacePartOfDialog } from "@/app/campaigns/[campaignId]/PlacePartOfDialog";
 import { PlaceRealmDialog } from "@/app/campaigns/[campaignId]/PlaceRealmDialog";
 import { PlaceStateDialog } from "@/app/campaigns/[campaignId]/PlaceStateDialog";
@@ -118,6 +119,11 @@ export function MapPanel({
   const movingPlace = movingId ? (locations.find((location) => location.id === movingId) ?? null) : null;
 
   const shown = (selectedId ? locations.find((l) => l.id === selectedId) : null) ?? current;
+
+  // The maps it has shown, offered once there is another to pick.
+  const versions = useMapVersions(campaignId, runsTable && shown ? shown.id : null, shown?.mapImage?.url);
+  const [versionsId, setVersionsId] = useState<string | null>(null);
+  const hasVersions = versions.some((version) => version.url !== shown?.mapImage?.url);
 
   const tree = useMemo(() => placeTree(locations), [locations]);
   // Places of their own in the order they come, each followed by its parts,
@@ -240,6 +246,14 @@ export function MapPanel({
       {regenerating ? null : <RefreshCw className="size-3.5" />}
     </KitButton>
   ) : null;
+  const versionsButton = hasVersions ? (
+    <KitButton tone="icon" always onClick={() => setVersionsId(shown?.id ?? null)} title={t("Show an earlier map of this place")} aria-label={t("Show an earlier map of this place")}>
+      <Images className="size-3.5" />
+    </KitButton>
+  ) : null;
+  const versionsItem: ContextMenuItem[] = hasVersions
+    ? [{ id: "versions", label: t("Show an earlier map of this place"), glyph: "system-maps", onSelect: () => setVersionsId(shown?.id ?? null) }]
+    : [];
   const redrawItem: ContextMenuItem[] = mayRedraw
     ? [{ id: "redraw", label: t("Redraw this map"), glyph: "ui-paint", disabled: regenerating || uploading, onSelect: () => void regenerate() }]
     : [];
@@ -250,6 +264,7 @@ export function MapPanel({
       ? [
           { id: "upload", label: shown.mapImage ? t("Replace map with your own picture") : t("Upload a map"), glyph: "ui-upload", disabled: uploading || regenerating, onSelect: () => fileRef.current?.click() },
           ...redrawItem,
+          ...versionsItem,
           ...(shown.mapImage ? [{ id: "clear", label: t("Use the placeholder instead"), glyph: "ui-placeholder", disabled: uploading || regenerating, onSelect: () => void clearToPlaceholder() }] : []),
           { id: "populate", label: t("Populate"), glyph: "system-party", separated: true, disabled: populating, onSelect: () => void populate(shown.id) },
           { id: "part-of", label: parentOfShown ? t("Part of another place") : t("Part of a bigger place"), glyph: "system-region", onSelect: () => setFilingId(shown.id) },
@@ -258,7 +273,7 @@ export function MapPanel({
         ]
       : [
           ...(shown?.mapImage ? [{ id: "enlarge", label: t("Enlarge the map"), glyph: "ui-zoom" as const, onSelect: () => setEnlarged(true) }] : []),
-          ...(shown ? redrawItem : []),
+          ...(shown ? [...redrawItem, ...versionsItem] : []),
         ];
 
   // One row of the area list: a place, or a part indented under its place.
@@ -356,6 +371,7 @@ export function MapPanel({
                     {uploading ? null : <ImagePlus className="size-3.5" />}
                   </KitButton>
                   {redrawButton}
+                  {versionsButton}
                   {shown.mapImage ? (
                     <KitButton
                       tone="icon"
@@ -371,7 +387,12 @@ export function MapPanel({
                   ) : null}
                   <RowMenu items={mapItems} label={shown.name} />
                 </span>
-              ) : redrawButton
+              ) : redrawButton || versionsButton ? (
+                <span className="flex items-center gap-0.5">
+                  {redrawButton}
+                  {versionsButton}
+                </span>
+              ) : null
             }
           />
           {parentOfShown ? (
@@ -505,6 +526,10 @@ export function MapPanel({
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+      ) : null}
+
+      {shown && versionsId === shown.id && hasVersions ? (
+        <MapVersionsDialog campaignId={campaignId} place={shown} versions={versions} onClose={() => setVersionsId(null)} />
       ) : null}
 
       {movingPlace && steersStory ? (

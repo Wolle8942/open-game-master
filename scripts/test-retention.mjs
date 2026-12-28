@@ -70,7 +70,10 @@ await test("the event log keeps its replay window and every latest-of-a-kind rea
   const latestBefore = ["handout_shown", "title_card", "floor_changed", "message_created"].map((type) => latestEventOfType(table.id, [type]));
   const windowBefore = db.prepare(`SELECT COUNT(*) AS n FROM campaign_events WHERE campaign_id = ? AND seq > ?`).get(table.id, total - REPLAY_GAP_LIMIT).n;
 
+  db.prepare(`UPDATE campaign_events SET type = 'location_map_ready' WHERE campaign_id = ? AND seq BETWEEN 100 AND 250`).run(table.id);
   const removed = await retention.pruneEventLog(now);
+  const maps = db.prepare(`SELECT COUNT(*) AS n FROM campaign_events WHERE campaign_id = ? AND type = 'location_map_ready'`).get(table.id).n;
+  assert.equal(maps, 151, "every map a place has shown stays: the table may put an old one back");
   assert.ok(removed > 0, "old events past the window go");
   const has = (seq) => Boolean(db.prepare(`SELECT 1 FROM campaign_events WHERE campaign_id = ? AND seq = ?`).get(table.id, seq));
   assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM campaign_events WHERE campaign_id = ? AND seq > ?`).get(table.id, total - REPLAY_GAP_LIMIT).n, windowBefore);

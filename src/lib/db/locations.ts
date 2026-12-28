@@ -445,8 +445,12 @@ export function fileUnderPlace(
 export const KEPT_MAPS_MAX = 12;
 
 export function setLocationMap(locationId: string, image: GeneratedImage | null, { keepOld = false } = {}): boolean {
+  const place = getLocation(locationId);
+  const old = place?.mapImage;
+  if (place && old && old.url !== image?.url) {
+    logMapReadings(place.campaignId, old);
+  }
   if (image) {
-    const old = getLocation(locationId)?.mapImage;
     const kept = [...(keepOld && old ? [old] : []), ...listKeptMaps(locationId)].filter((entry) => entry.url !== image.url).slice(0, KEPT_MAPS_MAX);
     if (kept.length) {
       return writeStoredMap(locationId, { ...image, kept });
@@ -460,6 +464,22 @@ export function listKeptMaps(locationId: string): GeneratedImage[] {
   const row = getDatabase().prepare(`SELECT map_image_json FROM locations WHERE id = ?`).get(locationId) as { map_image_json: string | null } | undefined;
   const stored = parseJson<StoredMap | null>(row?.map_image_json ?? null, null);
   return stored && "url" in stored && Array.isArray(stored.kept) ? stored.kept : [];
+}
+
+// What was read off a map that comes down (its battle board, its lights) goes
+// into the log, where the map can be picked again from
+// (src/lib/dm/map-versions.ts), so it is not read a second time.
+function logMapReadings(campaignId: string, { url, board, scenery }: GeneratedImage): void {
+  for (const [name, read] of Object.entries({ board, scenery })) {
+    if (read !== undefined) {
+      getDatabase()
+        .prepare(
+          `UPDATE campaign_events SET payload_json = json_set(payload_json, '$.image.${name}', json(?))
+           WHERE campaign_id = ? AND type = 'location_map_ready' AND json_extract(payload_json, '$.image.url') = ?`,
+        )
+        .run(JSON.stringify(read), campaignId, url);
+    }
+  }
 }
 
 // A changed picture takes the old one's place wherever it hangs: two names
@@ -476,6 +496,7 @@ export function replaceMapPicture(campaignId: string, oldUrl: string, image: Gen
     const rest = kept.map((entry) => (entry.url === oldUrl ? image : entry));
     writeStoredMap(place.id, { ...(current ? image : place.mapImage), ...(rest.length ? { kept: rest } : {}) });
     if (current) {
+      logMapReadings(campaignId, place.mapImage);
       shown.push(place.id);
     }
   }
