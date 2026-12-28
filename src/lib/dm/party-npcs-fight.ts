@@ -8,7 +8,7 @@ import { withSide } from "@/lib/dm/combat-sides-logic";
 import { getCurrentLocation } from "@/lib/db/locations";
 import { textKey } from "@/lib/language/text-logic";
 import { getNpcById, listNpcs, setNpcState } from "@/lib/db/npcs";
-import { insertEnemy, setEncounterSides, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
+import { insertEnemy, listEnemies, setEncounterSides, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
 import { lastAppearanceOfNpc, latestAppearance } from "@/lib/db/foe-history";
 import { groupInitiatives, resolveEnemyRequests, type ResolvedEnemyRequest } from "@/lib/dm/encounter-spawn";
 import { arrivalsFor } from "@/lib/dm/foe-return";
@@ -16,11 +16,13 @@ import { KNOCKED_OUT } from "@/lib/dm/knockout";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
 import { allyField, foeStateAfterFight, stateAfterFight } from "@/lib/dm/party-npcs-fight-logic";
+import { castWithSheets } from "@/lib/dm/one-body";
 import { MAX_COMBATANTS } from "@/lib/dm/party-budget";
 
 // Every tracked NPC following the party, on the board on its side. NPCs the
 // fight already has (one named among the foes) are left where the caller put
-// them. Rows carry no XP: nobody earns anything for an ally.
+// them, and so is one who has a sheet of their own at the table: a guest
+// fights as that, and stood on the board twice (one-body.ts). Rows carry no XP: nobody earns anything for an ally.
 export function fieldPartyNpcs(campaign: Campaign, encounter: Encounter, taken: ReadonlySet<string>): EncounterEnemy[] {
   const npcs = listNpcs(campaign.id).filter((npc) => !npc.archived && !npc.companionSheetId);
   const following = new Set(
@@ -29,13 +31,17 @@ export function fieldPartyNpcs(campaign: Campaign, encounter: Encounter, taken: 
       [...sheetNamesById(campaign.id).values()],
     ),
   );
+  const onSheets = castWithSheets(campaign.id, npcs);
+  // A row of their name with no link to them (a name two of the Cast answer
+  // to, one back from the dead) is them on the board already.
+  const shown = new Set(listEnemies(encounter.id).map((row) => textKey(row.displayName)));
   // Only who is where the fight is: one left behind when the party split
   // does not take the board.
   const here = textKey(getCurrentLocation(campaign.id)?.name ?? "");
   const fielded: Array<{ entry: ResolvedEnemyRequest; field: NonNullable<ReturnType<typeof allyField>> }> = [];
   for (const npc of npcs) {
     const elsewhere = here !== "" && npc.location.trim() !== "" && textKey(npc.location) !== here;
-    if (!following.has(npc.id) || elsewhere || taken.has(npc.id) || fielded.length >= MAX_COMBATANTS) {
+    if (!following.has(npc.id) || elsewhere || taken.has(npc.id) || onSheets.has(npc.id) || shown.has(textKey(npc.name)) || fielded.length >= MAX_COMBATANTS) {
       continue;
     }
     const field = allyField(npc.state);

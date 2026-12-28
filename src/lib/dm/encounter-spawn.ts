@@ -43,6 +43,7 @@ import { fieldSheetFoes, sheetFoesByName, type SheetFoe, type SheetFoeEntry } fr
 import { castMemberNamed, fieldsByName, fitStandIns, fittedLine, unknownMonsterRefusal } from "@/lib/dm/cast-foes";
 import { fightingParty, keepThePeople, MAX_COMBATANTS, partyLevelsFor } from "@/lib/dm/party-budget";
 import { atTheFight } from "@/lib/dm/fight-away-logic";
+import { companionInRoster } from "@/lib/dm/one-body";
 import { arrivalsFor, returningRow, survivorNamed, unknownReturning } from "@/lib/dm/foe-return";
 import { initLegendaryPools } from "@/lib/dm/legendary-tools";
 import { isDefeated } from "@/lib/dm/knockout";
@@ -276,7 +277,10 @@ export function resolveEnemyRequests(
     }
     const survivor = campaignId ? survivorNamed(campaignId, setting, request) : null;
     if (survivor) {
-      field(carriedEntry(survivor), request, group);
+      // One who fought before the Cast had them is theirs from here on, or
+      // their record would field them a second time (party-npcs-fight.ts).
+      const known = survivor.npcId ? null : castMemberNamed(everyone, survivor.displayName);
+      field({ ...carriedEntry(survivor), ...(known ? { npcId: known.id } : {}) }, request, group);
       continue;
     }
     const npc = cast.find((entry) => textKey(entry.name) === wanted || entry.aliases.some((alias) => textKey(alias) === wanted));
@@ -532,6 +536,10 @@ export function handleAddEnemies(
   if (!args) {
     // With each field zod refused and why (#875).
     return argumentsRefusal('Invalid add_enemies arguments. Send {"enemies":[{"monster":"goblin","count":2}]}.', addArgsSchema, rawArguments);
+  }
+  const double = companionInRoster(campaign, args.enemies);
+  if (double) {
+    return double;
   }
   const outcome = resolveEnemyRequests(campaign.gameSettings, args.enemies, spellAuthorsFor(campaign), campaign.id);
   if ("unknownMonster" in outcome) {
