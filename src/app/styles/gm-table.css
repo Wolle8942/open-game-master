@@ -117,9 +117,15 @@
 .tv-faces > ul { display: grid; height: 100%; grid-template-columns: repeat(var(--tv-columns), minmax(0, 1fr)); align-content: center; justify-items: center; gap: 1.25rem 0.75rem; }
 /* The widest square its column holds, or the tallest its row does under a
    name of two lines. */
-.tv-face { --tv-name: clamp(0.8rem, 2.1vh, 1.6rem); display: flex; width: min(100%, calc(100cqh / var(--tv-rows) - 1.25rem - 3 * var(--tv-name))); flex-direction: column; align-items: center; gap: 0.4rem; }
+.tv-faces { --tv-lines: 3; }
+.tv-faces-health { --tv-lines: 6.5; }
+.tv-face { --tv-name: clamp(0.8rem, 2.1vh, 1.6rem); display: flex; width: min(100%, calc(100cqh / var(--tv-rows) - 1.25rem - var(--tv-lines) * var(--tv-name))); flex-direction: column; align-items: center; gap: 0.4rem; }
 .tv-face-frame { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 1rem; border: 2px solid rgba(227, 193, 92, 0.55); background: #0d0b1c; animation: tv-face-in 2.6s var(--ease-settle, ease-out); }
 .tv-face-name { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-align: center; font-family: var(--font-display, serif); font-size: var(--tv-name); line-height: 1.15; color: #f1e3b8; }
+.tv-face-bar { display: block; width: 100%; height: clamp(0.35rem, 1vh, 0.7rem); flex: none; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); }
+.tv-face-bar > span { display: block; height: 100%; border-radius: inherit; transition: width 420ms ease; }
+.tv-face-hp { font-size: calc(var(--tv-name) * 0.9); font-variant-numeric: tabular-nums; line-height: 1.1; color: #e7e2d5; }
+.tv-face-conditions { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; font-size: calc(var(--tv-name) * 0.8); line-height: 1.15; color: #e0c8ff; }
 .tv-face-more { align-self: center; font-family: var(--font-display, serif); font-size: clamp(1.2rem, 4vh, 2.5rem); color: rgba(241, 227, 184, 0.75); }
 html[data-effects="low"] .tv-face-frame { animation: none; }
 @media (prefers-reduced-motion: reduce) { .tv-face-frame { animation: none; } }
@@ -128,7 +134,7 @@ html[data-effects="low"] .tv-face-frame { animation: none; }
   .tv-place { flex-direction: column; }
   .tv-faces { flex-basis: 16%; }
   .tv-faces > ul { grid-template-columns: none; grid-auto-flow: column; justify-content: center; }
-  .tv-face { width: min(20cqw, calc(100cqh - 3 * var(--tv-name))); }
+  .tv-face { width: min(20cqw, calc(100cqh - var(--tv-lines) * var(--tv-name))); }
 }
 
 /* The TV's initiative ribbon. While it shows, the board's own small order

@@ -1,9 +1,22 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { cn } from "@/lib/cn";
+import { hpTone } from "@/lib/dm/gm-tracker-logic";
+import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
 
-export type TvFace = { id: string; name: string; faces: string[] };
+// How somebody of the party is: only they have it, since how hurt anyone else
+// is stays the story's to tell. The conditions are words to show.
+export type TvHealth = { current: number; max: number; conditions: string[] };
+export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth };
+
+const BAR: Record<ReturnType<typeof hpTone>, string> = {
+  full: "bg-emerald-400",
+  hurt: "bg-emerald-400",
+  bloodied: "bg-amber-400",
+  down: "bg-red-500",
+};
 
 // As many as can still be made out across a room; the rest are counted.
 const MOST = 8;
@@ -13,11 +26,12 @@ const MOST = 8;
 // (gm-table.css .tv-faces). A face that joins comes up large and settles
 // into its place, so the room sees who it is.
 export function TvFaces({ label, people }: { label: string; people: TvFace[] }) {
+  const t = useT();
   const shown = people.length > MOST ? people.slice(-(MOST - 1)) : people;
   const cells = shown.length + (people.length > shown.length ? 1 : 0);
   const columns = cells > 4 ? 2 : 1;
   return (
-    <aside className="tv-faces" aria-label={label}>
+    <aside className={cn("tv-faces", people.some((person) => person.health) && "tv-faces-health")} aria-label={label}>
       <ul style={{ "--tv-rows": Math.ceil(cells / columns), "--tv-columns": columns } as CSSProperties}>
         {shown.map((person) => (
           <li key={person.id} className="tv-face" data-tv-face={person.id}>
@@ -26,6 +40,15 @@ export function TvFaces({ label, people }: { label: string; people: TvFace[] }) 
               <TokenFace candidates={person.faces} name={person.name} className="size-full" width={1024} />
             </span>
             {person.name ? <span className="tv-face-name">{person.name}</span> : null}
+            {person.health ? (
+              <>
+                <span className="tv-face-bar" aria-hidden="true">
+                  <span className={BAR[hpTone(person.health)]} style={{ width: `${Math.max(0, Math.min(100, (person.health.current / Math.max(1, person.health.max)) * 100))}%` }} />
+                </span>
+                <span className="tv-face-hp">{person.health.current}/{person.health.max} {t("HP")}</span>
+                {person.health.conditions.length ? <span className="tv-face-conditions">{person.health.conditions.join(" · ")}</span> : null}
+              </>
+            ) : null}
           </li>
         ))}
         {people.length > shown.length ? <li className="tv-face-more">+{people.length - shown.length}</li> : null}
