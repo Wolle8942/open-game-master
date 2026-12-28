@@ -93,7 +93,7 @@ export function probeClaudeModels(
       }
       settled = true;
       clearTimeout(timer);
-      program.kill();
+      program.stop();
       if (outcome instanceof Error) {
         reject(outcome);
       } else {
@@ -368,7 +368,7 @@ async function start(options: HarnessStartOptions) {
     },
     close() {
       closed = true;
-      program.kill();
+      program.stop();
     },
   };
 }

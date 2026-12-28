@@ -94,6 +94,33 @@ await test("behind it only places the party has been to are sent, a module's unm
   world.close();
 });
 
+await test("behind it a map can be redrawn where the party has been, and nowhere else", async () => {
+  const world = await openWorld({ gameSettings: { ttsEnabled: false } });
+  const call = caller(world);
+  const player = world.addUser("pat");
+  world.addHero({ name: "Lead" });
+  world.addHero({ user: player, name: "Pat" });
+  const id = world.campaignId;
+  const here = locations.upsertCurrentLocation({ campaignId: id, name: "Saltmere", layoutDescription: "A harbour." });
+  const far = locations.insertKnownLocation({ campaignId: id, name: "Greywatch", layoutDescription: "A keep." });
+  const MAP = "campaigns/[campaignId]/locations/[locationId]/map";
+  const redraw = (user, place, body) => call(user, "POST", MAP, { params: { locationId: place.id }, body });
+  await call(world.owner, "PUT", SHIELD, { body: { on: true } });
+  // This world has no image model, which is said only to who may redraw.
+  assert.equal((await redraw(world.owner, here)).status, 409);
+  const kept = await redraw(world.owner, far);
+  assert.equal(kept.status, 404);
+  assert.ok(!kept.text.includes("Greywatch"));
+  assert.equal((await redraw(player, here)).status, 403);
+  const upload = await redraw(world.owner, here, { imageUrl: "/uploads/00000000-0000-4000-8000-000000000000.png" });
+  assert.equal(upload.status, 403, "their own picture still waits for the shield to come down");
+  assert.ok(upload.json().shielded);
+  assert.equal((await call(world.owner, "DELETE", MAP, { params: { locationId: here.id } })).status, 403);
+  await call(world.owner, "PUT", SHIELD, { body: { on: false } });
+  assert.equal((await redraw(world.owner, far)).status, 409, "lifted, every place again");
+  world.close();
+});
+
 await test("the TV is sent only what the room may read, however the shield of whoever opened it stands", async () => {
   const world = await openWorld({ gameSettings: { ttsEnabled: false } });
   const call = caller(world);

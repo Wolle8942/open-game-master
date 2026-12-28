@@ -103,6 +103,19 @@ await test("a Claude Code that cannot start leaves no models and says why", asyn
   await stopped();
 });
 
+await test("a Claude Code that is done gets to end by itself, and one that will not is killed", async () => {
+  const program = stub("claude-tidy", `trap 'echo "cut off" >> "$ODM_STUB_LOG"; exit 1' TERM\nread request\ncat "${answer}"\ncat > /dev/null\nsleep 1\necho "ended" >> "$ODM_STUB_LOG"`);
+  await probeClaudeModels(program, env);
+  await stopped();
+  assert.ok(logged().includes("ended"), "it finished what it was doing");
+  assert.ok(!logged().includes("cut off"));
+
+  const stuck = stub("claude-stuck", `read request\ncat "${answer}"\nwhile true; do sleep 0.2; done`);
+  await probeClaudeModels(stuck, env);
+  await new Promise((resolve) => setTimeout(resolve, 6_000));
+  await stopped();
+});
+
 await test("a Claude Code that never answers is stopped", async () => {
   const program = stub("claude-silent", "cat > /dev/null");
   await assert.rejects(probeClaudeModels(program, env, 300), /did not answer in time/);

@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { isErrorResponse, requireStoryAuthority } from "@/lib/campaign-api";
+import { capsFor, isErrorResponse, requireStoryAuthority, requireTableAuthority } from "@/lib/campaign-api";
 import { imagesAvailable } from "@/lib/capabilities";
-import { getLocation, setLocationMap } from "@/lib/db/locations";
+import { getLocation, listLocations, setLocationMap } from "@/lib/db/locations";
 import { uploadedImageRecord } from "@/lib/dm/images";
 import { enqueueLocationMap } from "@/lib/dm/maps";
+import { isShielded } from "@/lib/dm/viewer";
 import { publishPersisted } from "@/lib/events";
+import { placesReachedByParty } from "@/lib/overworld/place-visibility";
 import { isUploadedImagePath } from "@/lib/uploads";
 
 export const runtime = "nodejs";
@@ -20,17 +22,21 @@ const bodySchema = z.object({
 
 // Story authority: re-render an area's map (queued; the client gets
 // location_map_ready when it lands), or set it to a picture the DM uploaded.
+// A redraw is open behind the spoiler shield too, for a place the shield
+// already shows: it paints again what the party has seen and answers nothing
+// about the place. Any other place is "not found" there, as it is everywhere.
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ campaignId: string; locationId: string }> },
 ) {
   const { campaignId, locationId } = await params;
-  const context = await requireStoryAuthority(campaignId);
+  const context = await requireTableAuthority(campaignId, request);
   if (isErrorResponse(context)) {
     return context;
   }
   const location = getLocation(locationId);
-  if (!location || location.campaignId !== campaignId) {
+  const kept = isShielded(capsFor(context)) && !placesReachedByParty(listLocations(campaignId)).some((place) => place.id === locationId);
+  if (!location || location.campaignId !== campaignId || kept) {
     return Response.json({ error: "Location not found." }, { status: 404 });
   }
   // The redraw path has always taken an empty POST; an unreadable body still
@@ -45,6 +51,10 @@ export async function POST(
   }
 
   if (parsed.data.imageUrl) {
+    const story = await requireStoryAuthority(campaignId, request);
+    if (isErrorResponse(story)) {
+      return story;
+    }
     const image = uploadedImageRecord(parsed.data.imageUrl, "landscape");
     if (!setLocationMap(locationId, image)) {
       return Response.json({ error: "Location not found." }, { status: 404 });

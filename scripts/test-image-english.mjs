@@ -141,6 +141,21 @@ await test("a failed or unreadable rewrite throws without naming the text", asyn
   await assert.rejects(toEnglishForImage(table("italian"), PLACE), (error) => !error.message.includes("Vael"));
 });
 
+await test("a failed rewrite says what to do about it: nobody chosen to tell the story, or no answer", async () => {
+  answer = { status: 500 };
+  await assert.rejects(toEnglishForImage(table("italian"), PLACE), /could not put the picture's description into English/);
+  const nobody = table("italian");
+  nobody.settings = { ...nobody.settings, textProvider: "none", customBaseUrl: "" };
+  await assert.rejects(toEnglishForImage(nobody, PLACE), { message: "This world has no AI storyteller configured." });
+  const agent = table("italian");
+  agent.settings = { ...agent.settings, textProvider: "harness", utilityProvider: "" };
+  const { lines } = await errorsDuring(() =>
+    assert.rejects(toEnglishForImage(agent, PLACE), { message: "The agent program was not found on the computer the server runs on." }),
+  );
+  assert.ok(lines.some((line) => line.includes("missing")), "the log names the cause");
+  assert.ok(!lines.some((line) => line.includes("Vael")));
+});
+
 // ---- inside a job ----
 
 async function mapJob(language) {

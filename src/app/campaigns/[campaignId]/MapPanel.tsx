@@ -54,6 +54,7 @@ export function MapPanel({
   campaignId,
   locations,
   steersStory,
+  runsTable,
   mediaStatus = {},
   genre,
   scene = null,
@@ -64,6 +65,9 @@ export function MapPanel({
   campaignId: string;
   locations: CampaignLocation[];
   steersStory: boolean;
+  // Holds behind the spoiler shield too, where steersStory does not: a map
+  // of a place the party has been to may be redrawn from there.
+  runsTable: boolean;
   mediaStatus?: Record<string, MediaStatus>;
   // The table's setting, for the stand-in plate an unmapped area shows.
   genre?: string | null;
@@ -106,6 +110,7 @@ export function MapPanel({
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const canPaint = offersImages(useCapabilities());
+  const mayRedraw = canPaint && runsTable;
   const realms = useRealms(campaignId, realmsKey)?.realms ?? [];
   const severalRealms = spansRealms(realms);
   // The area the "Which realm" picker was opened for, held by id as below.
@@ -230,21 +235,31 @@ export function MapPanel({
     );
   }
 
+  const redrawButton = mayRedraw ? (
+    <KitButton tone="icon" always onClick={regenerate} disabled={regenerating || uploading} busy={regenerating} title={t("Redraw this map")} aria-label={t("Redraw this map")} className="disabled:opacity-50">
+      {regenerating ? null : <RefreshCw className="size-3.5" />}
+    </KitButton>
+  ) : null;
+  const redrawItem: ContextMenuItem[] = mayRedraw
+    ? [{ id: "redraw", label: t("Redraw this map"), glyph: "ui-paint", disabled: regenerating || uploading, onSelect: () => void regenerate() }]
+    : [];
+
   // Everything the header's buttons do, for the kebab and a right-click.
   const mapItems: ContextMenuItem[] =
     shown && steersStory
       ? [
           { id: "upload", label: shown.mapImage ? t("Replace map with your own picture") : t("Upload a map"), glyph: "ui-upload", disabled: uploading || regenerating, onSelect: () => fileRef.current?.click() },
-          ...(canPaint ? [{ id: "redraw", label: t("Redraw this map"), glyph: "ui-paint", disabled: regenerating || uploading, onSelect: () => void regenerate() }] : []),
+          ...redrawItem,
           ...(shown.mapImage ? [{ id: "clear", label: t("Use the placeholder instead"), glyph: "ui-placeholder", disabled: uploading || regenerating, onSelect: () => void clearToPlaceholder() }] : []),
           { id: "populate", label: t("Populate"), glyph: "system-party", separated: true, disabled: populating, onSelect: () => void populate(shown.id) },
           { id: "part-of", label: parentOfShown ? t("Part of another place") : t("Part of a bigger place"), glyph: "system-region", onSelect: () => setFilingId(shown.id) },
           ...(severalRealms ? [{ id: "realm", label: t("Move to another realm"), glyph: "system-world", onSelect: () => setMovingId(shown.id) }] : []),
           ...(placeStates?.canChange ? [{ id: "state", label: t("What has happened here"), glyph: "system-factions", onSelect: () => setStatingId(shown.id) }] : []),
         ]
-      : shown?.mapImage
-        ? [{ id: "enlarge", label: t("Enlarge the map"), glyph: "ui-zoom", onSelect: () => setEnlarged(true) }]
-        : [];
+      : [
+          ...(shown?.mapImage ? [{ id: "enlarge", label: t("Enlarge the map"), glyph: "ui-zoom" as const, onSelect: () => setEnlarged(true) }] : []),
+          ...(shown ? redrawItem : []),
+        ];
 
   // One row of the area list: a place, or a part indented under its place.
   const chartedRow = ({ location, depth, label }: { location: CampaignLocation; depth: number; label: string }) => (
@@ -340,11 +355,7 @@ export function MapPanel({
                   >
                     {uploading ? null : <ImagePlus className="size-3.5" />}
                   </KitButton>
-                  {canPaint ? (
-                    <KitButton tone="icon" always onClick={regenerate} disabled={regenerating || uploading} busy={regenerating} title={t("Redraw this map")} aria-label={t("Redraw this map")} className="disabled:opacity-50">
-                      {regenerating ? null : <RefreshCw className="size-3.5" />}
-                    </KitButton>
-                  ) : null}
+                  {redrawButton}
                   {shown.mapImage ? (
                     <KitButton
                       tone="icon"
@@ -360,7 +371,7 @@ export function MapPanel({
                   ) : null}
                   <RowMenu items={mapItems} label={shown.name} />
                 </span>
-              ) : null
+              ) : redrawButton
             }
           />
           {parentOfShown ? (
@@ -432,7 +443,7 @@ export function MapPanel({
                 <GameIcon icon={{ kind: "glyph", key: "system-maps" }} size="size-5" className="shrink-0" />
                 {mediaStatus[shown.id]?.state === "failed"
                   ? mediaStatus[shown.id]?.reason
-                    ? t("Map render failed: {reason}", { reason: mediaStatus[shown.id]?.reason ?? "" })
+                    ? t("Map render failed: {reason}", { reason: t(mediaStatus[shown.id]?.reason ?? "") })
                     : t("Map render failed")
                   : !canPaint && steersStory
                     ? t("Not yet mapped. Upload one above.")

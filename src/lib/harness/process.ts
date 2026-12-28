@@ -9,8 +9,17 @@ export type SpawnedProgram = {
   child: ChildProcessWithoutNullStreams;
   write(line: string): void;
   kill(): void;
+  // Lets the program end by itself: its input is closed, and only one still
+  // running after STOP_GRACE_MS is killed. For a program that is done.
+  stop(): void;
   stderrTail(): string;
 };
+
+// How long a program whose input was closed gets to end. Windows has no
+// SIGTERM, so a kill there cuts it off wherever it is: Claude Code in the
+// middle of renewing its sign-in lost the new one and left its lock behind,
+// and the admin had to sign in again before every session.
+const STOP_GRACE_MS = 6_000;
 
 export function spawnProgram(
   binary: string,
@@ -109,6 +118,13 @@ export function spawnProgram(
     }, 3_000);
     timer.unref();
   };
+  const stop = () => {
+    if (child.exitCode !== null || child.killed) {
+      return;
+    }
+    child.stdin.end();
+    setTimeout(kill, STOP_GRACE_MS).unref();
+  };
   return {
     child,
     write(line: string) {
@@ -117,6 +133,7 @@ export function spawnProgram(
       }
     },
     kill,
+    stop,
     stderrTail: () => stderr,
   };
 }
