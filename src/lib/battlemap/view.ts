@@ -64,6 +64,7 @@ import { characterHealthWord, characterStageRows, enemyStageRows } from "@/lib/b
 import { ownSquareFacts, targetEdges, targetSight } from "@/lib/battlemap/view-tactics";
 import { hiddenFromSeat } from "@/lib/table-delivery";
 import { lightSourcesWithZones, lightsWithZones, sightTerrainFor, withZoneSteps } from "@/lib/dm/zone-rules";
+import { furnitureOn } from "@/lib/battlemap/place-furniture";
 import { viewZones } from "@/lib/dm/zone-view";
 import { addSilenceChips, movesProne, viewerMoves } from "@/lib/battlemap/view-moves";
 import { windStepOn } from "@/lib/dm/jump-reach";
@@ -727,6 +728,7 @@ export function buildPlayerMapView(
     mine: myToken ? { x: myToken.x, y: myToken.y, footprint: footprintLookup(enemiesById)(myToken) } : null,
   });
 
+  const furniture = furnitureOn(map, explored);
   const view: PlayerMapView = {
     mapId: map.id,
     width: map.width,
@@ -736,6 +738,7 @@ export function buildPlayerMapView(
     theme: map.theme,
     terrain: terrainChars.join(""),
     backdrop: map.backdrop,
+    ...(furniture ? { furniture } : {}),
     skin: map.skin,
     // Cosmetic like the backdrop, and fetched only by the addon's own board
     // view (src/lib/addons/board-bridge.ts).

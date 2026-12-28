@@ -630,6 +630,14 @@ await test("the optional cosmetic scenery goes to board views without competing 
   assert.equal(boardSnapshot(ordinary, "hello-dungeon", { ...options, scenery: undefined }).scenery, undefined);
 });
 
+await test("the furniture read off a painted map goes to board views with its picture", () => {
+  const furniture = { things: [{ kind: "table", x: 1, y: 1, w: 1, h: 2, turn: 0 }], floors: [] };
+  const options = { canDirect: false, appearance: { theme: "night", reducedMotion: false } };
+  assert.deepEqual(boardSnapshot({ ...view, furniture }, "hello-dungeon", options).furniture, furniture);
+  assert.equal("furniture" in boardSnapshot(view, "hello-dungeon", options), false);
+  assert.equal("furniture" in boardSnapshot({ ...view, furniture, backdrop: null }, "hello-dungeon", options), false);
+});
+
 await test("character gender is optional and only travels with projected figures", () => {
   const appearance = { theme: "night", reducedMotion: false };
   for (const gender of ["Female", "Male", "Nonbinary", ""]) {

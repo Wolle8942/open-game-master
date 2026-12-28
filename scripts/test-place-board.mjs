@@ -23,6 +23,8 @@ process.chdir(dir);
 register("./lib/register-alias.mjs", new URL(`file://${path.join(home, "scripts", "x.mjs")}`));
 
 const logic = await import("../src/lib/battlemap/place-board-logic.ts");
+const { knownFurniture, parseFurniture } = await import("../src/lib/battlemap/place-furniture-logic.ts");
+const { readFurniture, wantsFurniture } = await import("../src/lib/dm/place-furniture.ts");
 const { spawnsOnGround } = await import("../src/lib/battlemap/generate.ts");
 const { completionPictures } = await import("../src/lib/harness/render.ts");
 const { decodePicture, encodePng, imageVariantsSettled } = await import("../src/lib/image-variants.ts");
@@ -146,6 +148,20 @@ try {
     assert.deepEqual(completionPictures([asked([{ type: "image_url", image_url: { url: "https://example.com/a.png" } }])]), []);
   });
 
+  await test("furniture is read in squares of the board, and what is no piece of it is left out", () => {
+    const reply = {
+      things: [["table", 100, 50, 150, 150, "down"], ["fireplace", 0, 0, 200, 50, "right"], ["sofa", 0, 0, 50, 50, "down"], ["stool", 10, 10, 11, 11], ["table", 0, 0, 750, 500], ["chair", 900, 100, 700, 150]],
+      floors: [["wood", 50, 50, 700, 450], ["lava", 0, 0, 100, 100], "stone"],
+    };
+    const read = parseFurniture(JSON.stringify(reply), { width: 750, height: 500 }, { width: 15, height: 10 });
+    assert.deepEqual(read, {
+      things: [{ kind: "table", x: 2, y: 1, w: 1, h: 2, turn: 0 }, { kind: "fireplace", x: 0, y: 0, w: 4, h: 1, turn: 1 }, { kind: "chair", x: 14, y: 2, w: 1, h: 1, turn: 0 }],
+      floors: [{ kind: "wood", x: 1, y: 1, w: 13, h: 8 }],
+    });
+    for (const nothing of ["", '{"none":true}', '{"floors":[]}']) assert.equal(parseFurniture(nothing, { width: 750, height: 500 }, { width: 15, height: 10 }), null);
+    assert.deepEqual(knownFurniture(read, 15, new Set([15 * 2 + 2])).things.map((entry) => entry.kind), ["table"], "only what stands on explored squares");
+  });
+
   const base = `http://127.0.0.1:${server.address().port}`;
   saveGlobalConfig({
     harness: { id: "claude", model: "fake-model" },
@@ -217,6 +233,20 @@ try {
     assert.equal(getExplored(map.id, mira.id, map.width * map.height).size, map.width * map.height);
     assert.equal(listTokens(map.id).length, 3);
     for (const token of listTokens(map.id)) assert.equal(map.terrain[token.y * map.width + token.x], ".", token.name);
+  });
+
+  await test("the furniture is asked for only where a view builds it, and stays with the board", async () => {
+    assert.equal(wantsFurniture(place.id), false, "no addon here draws a board");
+    says({ things: [["table", 0, 0, 1152, 1152 / 15]], floors: [] });
+    const { width, height, path: picture } = board();
+    await readFurniture(campaign(), place.id);
+    assert.deepEqual([board().width, board().height, board().path], [width, height, picture]);
+    const [{ kind, w, h }] = board().furniture.things;
+    assert.ok(kind === "table" && w === 15 && Math.abs(h - 1) < 0.1, JSON.stringify(board().furniture));
+    says('{"none":true}');
+    await readFurniture(campaign(), place.id);
+    assert.equal(board().furniture, null, "a picture without any is not asked about again");
+    assert.equal(logic.parsePlaceBoard({ ...board(), furniture: { things: "all" } }).furniture, null, "one that no longer reads leaves the board");
   });
 
   await test("a fight on other ground than the place's is not fought on its map", () => {
