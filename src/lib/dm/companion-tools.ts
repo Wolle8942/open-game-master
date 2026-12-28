@@ -48,6 +48,7 @@ import { settingClassIds } from "@/lib/classes";
 import { TOLD_GENDER_HELP, TOLD_GENDERS, toldGender } from "@/lib/gender";
 import { attractionFromTold, TOLD_ATTRACTION } from "@/lib/attraction";
 import { castPortraitFor, companionNpcFor, lastingCompanion, rememberDepartingSheet } from "@/lib/db/companion-npcs";
+import { setCampaignVoice } from "@/lib/db/voices";
 import { getNpcByName, setNpcState, type Npc } from "@/lib/db/npcs";
 import { standsInFight } from "@/lib/dm/one-body";
 import { returningCompanion, settleReturn } from "@/lib/dm/companion-return";
@@ -611,6 +612,12 @@ export function finalizeNewCompanion(
   const portrait = input.portrait ?? knownFace();
   const created = createSheet(campaign.id, botUser.id, level, { ...input, portrait }, libraryCharacterId, { companion: true });
   const marked = markSheetAsCompanion(created.id, kind, personality) ?? created;
+  // And the voice they were heard in: a sheet's voice is kept apart from an
+  // NPC's (src/lib/tts-roster.ts), so without it the reader cast them anew.
+  const voice = getNpcByName(campaign.id, input.name, personality)?.voice;
+  if (voice) {
+    setCampaignVoice(campaign.id, `pc:${created.id}`, created.name, voice);
+  }
   // The class features' picks it owes, a fighting style or invocations.
   settleCompanionPicks(campaign, marked.id);
   // At a one-player table the AI runs, a party companion follows that player
