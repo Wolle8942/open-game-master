@@ -123,7 +123,7 @@ export async function POST(
   // the board twice (src/lib/dm/one-body.ts).
   const joining = "sheet" in parsed.data ? parsed.data.sheet.name : (from?.name ?? "");
   if (standsInFight(campaign, joining)) {
-    return Response.json({ error: `${joining} is already in this fight. They can join the party once it is over.` }, { status: 409 });
+    return Response.json({ error: requestT(request)("{name} is already in this fight. They can join the party once it is over.", { name: joining }) }, { status: 409 });
   }
   let admitted;
   if ("libraryCharacterId" in parsed.data && from) {
