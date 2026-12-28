@@ -11,6 +11,7 @@ import { imagesAvailable } from "@/lib/capabilities";
 import { mapPeopleOn } from "@/lib/dm/map-people";
 import { OTHER_MAPS_MAX, hasBlankPaper, mapReadMessages, parseMapReading, shownAfter, toldInPassage, type MapOrder, type MapReading } from "@/lib/dm/map-read-logic";
 import { announceLocationMap, enqueueLocationMap, mapEditsReady, mapPainted, waitingMapPlan } from "@/lib/dm/maps";
+import { readPlaceBoard } from "@/lib/dm/place-board";
 import { utilityOnAgentProgram } from "@/lib/dm/model";
 import { askReader } from "@/lib/dm/reader-call";
 import { turnCalls } from "@/lib/dm/turn-context";
@@ -51,6 +52,8 @@ export function settleTurnMap(campaign: Campaign, turn: DmTurn, narration: strin
   if (!place) {
     return Promise.resolve();
   }
+  // A map from before boards were read, or whose read failed.
+  void readPlaceBoard(campaign, place.id);
   // Whose map the table looked at until this turn. The narrator gives a new
   // name to a corner of the same room, or names a room only after the map
   // already followed the party in; painted again, the same room would look

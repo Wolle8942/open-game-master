@@ -7,6 +7,7 @@ import {
   type XY,
 } from "@/lib/battlemap/types";
 import { nearestOpenTile } from "@/lib/battlemap/paint";
+import { largestGround } from "@/lib/battlemap/place-board-logic";
 
 // Seeded procedural battle-map generation. Deterministic under the seed so
 // a map can always be regenerated from its encounter. The place's scene kind
@@ -464,6 +465,43 @@ export function generateBattleMap(input: GenerateInput): GeneratedMap {
   }
 
   return { width, height, terrain: tiles.join(""), ambient, theme, lights, pcSpawns, enemySpawns };
+}
+
+// The spawns for a board whose ground is already there (a place's painted
+// map, place-board-logic.ts): the party together just inside a door, or at
+// an edge where there is none, and the enemies as far off as on a rolled
+// board. Everybody on the largest piece of ground, so nobody starts walled
+// off. Null when it has no room for them.
+export function spawnsOnGround(
+  ground: Pick<GeneratedMap, "terrain" | "width" | "height" | "theme">,
+  input: Pick<GenerateInput, "seed" | "pcCount" | "enemyCount" | "enemyDistanceTiles" | "ambush">,
+): Pick<GeneratedMap, "pcSpawns" | "enemySpawns"> | null {
+  const { terrain, width, height } = ground;
+  const rng = mulberry32(input.seed);
+  const reached = largestGround(terrain, width, height);
+  // Only clear floor of that piece is stood on; the pickers read the rest as wall.
+  const tiles = [...terrain].map((ch, index) => (ch === TERRAIN.floor && reached.has(index) ? ch : TERRAIN.wall));
+  const open = tiles.flatMap((ch, index) => (ch === TERRAIN.floor ? [{ x: index % width, y: Math.floor(index / width) }] : []));
+  if (open.length < input.pcCount + input.enemyCount) {
+    return null;
+  }
+  const doors = [...terrain].flatMap((ch, index) => (ch === TERRAIN.door && reached.has(index) ? [{ x: index % width, y: Math.floor(index / width) }] : []));
+  const middle = { x: width / 2, y: height / 2 };
+  const far = (spot: XY) => Math.max(Math.abs(spot.x - middle.x), Math.abs(spot.y - middle.y));
+  const edge = [...open].sort((a, b) => far(b) - far(a)).slice(0, Math.max(1, Math.floor(open.length / 6)));
+  const from = doors.length ? doors[Math.floor(rng() * doors.length)] : edge[Math.floor(rng() * edge.length)];
+  // Inside is the side of the door the map's middle is on.
+  const pcSpawns = open
+    .map((spot) => ({ spot, away: Math.hypot(spot.x - from.x, spot.y - from.y) + (far(spot) > far(from) ? 3 : 0) }))
+    .sort((a, b) => a.away - b.away)
+    .slice(0, input.pcCount)
+    .map(({ spot }) => spot);
+  const taken = new Set(pcSpawns.map((spot) => tileIndex(width, spot.x, spot.y)));
+  const opening = input.enemyDistanceTiles ?? (input.ambush || ground.theme === "interior" ? CLOSE_OPENING_TILES : Math.floor(width / 2));
+  const enemySpawns = pcSpawns.length
+    ? pickSpawnsAtDistance(tiles, width, height, rng, pcSpawns, Math.max(1, Math.round(opening)), input.enemyCount, taken)
+    : open.slice(0, input.enemyCount);
+  return { pcSpawns, enemySpawns };
 }
 
 // One tile for each of `count` tokens: the spawns the map gave, then the open

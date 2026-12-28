@@ -240,6 +240,18 @@ export function renderFollowUp(messages: readonly RenderMessage[]): string {
     .join("\n\n");
 }
 
+// The pictures that ride with a completion's question, as data URLs. The
+// text names each one where it stood (contentText).
+export function completionPictures(messages: readonly RenderMessage[]): string[] {
+  const asked = messages.findLast((message) => message.role === "user")?.content;
+  return Array.isArray(asked)
+    ? asked.flatMap((part) => {
+        const url = (part as { type?: unknown; image_url?: { url?: unknown } })?.image_url?.url;
+        return typeof url === "string" && url.startsWith("data:image/") ? [url] : [];
+      })
+    : [];
+}
+
 // A plain completion (summaries, compaction, the narration guard's rewrite):
 // the same transcript shape, but the last user message is the request itself
 // rather than an instruction to take a turn.

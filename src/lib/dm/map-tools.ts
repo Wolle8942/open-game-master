@@ -31,6 +31,7 @@ import {
   getBattleMapForEncounter,
   getTokenByRef,
   listStandings, listTokens,
+  mergeExplored,
   moveToken,
   placeTokens,
   resetTurnBudgets,
@@ -42,7 +43,20 @@ import { placeTeleported } from "@/lib/dm/teleport-place";
 import { publishFx } from "@/lib/dm/fx";
 import { buildingSkin, drawBuilding, holdsBuilding, type BuildingPlan } from "@/lib/battlemap/building";
 import { sceneSkin } from "@/lib/battlemap/skins";
-import { generateBattleMap, fnv1a, spotsBesideParty, spotsForTokens, tilesBetweenSides } from "@/lib/battlemap/generate";
+import {
+  defaultAmbient,
+  generateBattleMap,
+  fnv1a,
+  sceneTheme,
+  spawnsOnGround,
+  spotsBesideParty,
+  spotsForTokens,
+  tilesBetweenSides,
+  type GeneratedMap,
+  type GenerateInput,
+} from "@/lib/battlemap/generate";
+import { DEFAULT_BACKDROP_TRANSFORM } from "@/lib/battlemap/backdrop";
+import { parsePlaceBoard, type PlaceBoard } from "@/lib/battlemap/place-board-logic";
 import { findPath, squeezedAt, walkPathWithBudget } from "@/lib/battlemap/movement";
 import { coverBetweenSpaces, hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { footprintLookup, occupiedTiles } from "@/lib/battlemap/view";
@@ -139,6 +153,15 @@ export function carriedLightFields(campaignId: string, sheet: CharacterSheet, bo
   return boardLight(campaignId, sheet, clock.instant, bright);
 }
 
+// The board a place's painted map is, with both sides stood on it.
+function placeBoardMap(place: PlaceBoard, scene: string | null, input: Omit<GenerateInput, "scene">): GeneratedMap | null {
+  const theme = sceneTheme(scene);
+  const ground = { width: place.width, height: place.height, terrain: place.terrain, theme };
+  const spawns = spawnsOnGround(ground, input);
+  const ambient = defaultAmbient(theme);
+  return spawns && { ...ground, ambient, lights: ambient === "bright" ? [] : place.lights, ...spawns };
+}
+
 export function createBattleMapForEncounter(
   campaign: Campaign,
   encounter: Encounter,
@@ -167,7 +190,20 @@ export function createBattleMapForEncounter(
   const location = getCurrentLocation(campaign.id);
   const askedTiles = distanceFeet ? Math.max(1, Math.round(distanceFeet / TILE_FEET)) : undefined;
   const ground = scene ?? location?.ambience?.bed ?? null;
-  const drawn = generateBattleMap({
+  // The place's own painted map, where one is read (place-board.ts). A fight
+  // on other ground than the place's, or around a building it stands in, is
+  // not on that map.
+  const place = building || (scene && scene !== location?.ambience?.bed) ? null : parsePlaceBoard(location?.mapImage?.board);
+  const onPlace = place
+    ? placeBoardMap(place, ground, {
+        seed: fnv1a(encounter.id),
+        pcCount: sheets.length + allies.length,
+        enemyCount: enemies.length,
+        enemyDistanceTiles: askedTiles,
+        ambush,
+      })
+    : null;
+  const drawn = onPlace ?? generateBattleMap({
     seed: fnv1a(encounter.id),
     // The place itself may be the building: an inn's own ambience would draw
     // the yard as more inn, so the ground outside it is open ground.
@@ -216,8 +252,17 @@ export function createBattleMapForEncounter(
       theme: generated.theme,
       lights: generated.lights,
       seed: fnv1a(encounter.id),
+      ...(place && onPlace ? { backdrop: { path: place.path, transform: DEFAULT_BACKDROP_TRANSFORM } } : {}),
       skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme) : sceneSkin(campaign.gameSettings.genre, ground),
     });
+    if (onPlace) {
+      // The table has had this map in front of it: none of it is news. Who
+      // stands on it still has to be seen.
+      const all = new Set(Array.from({ length: created.width * created.height }, (_, index) => index));
+      for (const sheet of sheets) {
+        mergeExplored(created.id, sheet.id, all, all.size);
+      }
+    }
     placeTokens(created.id, campaign.id, [
       ...sheets.map((sheet) => ({
         kind: "pc" as const,

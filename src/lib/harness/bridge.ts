@@ -36,7 +36,7 @@ import type { ChatMessage, ChatRequestOptions, UpstreamResult } from "@/lib/mode
 import { createStreamRepetitionGuard, firstCopyOf, streamRepetitionResponse } from "@/lib/stream-repetition";
 import { buildChildEnv, leaksServerSecret } from "./child-env.ts";
 import { childPath } from "./discover.ts";
-import { renderCompletion, renderFollowUp, renderTurn, toMcpTools, toolNames } from "./render.ts";
+import { completionPictures, renderCompletion, renderFollowUp, renderTurn, toMcpTools, toolNames } from "./render.ts";
 import { adapterFor, harnessConfig, listedHarness, noteSignedOut, probeHarness, resolveHarnessBinary } from "./status.ts";
 import { harnessOfferFor } from "./policy.ts";
 import { bookkeepingEffort, readerEffort } from "./effort-choices.ts";
@@ -868,7 +868,7 @@ async function completeWithHarness(
           started.close();
           return;
         }
-        started.send(rendered.prompt);
+        started.send(rendered.prompt, completionPictures(messages));
       })
       .catch((error) =>
         settle({

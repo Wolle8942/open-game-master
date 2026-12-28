@@ -2,6 +2,7 @@ import type { MapTheme } from "@/lib/battlemap/generate";
 import type { PlayerMapView } from "@/lib/battlemap/view";
 import { BrinkHit, CanyonDefs, canyonArtTile, canyonLooks, canyonTile } from "@/app/campaigns/[campaignId]/battleMapCanyon";
 import { BoardPits } from "@/app/campaigns/[campaignId]/battleMapPit";
+import { isPlaceBackdrop } from "@/lib/battlemap/backdrop";
 import { pitSquares, type PitLook } from "@/app/campaigns/[campaignId]/usePitPicture";
 
 // The terrain layer of the battle map: palettes, textures, wall decoration
@@ -163,7 +164,14 @@ function WallDecoration({ kind, x, y }: { kind: Palette["wallDeco"]; x: number; 
 // black square, so the backdrop drawn beneath is covered exactly where the
 // terrain would have been hidden and a player cannot see the dungeon they
 // have not walked into (src/lib/battlemap/backdrop.ts).
-function artTile(idx: number, px: number, py: number, ch: string, palette: Palette) {
+function artTile(idx: number, px: number, py: number, ch: string, palette: Palette, placeMap = false) {
+  if (placeMap && ch !== "^") {
+    // The place's own painted map (place-board-logic.ts): its walls and water
+    // are in the picture. Only what slows a step says so, in a corner.
+    return ch === "," ? (
+      <path key={idx} d={`M ${px + 3} ${py + TILE - 9} l 6 6 M ${px + 3} ${py + TILE - 5} l 2 2`} stroke="#f3d9a0" strokeOpacity={0.55} strokeWidth={1} pointerEvents="none" />
+    ) : null;
+  }
   if (ch === "#") {
     return (
       <g key={idx} pointerEvents="none">
@@ -259,6 +267,7 @@ export function buildCells(view: PlayerMapView, palette: Palette, painted = fals
   // Either kind of picture turns the terrain layer into markings. A painted
   // board is drawn from this very terrain, so it needs no markings at all.
   const art = Boolean(view.backdrop) || painted;
+  const placeMap = isPlaceBackdrop(view.backdrop?.path);
   const visible = new Set(view.visible);
   const explored = new Set(view.explored);
   const reachable = new Set(view.reachable);
@@ -303,7 +312,7 @@ export function buildCells(view: PlayerMapView, palette: Palette, painted = fals
     } else if (art) {
       // The painter has no climbable material, so a painted board still
       // marks the climb tiles.
-      const tile = painted && ch !== "^" ? null : artTile(idx, px, py, ch, palette);
+      const tile = painted && ch !== "^" ? null : artTile(idx, px, py, ch, palette, placeMap);
       if (tile) {
         base.push(tile);
       }
@@ -447,7 +456,8 @@ export function buildCells(view: PlayerMapView, palette: Palette, painted = fals
         base.push(<rect key={`sw-${idx}`} x={px} y={py} width={TILE * 0.5} height={TILE} fill="url(#castW)" pointerEvents="none" />);
     }
 
-    if (isExplored && !isVisible) {
+    // Nobody sees into a wall, nor the blank paper round a painted map.
+    if (isExplored && !isVisible && !(placeMap && ch === "#")) {
       fog.push(
         <rect key={`f-${idx}`} x={px} y={py} width={TILE} height={TILE} fill="#000" opacity={0.55} pointerEvents="none" />,
       );
