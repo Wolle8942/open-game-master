@@ -1,3 +1,5 @@
+import { SILENT_MS } from "@/lib/dm/narration-speaker";
+
 // When the TV's large face changes (useSpeakingFace.ts). Speech is quicker
 // than an eye across the room: a one-word answer, or the narrator's "says
 // Marla" between the halves of a line, would have the faces jump. So a face
@@ -8,8 +10,9 @@
 export const FACE_MS = 1500;
 // How long the narrator speaks before nobody is large.
 export const NARRATOR_MS = 1200;
-// A screen that closed in the middle of a line never says it ended.
-export const LOST_MS = 90_000;
+// A screen that closed in the middle of a line never says it ended. It
+// repeats itself while it reads (speakingReport.ts), so its silence does.
+export const LOST_MS = SILENT_MS;
 
 export type FaceShown = { id: string; since: number };
 

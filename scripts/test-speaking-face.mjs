@@ -10,8 +10,9 @@ const { test, finish } = suite("test-speaking-face");
 const { mp3Seconds } = await import("../src/lib/mp3-length-logic.ts");
 const { cueKeeper, passageCues, speakerAt } = await import("../src/lib/tts-cues-logic.ts");
 const { planSpeech, speechRequests } = await import("../src/lib/tts-segments.ts");
-const { followsReader } = await import("../src/lib/dm/narration-speaker.ts");
+const { BEAT_MS, followsReader, SILENT_MS } = await import("../src/lib/dm/narration-speaker.ts");
 const { faceTurnsIn, FACE_MS, LOST_MS, NARRATOR_MS } = await import("../src/app/campaigns/[campaignId]/speaking-face-logic.ts");
+const { reportSpeakers } = await import("../src/app/campaigns/[campaignId]/speakingReport.ts");
 const { tvRollers } = await import("../src/app/campaigns/[campaignId]/tv-rolling-logic.ts");
 const { mintSession } = await import("../src/lib/auth.ts");
 const { allocateSeq } = await import("../src/lib/db/campaigns.ts");
@@ -77,6 +78,70 @@ await test("the first screen to begin a passage is the one followed", () => {
   assert.equal(tell("a", "ends"), true);
   assert.equal(tell("b", "speaking"), false, "a slower screen does not take over in the middle");
   assert.equal(tell("b", "begins", "m2"), true);
+});
+
+await test("a reader that falls silent loses the passage to one still reading", () => {
+  const tell = (screen, state, at) => followsReader("c2", "m1", { screen, state }, at);
+  assert.equal(tell("a", "begins", 0), true);
+  assert.equal(tell("a", "speaking", BEAT_MS), true);
+  assert.equal(tell("b", "speaking", BEAT_MS + SILENT_MS - 1), false);
+  assert.equal(tell("b", "ends", BEAT_MS + SILENT_MS), false);
+  assert.equal(tell("b", "speaking", BEAT_MS + SILENT_MS), true);
+  assert.equal(tell("a", "speaking", BEAT_MS + SILENT_MS + 1), false);
+});
+
+// Runs a report on a player for some seconds of made-up time.
+async function reported(t, player, steps, answer = async () => new Response()) {
+  t.mock.timers.enable({ apis: ["setInterval", "Date"], now: 1_000_000 });
+  const sent = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (_url, init) => {
+    const { state, id } = JSON.parse(init.body);
+    sent.push({ state, id, at: (Date.now() - 1_000_000) / 1000 });
+    return answer(init);
+  };
+  const run = async (seconds, plays = true) => {
+    for (let look = 0; look < seconds * 5; look += 1) {
+      if (plays) player.currentTime += 0.2;
+      t.mock.timers.tick(200);
+      for (let turn = 0; turn < 8; turn += 1) await Promise.resolve();
+    }
+  };
+  const stop = reportSpeakers("c", "m", player, () => [{ at: 0, id: "" }, { at: 1, id: "npc-orla" }]);
+  try {
+    await steps(run, stop, sent);
+  } finally {
+    stop();
+    globalThis.fetch = real;
+    t.mock.timers.reset();
+  }
+}
+
+const { mock } = await import("node:test");
+globalThis.window ??= globalThis;
+
+await test("a voice that goes on is reported again and again", async () => {
+  await reported({ mock }, { currentTime: 0, paused: false }, async (run, stop, sent) => {
+    await run(9);
+    const beats = sent.filter((each) => each.id === "npc-orla");
+    assert.ok(beats.length >= 4, JSON.stringify(sent));
+    beats.slice(1).forEach((beat, index) => assert.ok((beat.at - beats[index].at) * 1000 < LOST_MS / 2));
+  });
+});
+
+await test("a player that runs dry is nobody's voice, though it never pauses or ends", async () => {
+  await reported({ mock }, { currentTime: 0, paused: false }, async (run, stop, sent) => {
+    await run(1, false);
+    assert.deepEqual(sent, [], "nothing before its first sound");
+    await run(3);
+    assert.equal(sent.at(-1).id, "npc-orla");
+    await run(10, false);
+    const quiet = sent.filter((each) => each.at > 4.01);
+    assert.equal(quiet.at(-1).id, "");
+    assert.ok(quiet.at(-1).at <= 5.3, JSON.stringify(sent));
+    await run(1);
+    assert.equal(sent.at(-1).id, "npc-orla", "and speaks again once the sound goes on");
+  });
 });
 
 await test("a face stays grown a moment, and the narrator's few words do not shrink it", () => {
