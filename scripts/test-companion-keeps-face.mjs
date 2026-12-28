@@ -1,17 +1,19 @@
 // Someone who joins the party keeps the face the table met them with. A sheet
 // was made with no portrait whoever it was for, so a man the party had known
-// for weeks was painted a second, different face the moment he joined.
+// for weeks was painted a second, different face the moment he joined, and
+// read aloud in another voice.
 import assert from "node:assert/strict";
 import { openWorld } from "./lib/enforce-world.mjs";
 import { suite } from "./lib/enforce-harness.mjs";
 
 const { test, finish } = suite("test-companion-keeps-face");
-const { upsertNpc, getNpcByName, addNpcAlias, setNpcPortrait } = await import("../src/lib/db/npcs.ts");
+const { upsertNpc, getNpcByName, addNpcAlias, setNpcPortrait, setNpcVoice } = await import("../src/lib/db/npcs.ts");
 const { castPortraitFor } = await import("../src/lib/db/companion-npcs.ts");
 const { listSheets, getSheetById } = await import("../src/lib/db/sheets.ts");
 const { portraitStatus } = await import("../src/lib/portrait.ts");
 const { finalizeNewCompanion } = await import("../src/lib/dm/companion-tools.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
+const { voiceRoster } = await import("../src/lib/tts-roster.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { enqueueMediaJob } = await import("../src/lib/media-queue.ts");
 
@@ -81,6 +83,19 @@ await test("one who joins while their portrait is still being painted wears it w
   await painting;
   await enqueueMediaJob("after", async () => {});
   assert.equal(getSheetById(sheet.id).portrait?.url, FACE);
+});
+
+await test("the voice they were heard in comes along, for a companion and a guest, and nobody else gets it", async () => {
+  for (const kind of ["party", "guest"]) {
+    const { world, npc, recruit } = await table();
+    const voice = { voiceId: "am_onyx", speed: 0.9 };
+    setNpcVoice(world.campaignId, npc.id, voice);
+    const sheet = await recruit(NAME, kind);
+    const stranger = await recruit("Dace", kind);
+    const heard = (id) => voiceRoster(world.campaignId).find((entry) => entry.key === `pc:${id}`).voice;
+    assert.deepEqual(heard(sheet.id), voice, kind);
+    assert.equal(heard(stranger.id), null, "a stranger is cast when they first speak");
+  }
 });
 
 finish();
