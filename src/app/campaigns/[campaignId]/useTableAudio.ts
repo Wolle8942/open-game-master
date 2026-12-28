@@ -13,7 +13,7 @@ import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStre
 export function useTableAudio(state: CampaignState) {
   // A table break holds the DM's voice until Resume (useNarrationAudio.ts).
   // The room keeps its bed: a quiet table under a break is no worse for it.
-  const narration = useNarrationAudio(state.tableBreak !== null);
+  const narration = useNarrationAudio(state.tableBreak !== null, state.campaign?.id ?? "", state.narrationCues);
   const ambience = useAmbienceAudio(
     state.ambience,
     state.ambienceSting,

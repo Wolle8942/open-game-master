@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { readStored } from "@/lib/safe-storage";
 import { registerOutput, releaseOutput } from "@/lib/audio-devices";
 import { narrationDone, narrationPlaying } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { reportSpeakers } from "@/app/campaigns/[campaignId]/speakingReport";
+import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { armLevels, setMediaLevel } from "@/lib/media-level";
 import { AUDIO_PREF_FIELDS, hydrateAudioPrefs, writeAudioPref } from "@/lib/audio-prefs";
 
@@ -71,7 +73,14 @@ export type NarrationAudio = {
   onTtsReady: (messageId: string, url: string, live: boolean) => void;
 };
 
-export function useNarrationAudio(onBreak = false): NarrationAudio {
+export function useNarrationAudio(onBreak: boolean, campaignId: string, cues: CampaignState["narrationCues"]): NarrationAudio {
+  // Read as a passage plays, so its later cues are found (speakingReport.ts).
+  const cuesRef = useRef(cues);
+  useEffect(() => {
+    cuesRef.current = cues;
+  }, [cues]);
+  // Ends the report on the passage being read.
+  const reportRef = useRef<() => void>(() => {});
   const muted = useSyncExternalStore(subscribePrefs, readMuted, () => true);
   const volume = useSyncExternalStore(subscribePrefs, readVolume, () => 0.8);
   const [unlocked, setUnlocked] = useState(false);
@@ -116,6 +125,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       const audio = audioRef.current;
       // Leaving the table is this hook's own stop.
       turnRef.current += 1;
+      reportRef.current();
       if (audio) {
         audio.pause();
         audio.src = "";
@@ -137,6 +147,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
   // Stops the passage being read and drops what was waiting behind it.
   const silence = useCallback(() => {
     audioRef.current?.pause();
+    reportRef.current();
     dropQueue();
     if (pendingRef.current.length) {
       setPending([]);
@@ -196,6 +207,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
         }
         playingRef.current = null;
         setPlayingMessageId(null);
+        reportRef.current();
         narrationDone(id);
         if (breakRef.current) {
           return;
@@ -224,6 +236,13 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       setPlayingMessageId(id);
       setPlaybackFailure((current) => (current === id ? null : current));
       audio.src = src;
+      reportRef.current();
+      const stream = src.includes("&live=1");
+      const stop = reportSpeakers(campaignId, id, audio, () => (stream ? cuesRef.current[id]?.live : cuesRef.current[id]?.file) ?? []);
+      reportRef.current = () => {
+        reportRef.current = () => {};
+        stop();
+      };
       setMediaLevel(audio, readVolume());
       let retried = false;
       const start = () => {
@@ -241,6 +260,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
             // first load.
             setPending([{ messageId: id, url: src }, ...queueRef.current, ...pendingRef.current]);
             dropQueue();
+            reportRef.current();
             narrationDone(id);
             playingRef.current = null;
             setPlayingMessageId(null);
@@ -277,7 +297,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       start();
     }
     run(messageId, url);
-  }, [dropQueue, setPending]);
+  }, [campaignId, dropQueue, setPending]);
 
   // Explicit replay: interrupts whatever is playing and clears the queue.
   const play = useCallback(
@@ -326,6 +346,7 @@ export function useNarrationAudio(onBreak = false): NarrationAudio {
       const audio = audioRef.current;
       playingRef.current = null;
       setPlayingMessageId(null);
+      reportRef.current();
       if (audio) {
         audio.onended = null;
         audio.onerror = null;

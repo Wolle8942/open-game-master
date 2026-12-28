@@ -11,7 +11,8 @@ const NOBODY: ScenePeopleView = { party: [], people: [] };
 // Whose faces stand beside the map on the TV. The server says who is there
 // (src/lib/dm/scene-people.ts); this asks again whenever the story may have
 // changed it, and keeps someone new back until the passage that shows them
-// has been read out, so the screen never runs ahead of the narrator.
+// has been read out, so the screen never runs ahead of the narrator. One who
+// speaks up in it is there from their first word, their name still to come.
 export function useScenePeople(campaignId: string, state: CampaignState): ScenePeopleView {
   const [view, setView] = useState(NOBODY);
   const refresh = useMemo(
@@ -65,8 +66,23 @@ export function useScenePeople(campaignId: string, state: CampaignState): SceneP
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [waiting]);
 
+  // Everyone the narration has spoken for on this screen.
+  const [voices, setVoices] = useState<ReadonlySet<string>>(new Set());
+  const voice = state.narrationSpeaker?.id;
+  if (voice && !voices.has(voice)) {
+    setVoices(new Set([...voices, voice]));
+  }
+
   return useMemo(() => {
     const untold = new Set(waiting.map(({ id }) => id));
-    return { party: view.party, people: view.people.filter((person) => !person.shownIn || !untold.has(person.shownIn)) };
-  }, [view, waiting]);
+    return {
+      party: view.party,
+      people: view.people.flatMap((person) => {
+        if (!person.shownIn || !untold.has(person.shownIn)) {
+          return [person];
+        }
+        return voices.has(person.id) ? [{ ...person, name: "" }] : [];
+      }),
+    };
+  }, [view, waiting, voices]);
 }

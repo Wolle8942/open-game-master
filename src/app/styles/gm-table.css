@@ -119,22 +119,42 @@
    name of two lines. */
 .tv-faces { --tv-lines: 3; }
 .tv-faces-health { --tv-lines: 6.5; }
-.tv-face { --tv-name: clamp(0.8rem, 2.1vh, 1.6rem); display: flex; width: min(100%, calc(100cqh / var(--tv-rows) - 1.25rem - var(--tv-lines) * var(--tv-name))); flex-direction: column; align-items: center; gap: 0.4rem; }
+/* A face keeps a little room to grow into. The one the narration speaks for
+   takes it and what the others on its side give up, so the column stays as
+   tall as it was. */
+.tv-face { --tv-name: clamp(0.8rem, 2.1vh, 1.6rem); --tv-room: calc(100cqh / var(--tv-rows) - 1.25rem - var(--tv-lines) * var(--tv-name)); display: flex; width: min(78%, var(--tv-room)); transition: width 500ms var(--ease-settle, ease-out); flex-direction: column; align-items: center; gap: 0.4rem; }
 .tv-face-frame { display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 1rem; border: 2px solid rgba(227, 193, 92, 0.55); background: #0d0b1c; animation: tv-face-in 2.6s var(--ease-settle, ease-out); }
+.tv-faces[data-speaking] .tv-face { width: min(62%, calc(var(--tv-room) * 0.8)); }
+.tv-faces .tv-face[data-speaks] { width: min(100%, calc(var(--tv-room) * 1.2)); }
+.tv-face-frame { position: relative; transition: box-shadow 300ms ease, border-color 300ms ease; }
+.tv-face[data-speaks] .tv-face-frame { border-color: #f4d774; box-shadow: 0 0 0 3px #f4d774, 0 0 46px 12px rgba(212, 171, 58, 0.6); }
+/* The table waits on this one's dice: across the foot of the face. */
+.tv-rolling { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 0.35em; padding: 0.3em 0.2em; background: linear-gradient(0deg, rgba(8, 6, 18, 0.95), rgba(8, 6, 18, 0.72)); color: #f4d774; font-size: clamp(0.75rem, 1.9vh, 1.35rem); font-weight: 600; line-height: 1.15; }
+.tv-rolling > svg { animation: tv-rolling-die 1.4s ease-in-out infinite; }
+@keyframes tv-rolling-die { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+.tv-rollers { pointer-events: none; position: absolute; inset: auto 0 clamp(4.5rem, 13vh, 9rem); z-index: 30; display: flex; justify-content: center; gap: clamp(0.75rem, 1.5vw, 1.5rem); }
+.tv-roller { display: flex; width: clamp(5rem, 9vw, 10rem); flex-direction: column; align-items: center; gap: 0.35rem; color: #f1e3b8; text-shadow: 0 1px 4px #000; }
+/* The seats' own roll toast, sized for the room. */
+.tv-roll .cine-roll { max-width: 80vw; gap: 0.6em; padding: 0.4em 1em 0.4em 0.5em; font-size: clamp(1rem, 3vh, 2.2rem); }
+.tv-roll .cine-roll-die { width: 1.8em; height: 1.8em; }
+.tv-roll .cine-roll-crit { font-size: 0.8em; }
 .tv-face-name { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-align: center; font-family: var(--font-display, serif); font-size: var(--tv-name); line-height: 1.15; color: #f1e3b8; }
 .tv-face-bar { display: block; width: 100%; height: clamp(0.35rem, 1vh, 0.7rem); flex: none; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.14); }
 .tv-face-bar > span { display: block; height: 100%; border-radius: inherit; transition: width 420ms ease; }
 .tv-face-hp { font-size: calc(var(--tv-name) * 0.9); font-variant-numeric: tabular-nums; line-height: 1.1; color: #e7e2d5; }
 .tv-face-conditions { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; font-size: calc(var(--tv-name) * 0.8); line-height: 1.15; color: #e0c8ff; }
 .tv-face-more { align-self: center; font-family: var(--font-display, serif); font-size: clamp(1.2rem, 4vh, 2.5rem); color: rgba(241, 227, 184, 0.75); }
-html[data-effects="low"] .tv-face-frame { animation: none; }
-@media (prefers-reduced-motion: reduce) { .tv-face-frame { animation: none; } }
+html[data-effects="low"] :is(.tv-face-frame, .tv-rolling > svg) { animation: none; }
+html[data-effects="low"] .tv-face { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tv-face-frame, .tv-rolling > svg { animation: none; } .tv-face { transition: none; } }
 /* A screen higher than it is wide has its room above and below the map. */
 @media (max-aspect-ratio: 1/1) {
   .tv-place { flex-direction: column; }
   .tv-faces { flex-basis: 16%; }
   .tv-faces > ul { grid-template-columns: none; grid-auto-flow: column; justify-content: center; }
-  .tv-face { width: min(20cqw, calc(100cqh - var(--tv-lines) * var(--tv-name))); }
+  .tv-face { --tv-room: calc(100cqh - var(--tv-lines) * var(--tv-name)); width: min(18cqw, calc(var(--tv-room) * 0.85)); }
+  .tv-faces[data-speaking] .tv-face { width: min(15cqw, calc(var(--tv-room) * 0.7)); }
+  .tv-faces .tv-face[data-speaks] { width: min(24cqw, var(--tv-room)); }
 }
 
 /* The TV's initiative ribbon. While it shows, the board's own small order

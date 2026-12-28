@@ -39,6 +39,7 @@
     "lib/roll-parts.ts": [7,"the one reader: a roll that has no parts is read by the sentence the engine wrote for it"]
   },
   "sites": {
+    "app/campaigns/[campaignId]/tv-rolling-logic.ts#str-list": [["key", 1, "sheet ids and a roll's stored visibility; names no record"]],
     "lib/content/names-de.ts#str-key": [["key", 1, "the content tables' own ids (classes, species, spells, gear), joining the SRD names to the core names of the same table"]],
     "lib/content/publication-locales.ts#str-list": [["key", 1, "fixed locale codes, the languages that ship readings"]],
     "lib/tts-opening-logic.ts#\\b": [["key", 1, "where a sentence of the story ends: a number or an abbreviation before the full stop goes on; decides only how much is read aloud early"]],

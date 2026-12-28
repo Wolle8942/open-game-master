@@ -5,11 +5,12 @@ import { cn } from "@/lib/cn";
 import { hpTone } from "@/lib/dm/gm-tracker-logic";
 import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
+import { TvRollingTag } from "@/app/campaigns/[campaignId]/TvRolling";
 
 // How somebody of the party is: only they have it, since how hurt anyone else
 // is stays the story's to tell. The conditions are words to show.
 export type TvHealth = { current: number; max: number; conditions: string[] };
-export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth };
+export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth; rolling?: boolean };
 
 const BAR: Record<ReturnType<typeof hpTone>, string> = {
   full: "bg-emerald-400",
@@ -25,19 +26,23 @@ const MOST = 8;
 // height they are given between them, so two stand large and six still fit
 // (gm-table.css .tv-faces). A face that joins comes up large and settles
 // into its place, so the room sees who it is.
-export function TvFaces({ label, people }: { label: string; people: TvFace[] }) {
+//
+// Whoever the narration speaks for grows in their place while the others on
+// their side draw in, so the map between them never moves.
+export function TvFaces({ label, people, speaking = "" }: { label: string; people: TvFace[]; speaking?: string }) {
   const t = useT();
   const shown = people.length > MOST ? people.slice(-(MOST - 1)) : people;
   const cells = shown.length + (people.length > shown.length ? 1 : 0);
   const columns = cells > 4 ? 2 : 1;
   return (
-    <aside className={cn("tv-faces", people.some((person) => person.health) && "tv-faces-health")} aria-label={label}>
+    <aside className={cn("tv-faces", people.some((person) => person.health) && "tv-faces-health")} aria-label={label} data-speaking={shown.some((person) => person.id === speaking) ? "" : undefined}>
       <ul style={{ "--tv-rows": Math.ceil(cells / columns), "--tv-columns": columns } as CSSProperties}>
         {shown.map((person) => (
-          <li key={person.id} className="tv-face" data-tv-face={person.id}>
+          <li key={person.id} className="tv-face" data-tv-face={person.id} data-speaks={person.id === speaking ? "" : undefined}>
             {/* Keyed by the picture, so a portrait painted anew comes up too. */}
             <span key={person.faces[0]} className="tv-face-frame">
               <TokenFace candidates={person.faces} name={person.name} className="size-full" width={1024} />
+              {person.rolling ? <TvRollingTag /> : null}
             </span>
             {person.name ? <span className="tv-face-name">{person.name}</span> : null}
             {person.health ? (

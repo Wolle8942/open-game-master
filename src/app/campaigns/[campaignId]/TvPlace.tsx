@@ -23,6 +23,7 @@ export function TvPlace({
   scene = null,
   party = [],
   people = [],
+  speaking = "",
 }: {
   locations: CampaignLocation[];
   mediaStatus?: Record<string, MediaStatus>;
@@ -31,6 +32,8 @@ export function TvPlace({
   scene?: SceneState | null;
   party?: TvFace[];
   people?: TvFace[];
+  // Whom the narration speaks for now, by id.
+  speaking?: string;
 }) {
   const t = useT();
   const place = locations.find((location) => location.isCurrent) ?? null;
@@ -44,7 +47,7 @@ export function TvPlace({
     <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place>
       <figcaption className="gold-title shrink-0 px-14 pt-1 text-center font-display text-2xl lg:text-4xl">{place.name}</figcaption>
       <div className={peopled ? "tv-place" : "flex min-h-0 w-full flex-1"}>
-        {peopled ? <TvFaces label={t("The party")} people={party} /> : null}
+        {peopled ? <TvFaces label={t("The party")} people={party} speaking={speaking} /> : null}
         <div className="tv-place-map relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
           {/* The whole picture, not a copy sized for a panel: a TV is the
               largest screen at the table. */}
@@ -64,7 +67,7 @@ export function TvPlace({
             </p>
           ) : null}
         </div>
-        {peopled ? <TvFaces label={t("Also here")} people={people} /> : null}
+        {peopled ? <TvFaces label={t("Also here")} people={people} speaking={speaking} /> : null}
       </div>
     </figure>
   );
