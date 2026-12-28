@@ -2,7 +2,7 @@
 // wizard hit a goblin last turn, so the card is the beam's free strike: 1d12
 // with no roll and no slot, and it says what aiming at anyone else means.
 // Raised, the preview says the same. Desktop and phone, night and day.
-import { check, eventually, sleep, untilStill } from "../lib.mjs";
+import { check, eventually, sleep, untilStill, unfoldHand } from "../lib.mjs";
 
 const visible = (locator) => locator.locator("visible=true");
 
@@ -15,6 +15,7 @@ export default {
     // A phone may open on the turn's board, which has no Hand: the Table tab does.
     const tab = visible(page.locator(`${root}button, ${root}[role="tab"]`).filter({ hasText: /^\s*table\s*$/i }));
     if (await tab.count()) await t.tap(tab.first());
+    await unfoldHand(t);
 
     const card = visible(page.locator(`${root}.hand-fan button.hand-card[aria-label^="Witch Bolt,"]`));
     await eventually(() => card.count(), { timeoutMs: 30_000, label: "the Witch Bolt card" });

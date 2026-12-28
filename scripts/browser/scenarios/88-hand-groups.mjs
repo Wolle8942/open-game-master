@@ -5,7 +5,7 @@
 // and a Back spine home. Each cost's pip wears the colour its cards' corner
 // notch wears, a colour no card type uses. The lead is a player at this
 // table, so it offers no campaign prep (issue 530).
-import { axeViolations, check, eventually, untilStill } from "../lib.mjs";
+import { axeViolations, check, eventually, untilStill, unfoldHand } from "../lib.mjs";
 
 const visible = (locator) => locator.locator("visible=true");
 
@@ -33,6 +33,7 @@ export default {
     // A phone may open on the turn's board, which has no Hand: the Table tab does.
     const tab = visible(page.locator(`${root}button, ${root}[role="tab"]`).filter({ hasText: /^\s*table\s*$/i }));
     if (await tab.count()) await t.tap(tab.first());
+    await unfoldHand(t);
 
     const spells = page.locator(`${root}button.hand-group-card[data-group-id="group:spells"]`);
     await eventually(() => spells.count(), { timeoutMs: 30_000, label: "the Spells card in the fan" });

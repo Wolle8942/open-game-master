@@ -9,7 +9,7 @@ import { isHaltedTurnNotice, type CampaignMember, type SessionUser } from "@/lib
 import type { CoordinationPhase } from "@/lib/dm/coordination-logic";
 import type { TableWaitView } from "@/lib/dm/table-wait-logic";
 import { coalesceRefresh } from "@/app/campaigns/[campaignId]/coalesce";
-import { closeOutcomeHold, offerBoard, offerFight, offerSnapshot, openOutcomeHold } from "@/app/campaigns/[campaignId]/outcomeHold";
+import { closeOutcomeHold, offerBoard, offerEvent, offerFight, offerSnapshot, openOutcomeHold } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { aiTellsTheEnd, snapshotVoice } from "@/app/campaigns/[campaignId]/outcome-hold-logic";
 import { createStreamNotice, createStreamWatchdog } from "@/app/campaigns/[campaignId]/streamWatchdog";
 import {
@@ -619,6 +619,8 @@ type Action =
   | { type: "cameraDone" }
   | { type: "encounter"; encounter: PublicEncounter | null }
   | { type: "rolls"; rolls: StoredRoll[] }
+  | { type: "rollsTold"; rolls: StoredRoll[] }
+  | { type: "sheets"; sheets: CharacterSheet[] }
   | { type: "olderMessages"; messages: CampaignMessage[] }
   | { type: "error"; error: string; answeredBy?: string }
   | { type: "event"; eventType: string; seq: number | null; payload: Record<string, unknown> };
@@ -705,6 +707,16 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
       return action.messages.length ? { ...state, messages: mergeOlder(state.messages, action.messages) } : state;
     case "rolls":
       return { ...state, rolls: action.rolls };
+    // What the dice meant, once the story has told it (beat-hold-logic.ts).
+    // The rolls keep their places, and none is thrown on the stage again.
+    case "rollsTold": {
+      const told = new Map(action.rolls.map((roll) => [roll.id, roll]));
+      return { ...state, rolls: state.rolls.map((roll) => told.get(roll.id) ?? roll) };
+    }
+    case "sheets": {
+      const read = new Map(action.sheets.map((sheet) => [sheet.id, sheet]));
+      return { ...state, sheets: state.sheets.map((sheet) => read.get(sheet.id) ?? sheet) };
+    }
     case "asks":
       return { ...state, asks: action.asks, asksLoaded: true };
     case "whispers":
@@ -1808,7 +1820,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
       registerBrowserFeatureEffects(data.featureEffects, campaignId);
       // And their actions, each a card (an older host sends none).
       registerBrowserFeatureActions(data.featureActions, campaignId);
-      const show = () => {
+      const show: Parameters<typeof offerSnapshot>[1] = (shown) => {
         dispatch({
           type: "snapshot",
           payload: {
@@ -1823,21 +1835,23 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             members: data.members,
             blockedUserIds: data.blockedUserIds ?? [],
             cast: data.cast ?? [],
-            sheets: data.sheets,
-            messages: data.messages,
+            sheets: shown.sheets,
+            messages: ((data.messages ?? []) as CampaignMessage[]).filter((message) => !shown.hides(message.id)),
             // An older host says nothing of it: everyone reads the table's words.
             storyLanguage: data.storyLanguage ?? { reader: null, cost: "none", languages: [] },
             translating: Object.fromEntries(((data.storyLanguage?.underWay as string[] | undefined) ?? []).map((id) => [id, "working" as const])),
-            rolls: data.rolls,
+            rolls: shown.rolls,
             pendingRolls: data.pendingRolls ?? [],
-            auditLog: data.auditLog ?? [],
+            // Rows of what is still to be told stay out: the table is read
+            // again once it is (beat-hold-logic.ts).
+            ...(shown.trimmed
+              ? {}
+              : { auditLog: data.auditLog ?? [], turnChanges: data.turnChanges ?? [], characterEvents: data.characterEvents ?? [] }),
             clockTurns: data.clockTurns ?? [],
-            turnChanges: data.turnChanges ?? [],
             locations: data.locations ?? [],
             chapters: data.chapters ?? [],
             notes: data.notes ?? [],
-            characterEvents: data.characterEvents ?? [],
-            encounter: data.encounter ?? null,
+            encounter: shown.encounter,
             itemProposals: data.itemProposals ?? [],
             disputes: data.disputes ?? [],
             beats: data.beats ?? [],
@@ -1876,7 +1890,10 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         {
           narrated: aiTellsTheEnd(data.campaign?.gameSettings?.dmMode) && !data.testFight,
           voiced: Boolean(data.campaign?.gameSettings?.ttsEnabled),
-          fight: data.encounter ?? null,
+          encounter: data.encounter ?? null,
+          sheets: data.sheets ?? [],
+          rolls: data.rolls ?? [],
+          messages: data.messages ?? [],
           dmStatus: data.dmStatus ?? "idle",
           paused: Boolean(data.tableBreak),
           lastSeq,
@@ -1948,7 +1965,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         () => fetchBody(`/api/campaigns/${campaignId}/battle-map${tableQuery}`),
         (body) => {
           const view = (JSON.parse(body).view as PlayerMapView | null) ?? null;
-          offerBoard(view !== null, () => dispatch({ type: "battleMap", view }));
+          offerBoard(view, (shown) => dispatch({ type: "battleMap", view: shown }));
         },
       ),
     [campaignId, tableQuery],
@@ -1962,7 +1979,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
         () => fetchBody(`/api/campaigns/${campaignId}/encounter`),
         (body) => {
           const encounter = (JSON.parse(body).encounter as PublicEncounter | null) ?? null;
-          offerFight(encounter, () => dispatch({ type: "encounter", encounter }));
+          offerFight(encounter, (shown) => dispatch({ type: "encounter", encounter: shown }));
         },
       ),
     [campaignId],
@@ -2034,8 +2051,18 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
   useEffect(() => {
     let source: EventSource | null = null;
     let cancelled = false;
-    // Keeps a fight's end back until the story has told it.
-    const hold = openOutcomeHold(campaignId);
+    // Keeps what a blow did, and a fight's end, until the story has told it.
+    const hold = openOutcomeHold(campaignId, {
+      enemyNumbers: () => capsRef.current.enemyNumbers,
+      show: {
+        encounter: (encounter) => dispatch({ type: "encounter", encounter }),
+        board: (view) => dispatch({ type: "battleMap", view }),
+        sheets: (sheets) => dispatch({ type: "sheets", sheets }),
+        rolls: (rolls) => dispatch({ type: "rollsTold", rolls }),
+        status: (state) => dispatch({ type: "event", eventType: "dm_status", seq: null, payload: { state } }),
+        reload: () => void refresh(),
+      },
+    });
     let probe: ReturnType<typeof setTimeout> | null = null;
     // True from the first drop until the stream comes back, so the open
     // that follows is known to be a reconnect.
@@ -2147,7 +2174,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
       const handle = (eventType: string) => (event: MessageEvent) => {
         watchdog.heard();
         try {
-          const payload = JSON.parse(event.data);
+          const received = JSON.parse(event.data);
           // Ephemeral events carry no SSE id, but the browser's lastEventId
           // persists from the previous id-bearing event, so trusting it here
           // would make the seq guard drop every ephemeral event.
@@ -2155,9 +2182,19 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             EPHEMERAL_EVENT_SET.has(eventType) || !event.lastEventId
               ? null
               : Number(event.lastEventId);
+          // The views this seat fetches for itself. An outcome that waits
+          // still opens a reaction, which the fight's view carries.
+          const readViews = () => {
+            if (refreshesBattleMap(eventType, boardUpRef.current)) {
+              void refreshBattleMap();
+            }
+            if (refreshesEncounter(eventType, capsRef.current.enemyNumbers)) {
+              void refreshEncounter();
+            }
+          };
           // The seq guard is for replays. An event the hold kept is older than
           // what was applied meanwhile, and is still news to this screen.
-          const apply = (appliedSeq: number | null) => {
+          const apply = (payload: Record<string, unknown>, appliedSeq: number | null) => {
             // The two values that tick fastest go to the live store, read by
             // the draft bubble and the voice dock alone (liveStore.ts).
             if (eventType === "dm_delta") {
@@ -2205,19 +2242,13 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             if (eventType === "facts_updated") {
               void refreshFacts();
             }
-            if (refreshesBattleMap(eventType, boardUpRef.current)) {
-              void refreshBattleMap();
-            }
-
             if (eventType === "map_ping") {
               const ping = payload as unknown as MapPing;
               if (typeof ping?.x === "number" && typeof ping?.y === "number") {
                 dispatch({ type: "mapPing", ping });
               }
             }
-            if (refreshesEncounter(eventType, capsRef.current.enemyNumbers)) {
-              void refreshEncounter();
-            }
+            readViews();
             if (
               eventType === "roll_result" &&
               (payload.roll as { hidden?: boolean } | undefined)?.hidden &&
@@ -2226,9 +2257,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
               void refreshRolls();
             }
           };
-          let kept = false;
-          hold.offer(eventType, seq, payload, () => apply(kept ? null : seq));
-          kept = true;
+          offerEvent(eventType, seq, received, (shown, later) => apply(shown, later ? null : seq), readViews);
         } catch {
           // malformed event; ignore
         }

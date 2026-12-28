@@ -4,7 +4,7 @@
 // card was only raised. A finger now gets the cards side by side, and a tap
 // holds the card up large with its words, its targets and one button that
 // plays it. A laptop whose screen also takes touch keeps the fan and the bar.
-import { check, eventually } from "../lib.mjs";
+import { check, eventually, unfoldHand } from "../lib.mjs";
 
 export default {
   name: "hand-by-finger",
@@ -22,6 +22,7 @@ export default {
       await t.open(`/campaigns/${table.id}`);
       const tab = page.locator(`${root}nav.cine-bottombar`).getByRole("button", { name: "Table", exact: true }).locator("visible=true");
       if (await tab.count()) await tab.first().tap();
+      await unfoldHand(t);
       const hand = page.locator(`${root}section[aria-label="Your hand"]`).locator("visible=true").first();
       await eventually(() => hand.isVisible(), { timeoutMs: 30_000, label: `${name}: the Hand` });
       const cards = hand.locator('.hand-fan .hand-card[data-type="attack"]:not([aria-disabled="true"])');

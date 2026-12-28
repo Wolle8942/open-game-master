@@ -772,3 +772,14 @@ export async function laidOutBox(locator) {
     })
     .catch(() => null);
 }
+
+// On a phone the table's Hand starts as one strip (186-phone-hand-drawer.mjs):
+// a scenario that reads its cards opens it first. Does nothing where the
+// cards are already out.
+export async function unfoldHand(t) {
+  const hand = t.page.locator(`${t.root}section[aria-label="Your hand"]`).locator("visible=true").first();
+  await eventually(() => hand.isVisible(), { timeoutMs: 30_000, label: "the Hand" });
+  if ((await hand.getAttribute("data-folded")) !== "true") return;
+  await t.tap(hand.locator(".hand-fold").first());
+  await eventually(async () => (await hand.getAttribute("data-folded")) === null, { label: "the Hand opened from its strip" });
+}
