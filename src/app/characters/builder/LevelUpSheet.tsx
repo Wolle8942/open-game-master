@@ -1,6 +1,8 @@
 "use client";
 
 import { ContentScopeProvider } from "@/lib/content-scope";
+import { useOfficialOnly } from "@/components/OfficialFilter";
+import { isOfficialSpell, officialRows } from "@/lib/content/official-logic";
 import { HeartPulse, Loader2, Sparkles, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
@@ -178,6 +180,7 @@ function LevelUpSheetForm({
   const derived = useBuilderDerived({ state, race, klass, background, extras, rules: table.rules, featDescs: featTexts.descs });
   const featJudge = builderFeatJudge({ state, derived, race, klass, background }, featTexts.prerequisites, initial.feats);
   const actions = builderActions(state, klass, race, background);
+  const officialOnly = useOfficialOnly();
   const pickers = usePickerGroups({
     races,
     rawRaces,
@@ -190,6 +193,7 @@ function LevelUpSheetForm({
     // The first class's own levels open its subclass pick (backlog F9).
     effectiveLevel: derived.primaryLevel,
     archetypes: subclassOptions.archetypes,
+    chosen: { race: race?.id ?? "", background: background?.id ?? "" },
   });
   const { pool: spellPool } = useWiderSpellPool(derived.spellSearchClass, derived.maxSpellLevel, derived.casts, derived.spellWider);
   const fill = useQuickFill({
@@ -205,7 +209,8 @@ function LevelUpSheetForm({
       recommended: new Set(),
     },
     subclasses: pickers.subclassGroups.flatMap((group) => group.options.map((option) => option.id)).filter(Boolean),
-    spellPool,
+    // "Choose for me" picks from what the pickers show.
+    spellPool: officialRows(spellPool, officialOnly, [], isOfficialSpell),
   });
   const rootId = useId();
   const [problem, setProblem] = useState("");

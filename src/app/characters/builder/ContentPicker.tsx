@@ -5,6 +5,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { BookLine } from "@/components/ui/BookLine";
+import { OfficialFilter, useOfficialOnly } from "@/components/OfficialFilter";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { describeContentEntry, spellSummary } from "@/lib/help";
 import { useContentSearch, type PickerEntry } from "./useContentSearch";
@@ -45,11 +46,12 @@ export default function ContentPicker({
   const t = useT();
   const tp = useTp();
   const locale = useLocale();
-  // Use the same Chinese names as the full catalog. Keep the source so a
+  const officialOnly = useOfficialOnly();
+  // Use the same Chinese and German names as the full catalog. Keep the source so a
   // homebrew row stays its author's words, and pass the original row on pick.
-  const rowName = (entry: PickerEntry) => (kind === "feats" || locale === "zh" ? contentName(kind, entry, locale) : entry.name);
-  const { query, setQuery, results: found, setResults, open, setOpen, loading, unavailable, failed, unadmitted } =
-    useContentSearch(kind, extraParams);
+  const rowName = (entry: PickerEntry) => (kind === "feats" || locale === "zh" || locale === "de" ? contentName(kind, entry, locale) : entry.name);
+  const { query, setQuery, results: found, setResults, open, setOpen, loading, unavailable, packMissing, failed, unadmitted } =
+    useContentSearch(kind, officialOnly ? { ...extraParams, official: "1" } : extraParams);
   const results = hide ? found.filter((entry) => !hide(entry)) : found;
   const container = useRef<HTMLDivElement>(null);
   const noteId = useId();
@@ -85,6 +87,7 @@ export default function ContentPicker({
           <Loader2 className="absolute right-3 top-2.5 size-4 animate-spin text-stone-500" />
         ) : null}
       </div>
+      {open && !packMissing && !failed ? <OfficialFilter className="mt-1" /> : null}
       {failed ? (
         // A refused request or a dropped connection is not a missing pack.
         <p role="alert" className="mt-1 rounded-lg border border-amber-900/50 bg-amber-950/20 px-3 py-2 text-xs text-amber-200/80">

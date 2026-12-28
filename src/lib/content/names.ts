@@ -117,6 +117,7 @@ const SPELL_KEY_OVERRIDES = new Map([
   ["enlargereduce", "enlarge-reduce"],
   // The name keeps its apostrophe's place; the book's key drops it.
   ["arcanist-s-magic-aura", "arcanists-magic-aura"],
+  ["hunter-s-mark", "hunters-mark"],
 ]);
 
 // What a carried item is looked up as: the gear first (a rope, a backpack),

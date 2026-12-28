@@ -1,6 +1,8 @@
 "use client";
 
 import { useShare } from "@/components/share/useShare";
+import { OfficialFilter, useOfficialOnly } from "@/components/OfficialFilter";
+import { isOfficialOption, isOfficialSpell, officialRows } from "@/lib/content/official-logic";
 import { useShareCampaign } from "@/components/share/share-context";
 import { capitalized, levelUpCard } from "@/lib/share/specs-logic";
 import { classLabelOf } from "@/lib/classes/class-spell-list";
@@ -420,7 +422,9 @@ export function LevelUpDialog({
   // the sheet already holds has its features in these rows, and the preview
   // below grants them from here (src/lib/srd/features.ts browser extras).
   const subclassList = useArchetypeOptions(entrySubclass.trim() || needsSubclass ? classChoice : "");
-  const archetypes = needsSubclass ? subclassList.archetypes : [];
+  const officialOnly = useOfficialOnly();
+  const everyArchetype = needsSubclass ? subclassList.archetypes : [];
+  const archetypes = officialRows(everyArchetype, officialOnly, [subclassChoice]);
   // The subclasses with real feature tables come first; content-pack
   // archetypes are prose only and fill in behind them.
   const subclassOptions = [...builtInSubclasses];
@@ -924,6 +928,8 @@ export function LevelUpDialog({
         data: spell.data,
         slug: spell.slug,
         homebrew: spell.source === "homebrew",
+        // Its book named beside it, so what the filter hides is seen first.
+        ...(isOfficialSpell(spell) ? {} : { otherBook: true, source: spell.document }),
       };
     });
   // A chain warlock's find familiar is on no warlock list: its tile is
@@ -1691,6 +1697,7 @@ export function LevelUpDialog({
                     })}
                   </p>
                   <p className="text-xs text-stone-500">{t("This choice shapes how {name} plays for the rest of the campaign. Read each one before deciding.", { name: sheet.name })}</p>
+                  {everyArchetype.every((entry) => isOfficialOption(entry)) ? null : <OfficialFilter />}
                   <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
                     {subclassOptions.map((name) => {
                       const archetype = archetypes.find(

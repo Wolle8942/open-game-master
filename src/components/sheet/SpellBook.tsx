@@ -6,6 +6,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { spellGlyphIcon } from "@/lib/battlemap/spell-glyph-table";
 import { InfoButton } from "@/components/ui/InfoDialog";
 import { Select } from "@/components/ui/Select";
+import { OfficialFilter, useOfficialOnly } from "@/components/OfficialFilter";
 import { cn } from "@/lib/cn";
 import { ui } from "@/lib/ui";
 import { useLocale, useT } from "@/lib/locale";
@@ -63,6 +64,9 @@ export type SpellTile = {
   // The book the spell is from, when it is not the SRD ("Deep Magic 5e"):
   // leads the state line, the way "homebrew" does (issue #116).
   source?: string;
+  // From another publisher's book (src/lib/content/official-logic.ts): what
+  // "Official content only" hides while the spell is not chosen.
+  otherBook?: boolean;
   // Replaces the state line under the name ("New" for a level-up pick).
   note?: string;
   // Why this spell cannot be chosen right now ("Full", a third caster's
@@ -131,7 +135,7 @@ const romanOf = (key: string) => ROMAN[Number(key)] ?? key;
 // its chapters; cantrips and homebrew with no known level keep a word.
 
 export function SpellBook({
-  tiles,
+  tiles: everyTile,
   maxLevel,
   counters = [],
   onTile,
@@ -179,6 +183,14 @@ export function SpellBook({
 }) {
   const t = useT();
   const locale = useLocale();
+  // Another publisher's spells leave the page while the filter is on, but
+  // only as offers: one the character has or just chose stays in sight.
+  const officialOnly = useOfficialOnly();
+  const otherBooks = everyTile.some((tile) => tile.otherBook && tile.state === "available");
+  const tiles = useMemo(
+    () => (officialOnly ? everyTile.filter((tile) => !tile.otherBook || tile.state !== "available") : everyTile),
+    [everyTile, officialOnly],
+  );
   // A tile reads in the reader's language: an official spell in the maps,
   // a pack's reskin (label) and a homebrew name as they were written. The
   // tile's key, its icon and every pick sent stay the stored English name.
@@ -355,6 +367,7 @@ export function SpellBook({
           className="ml-auto w-36 rounded-md border border-stone-700/70 bg-stone-950 px-2 py-1 text-xs text-stone-200 outline-none focus:border-amber-400/60 pointer-coarse:min-h-10"
         />
       </div>
+      {otherBooks ? <OfficialFilter className="mt-2" /> : null}
       {factsByName ? (
         // The kit's pickers, as the builder's class and lineage filters
         // use (OptionCardGrid.tsx), each named by what it shows, and a

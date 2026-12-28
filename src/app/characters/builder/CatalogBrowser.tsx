@@ -1,6 +1,7 @@
 "use client";
 
 import { contentReadingData } from "@/lib/content/published-reading-logic";
+import { OfficialFilter, useOfficialOnly } from "@/components/OfficialFilter";
 import { scopedParams, useContentScope } from "@/lib/content-scope";
 import { Check, ChevronDown, ChevronRight, Loader2, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -96,6 +97,7 @@ export default function CatalogBrowser({
 }) {
   const t = useT();
   const locale = useLocale();
+  const officialOnly = useOfficialOnly();
   // A feat's row name reads in the reader's language (the official maps; a
   // homebrew row stays its author's words) while the pick itself stores the
   // row's own English name.
@@ -123,7 +125,7 @@ export default function CatalogBrowser({
 
   const load = useCallback(
     async (section: CatalogSection) => {
-      const cacheKey = JSON.stringify([locale, scope, kind, section.key]);
+      const cacheKey = JSON.stringify([locale, scope, kind, section.key, officialOnly]);
       if (fetched.current.has(cacheKey)) {
         return;
       }
@@ -135,7 +137,7 @@ export default function CatalogBrowser({
       try {
         for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
           const params = new URLSearchParams(
-            scopedParams({ limit: String(PAGE), offset: String(offset), ...(section.params ?? {}) }, scope),
+            scopedParams({ limit: String(PAGE), offset: String(offset), ...(section.params ?? {}), ...(officialOnly ? { official: "1" } : {}) }, scope),
           );
           const response = await fetch(`/api/content/${kind}?${params}`, { headers: { "X-Odm-Locale": locale } });
           if (!response.ok) {
@@ -174,7 +176,7 @@ export default function CatalogBrowser({
         setLoading((current) => current.filter((key) => key !== cacheKey));
       }
     },
-    [kind, scope, locale],
+    [kind, scope, locale, officialOnly],
   );
 
   // Sections open from the start fetch from the start. `load` remembers what
@@ -240,6 +242,7 @@ export default function CatalogBrowser({
             className="mb-2 w-full rounded-md border border-stone-700/70 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-200 outline-none focus:border-amber-400/60"
           />
 
+          {unavailable ? null : <OfficialFilter className="mb-2" />}
           {recommended?.entries.length ? (
             <div className="mb-2">
               <p className="eyebrow px-1 pb-1 text-[0.875rem] text-amber-300/80">
@@ -296,7 +299,7 @@ export default function CatalogBrowser({
 
           {sections.map((section) => {
             const isOpen = expanded.includes(section.key);
-            const cacheKey = JSON.stringify([locale, scope, kind, section.key]);
+            const cacheKey = JSON.stringify([locale, scope, kind, section.key, officialOnly]);
             const isLoading = loading.includes(cacheKey);
             const rows = loaded[cacheKey]?.rows ?? [];
             const visible = needle ? rows.filter((entry) => found(entry.name, rowName(entry)) !== null) : rows;

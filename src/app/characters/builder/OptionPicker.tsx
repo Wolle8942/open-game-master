@@ -3,6 +3,7 @@
 import { Check, ChevronDown, Info, Star } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type Ref } from "react";
 import { cn } from "@/lib/cn";
+import { OfficialFilter } from "@/components/OfficialFilter";
 import { InfoDialog, type ContentRef } from "@/components/ui/InfoDialog";
 import { textKey } from "@/lib/language/text-logic";
 import { useT } from "@/lib/locale";
@@ -24,7 +25,9 @@ export type PickerOption = {
 
 // `recommended` marks the tier the campaign's setting or world pack puts
 // first, so every surface that lists the group can badge its rows.
-export type PickerGroup = { label: string | null; recommended?: boolean; options: PickerOption[] };
+// `otherBooks`: the list has rows "Official content only" hides or could hide,
+// so whatever draws the group offers that filter.
+export type PickerGroup = { label: string | null; recommended?: boolean; otherBooks?: boolean; options: PickerOption[] };
 
 // The key that opens the details of the highlighted option. Not a letter, so
 // it never collides with typeahead.
@@ -413,6 +416,9 @@ export default function OptionPicker({
         </span>
         <ChevronDown className="size-4 shrink-0 text-stone-500" />
       </button>
+      {/* Outside the list, which owns the keyboard while it is open: Tab
+          leaves the list, and must have the filter to land on. */}
+      {groups.some((group) => group.otherBooks) ? <OfficialFilter className="mt-1" /> : null}
       {open ? (
         <OptionList
           id={listId}

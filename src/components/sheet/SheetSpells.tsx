@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isOfficialSpell } from "@/lib/content/official-logic";
 import { spellPoolKeyFor } from "@/lib/classes";
 import { spellSlotsFor } from "@/lib/srd";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -304,6 +305,7 @@ function buildTiles(view: CasterView, pool: PoolSpell[], editing: boolean): Spel
       data: row?.data,
       slug: row?.slug,
       homebrew: row?.source === "homebrew",
+      otherBook: row ? !isOfficialSpell(row) : false,
     };
   };
   const granted = grantedSpellsOf(view);

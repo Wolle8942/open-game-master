@@ -160,6 +160,7 @@ export function CallingStep({
       classGroups.map((group) => ({
         label: group.label,
         recommended: group.recommended,
+        otherBooks: group.otherBooks,
         options: group.options.map((option) =>
           classCard({
             option,

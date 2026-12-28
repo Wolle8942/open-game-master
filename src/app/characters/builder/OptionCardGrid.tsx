@@ -4,6 +4,7 @@ import { Search, Star } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { Select } from "@/components/ui/Select";
+import { OfficialFilter } from "@/components/OfficialFilter";
 import { Switch } from "@/components/ui/Switch";
 import { Ribbon } from "@/components/ui/Ribbon";
 import { cn } from "@/lib/cn";
@@ -36,6 +37,8 @@ export type OptionCardGroup = {
   // The tier the campaign's setting or world pack recommends: its heading is
   // starred and every card in it wears the badge.
   recommended?: boolean;
+  // As PickerGroup's: the grid offers "Official content only".
+  otherBooks?: boolean;
   options: OptionCardView[];
 };
 
@@ -243,6 +246,8 @@ export function OptionCardGrid({
           ) : null}
         </div>
       ) : null}
+
+      {groups.some((group) => group.otherBooks) ? <OfficialFilter className="mb-3" /> : null}
 
       {/* The cards say a class's hit points in words ("High HP"); this adds
           the hit die behind them (backlog F11), on the class cards and the
