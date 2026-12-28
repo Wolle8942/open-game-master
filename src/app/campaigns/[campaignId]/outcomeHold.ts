@@ -18,20 +18,35 @@ export function boardViewShown(): () => void {
   };
 }
 
+// Tells the table's other screens how far this one has read a passage: the
+// hold there waits for it, and so does a TV with somebody new to show
+// (useScenePeople.ts). Each step once, whoever asks for it.
+let tell: (messageId: string, state: "playing" | "done") => void = () => {};
+
+function teller(campaignId: string): typeof tell {
+  const last = new Map<string, "playing" | "done">();
+  return (messageId, state) => {
+    if (last.get(messageId) === state || (state === "done" && !last.has(messageId))) {
+      return;
+    }
+    last.set(messageId, state);
+    // A report that is lost costs the other screens only their own limit.
+    void fetch(`/api/campaigns/${campaignId}/messages/${messageId}/heard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state }),
+    }).catch(() => undefined);
+  };
+}
+
 export function openOutcomeHold(campaignId: string): OutcomeHold {
   current?.drop();
+  tell = teller(campaignId);
   current = createOutcomeHold({
     setTimer: (run, ms) => window.setTimeout(run, ms),
     clearTimer: (timer) => window.clearTimeout(timer as number),
     boardViewed: () => boardViews > 0,
-    report: (messageId, state) => {
-      // A report that is lost costs the other screens only their own limit.
-      void fetch(`/api/campaigns/${campaignId}/messages/${messageId}/heard`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state }),
-      }).catch(() => undefined);
-    },
+    report: tell,
   });
   return current;
 }
@@ -60,8 +75,14 @@ export function offerBoard(up: boolean, show: () => void) {
   else show();
 }
 
-export const narrationPlaying = (messageId: string) => current?.playing(messageId);
-export const narrationDone = (messageId: string) => current?.done(messageId);
+export function narrationPlaying(messageId: string) {
+  current?.playing(messageId);
+  tell(messageId, "playing");
+}
+export function narrationDone(messageId: string) {
+  current?.done(messageId);
+  tell(messageId, "done");
+}
 
 // What to say when the server refuses a move in a fight. While its end is
 // held the reason would give it away ("no active encounter"), and the player

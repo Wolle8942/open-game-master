@@ -423,6 +423,8 @@ export type CampaignState = {
   // here or goes on (src/lib/dm/story-ending.ts); null otherwise.
   storyEnding: StoryEnding | null;
   narrationAudio: Record<string, string>;
+  // How far a passage has been read out, as the screens that play it report.
+  narrationHeard: Record<string, "playing" | "done">;
   // `live` marks a passage offered while it is still being rendered
   // (tts_stream): heard now, by whoever is at the table now.
   latestTts: { messageId: string; url: string; seq: number; live?: boolean } | null;
@@ -566,6 +568,7 @@ const initialState: CampaignState = {
   sessionHold: null,
   storyEnding: null,
   narrationAudio: {},
+  narrationHeard: {},
   latestTts: null,
   recentRolls: [],
   lastSeq: 0,
@@ -870,6 +873,9 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
           }
           return next;
         }
+        case "narration_heard":
+          next.narrationHeard = { ...state.narrationHeard, [String(payload.messageId ?? "")]: payload.state === "done" ? "done" : "playing" };
+          return next;
         case "ambience_changed":
           next.ambience = payload.ambience as AmbienceState;
           return next;
@@ -1530,7 +1536,7 @@ const EPHEMERAL_EVENTS = [
   "cast_updated",
   "tts_stream",
   // Another screen plays a passage, or is through with it: read by the hold
-  // on a fight's end alone (outcome-hold-logic.ts).
+  // on a fight's end (outcome-hold-logic.ts) and the TV (useScenePeople.ts).
   "narration_heard",
   "dm_status",
   // Who the DM waits on before its next turn (src/lib/dm/table-wait.ts).
@@ -1799,6 +1805,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             dmJob: data.dmJob ?? null,
             utilityCalls: sortCalls(data.utilityCalls ?? []),
             narrationAudio: data.narrationAudio ?? {},
+            narrationHeard: data.narrationHeard ?? {},
             ambience: data.ambience ?? EMPTY_AMBIENCE,
             // The sky, the character in play, and what a late joiner walks in
             // on: the handout on the table, the X-card pause, the title card.

@@ -36,7 +36,7 @@ const BEFORE = 2;
 const BEFORE_PARAGRAPHS = 6;
 
 // Who the lines on show were spoken by, by id.
-function haveSpoken(campaignId: string): Set<string> {
+export function haveSpoken(campaignId: string): Set<string> {
   const rows = getDatabase()
     .prepare(
       `SELECT DISTINCT json_extract(spoken.value, '$.speaker.id') AS id
@@ -50,7 +50,7 @@ function haveSpoken(campaignId: string): Set<string> {
 }
 
 // Who took the field against or beside the party, and when first, by id.
-function haveFought(campaignId: string): Map<string, string> {
+export function haveFought(campaignId: string): Map<string, string> {
   const rows = getDatabase()
     .prepare(`SELECT npc_id AS id, MIN(created_at) AS at FROM encounter_enemies WHERE campaign_id = ? AND npc_id IS NOT NULL AND npc_id != '' GROUP BY npc_id`)
     .all(campaignId) as Array<{ id: string; at: string }>;

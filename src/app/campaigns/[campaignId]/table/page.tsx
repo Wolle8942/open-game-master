@@ -8,7 +8,7 @@ import { ui } from "@/lib/ui";
 import { use, useMemo } from "react";
 import { useT } from "@/lib/locale";
 import { BattleMapPanel } from "@/app/campaigns/[campaignId]/BattleMapPanel";
-import { TvPlace } from "@/app/campaigns/[campaignId]/TvPlace";
+import { TvPlaceWithPeople } from "@/app/campaigns/[campaignId]/TvPlaceWithPeople";
 import { useCampaignStream } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { HandoutStage } from "@/components/HandoutStage";
 import { SceneTitle } from "@/components/SceneTitle";
@@ -96,7 +96,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
             />
           </div>
         ) : (
-          <TvPlace locations={state.locations} mediaStatus={state.mediaStatus} genre={state.campaign.gameSettings?.genre} scene={state.scene ?? null} />
+          <TvPlaceWithPeople campaignId={campaignId} state={state} />
         )}
       </div>
       {/* The turn order across the foot of the screen, the turn under way

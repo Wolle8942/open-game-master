@@ -9,6 +9,8 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/scene-people-logic.ts#partial": [["search", 1, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
+    "lib/dm/scene-people-logic.ts#helper": [["search", 5, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
     "lib/dm/map-read.ts#helper": [["key", 1, "the map reader's protocol words and pictures by their stored address; names no record"]],
     "lib/dm/map-read-logic.ts#helper": [["key", 1, "the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],
     "lib/dm/map-read-logic.ts#partial": [["key", 5, "the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],
