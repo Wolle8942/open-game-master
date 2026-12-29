@@ -575,7 +575,7 @@ export function applyEnemyDamage(
       ok: true,
       name: enemy.displayName,
       hp: `${enemy.currentHp}/${enemy.maxHp}`,
-      health: healthState(enemy.currentHp, enemy.maxHp),
+      health: healthState(enemy.currentHp, enemy.maxHp, enemy.status === "alive"),
       damageApplied: 0,
       note: `${enemy.displayName} is ${adjusted.note ?? "unharmed"}. Narrate the effect washing over it harmlessly.`,
     };
@@ -681,7 +681,7 @@ export function applyEnemyDamage(
     ok: true,
     name: updated.displayName,
     hp: `${updated.currentHp}/${updated.maxHp}`,
-    health: healthState(updated.currentHp, updated.maxHp),
+    health: healthState(updated.currentHp, updated.maxHp, updated.status === "alive"),
     // The type as it was taken, a homebrew one ("sonic") included: a
     // resistance answers only the type it names, so an unknown one is simply
     // unresisted, and the console says which was used.

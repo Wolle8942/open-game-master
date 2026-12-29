@@ -3688,7 +3688,7 @@
     "Take the hit in your ally's place.": "Nimm den Treffer an der Stelle deines Verbündeten.",
     "Strike back: {type} damage at the attacker.": "Zurückschlagen: {type}-Schaden am Angreifer.",
     "The hit lands on the creature beside you instead.": "Der Treffer geht stattdessen auf die Kreatur neben dir.",
-    "knocked out": "ausgeschaltet",
+    "knocked out": "bewusstlos",
     "down, dies at its turn": "am Boden, stirbt in seinem Zug",
     "down, regenerates at its turn": "am Boden, regeneriert in seinem Zug",
     "half cover": "Halbdeckung",
@@ -9945,7 +9945,7 @@
     "Down at 0 hit points, not dead: at the start of its turn it regains hit points and rises, unless the damage that stops its Regeneration (acid or fire for a troll) lands first.": "Bei 0 Trefferpunkten am Boden, nicht tot: Zu Beginn seines Zuges erhält es Trefferpunkte zurück und steht auf, es sei denn, der Schaden, der seine Regeneration stoppt (Säure oder Feuer bei einem Troll), trifft zuerst.",
     "Down, dies at its turn": "Am Boden, stirbt in seinem Zug",
     "Down, regenerating": "Am Boden, regeneriert sich",
-    "Knocked out": "Ausgeschaltet",
+    "Knocked out": "Bewusstlos",
     "alive at 0 hit points, out of the fight": "lebendig bei 0 Trefferpunkten, aus dem Kampf",
     "Clear ground": "Freier Boden",
     "Wall": "Mauer",
@@ -11159,7 +11159,7 @@
     "{standing} of {total} standing": "{standing} von {total} stehen",
     "{standing} standing": "{standing} stehen",
     "Legendary actions this round and resistances this fight": "Legendäre Aktionen in dieser Runde und Resistenzen in diesem Kampf",
-    "Alive at 0 hit points after a blow meant to knock it out: out of the fight, not dying.": "Lebendig bei 0 Trefferpunkten nach einem Schlag, der ausschalten sollte: aus dem Kampf, nicht sterbend.",
+    "Alive at 0 hit points after a blow meant to knock it out: out of the fight, not dying.": "Lebendig bei 0 Trefferpunkten nach einem Schlag, der nur betäuben sollte: bewusstlos und aus dem Kampf, aber nicht sterbend.",
     "fled": "geflohen",
     "down, burning": "am Boden, brennend",
     "down, regenerating": "am Boden, regeneriert sich",
@@ -18171,7 +18171,7 @@
       "table.hand.roll.none": "kein Wurf"
     },
     "knocked out": {
-      "table.condition.source.knockedOut": "ausgeschaltet"
+      "table.condition.source.knockedOut": "bewusstlos geschlagen"
     },
     "Hand on the turn": {
       "lead.floor.handOn": "Den Zug übergeben"

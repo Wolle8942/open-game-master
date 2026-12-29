@@ -1,5 +1,6 @@
 "use client";
 
+import { fallenLookup } from "@/lib/battlemap/fallen";
 import { refusalWhileTold } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
@@ -279,6 +280,7 @@ export function BattleMapPanel({
     return byRef;
   }, [sheets, encounter?.enemies, genre, view.tokens]);
   const sheetsById = useMemo(() => new Map(sheets.map((sheet) => [sheet.id, sheet])), [sheets]);
+  const fallenOf = useMemo(() => fallenLookup(encounter?.enemies ?? [], sheets), [encounter?.enemies, sheets]);
   // The pictures to try for one combatant, best first: their own portrait,
   // their plate, then the class emblem; the initial is what is left. A
   // portrait is the character's own body, so it waits while they are in
@@ -1512,7 +1514,7 @@ export function BattleMapPanel({
   // the frame: that view lays out its own board.
   const orderAbove = !docked && !addonViewport;
   const orderAboveBoard = orderAbove && !scene && encounter ? (
-    <InitiativeRail above encounter={encounter} round={view.round} faceOf={faceOfEntry} onOpen={() => setOrderOpen(true)} />
+    <InitiativeRail above encounter={encounter} round={view.round} faceOf={faceOfEntry} fallenOf={fallenOf} onOpen={() => setOrderOpen(true)} />
   ) : null;
   // On a phone on its side that row would come off a board already short, so
   // the order shares a row that is there anyway: the tools, or for a player
@@ -1803,6 +1805,7 @@ export function BattleMapPanel({
           encounter={encounter}
           round={view.round}
           faceOf={faceOfEntry}
+          fallenOf={fallenOf}
           onOpen={() => setOrderOpen(true)}
         />
       ) : null}
@@ -2194,7 +2197,7 @@ export function BattleMapPanel({
         />
       ) : null}
       {underBoard}
-      {!nativeBattlefieldActive ? <BoardOrderStrip encounter={encounter} faceOf={faceOfEntry} /> : null}
+      {!nativeBattlefieldActive ? <BoardOrderStrip encounter={encounter} faceOf={faceOfEntry} fallenOf={fallenOf} /> : null}
 
       <PromptDialog
         open={Boolean(prompt && promptToken) && !nativeHudActive}
@@ -2223,6 +2226,7 @@ export function BattleMapPanel({
         round={view.round}
         canDirect={canDirect}
         faceOf={faceOfEntry}
+        fallenOf={fallenOf}
       />
       <Dialog.Root open={enlarged} onOpenChange={setEnlarged}>
         <Dialog.Portal>
@@ -2264,7 +2268,7 @@ export function BattleMapPanel({
                 <div className="cine-board-frame">{gridWith(enlarged ? painted : null, true)}</div>
                 {underBoard}
               </div>
-              {!scene && !nativeBattlefieldActive ? <TabletopOrder encounter={encounter} faceOf={faceOfEntry} /> : null}
+              {!scene && !nativeBattlefieldActive ? <TabletopOrder encounter={encounter} faceOf={faceOfEntry} fallenOf={fallenOf} /> : null}
             </div>
 
             {/* The enlarged board is the same board: the standby covers it too. */}

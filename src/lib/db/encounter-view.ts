@@ -544,7 +544,7 @@ export function publicEncounter(
       id: enemy.id,
       hidden: hidden.has(enemy.id),
       name: enemy.displayName,
-      health: enemy.status === "fled" ? "healthy" : healthState(enemy.currentHp, enemy.maxHp),
+      health: enemy.status === "fled" ? "healthy" : healthState(enemy.currentHp, enemy.maxHp, enemy.status === "alive"),
       status: enemy.status,
       cr: enemy.cr,
       type: known.type,

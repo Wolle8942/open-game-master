@@ -18,6 +18,7 @@ import type { CampaignCover } from "@/lib/campaign-types";
 import type { CampaignMessage } from "@/lib/db/messages";
 import { recapParagraphs } from "@/lib/recap";
 import type { PublicEncounter } from "@/lib/db/encounter-view";
+import { fallenLookup, heroFallen, type FallenLookup } from "@/lib/battlemap/fallen";
 import { effectiveMaxHp } from "@/lib/dm/condition-logic";
 import type { StoredRoll } from "@/lib/db/rolls";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -135,6 +136,7 @@ export function InitiativeRibbon({
 }) {
   const orderRef = useRef<HTMLOListElement>(null);
   const t = useT();
+  const fallenOf = useMemo(() => fallenLookup(encounter.enemies, sheets), [encounter.enemies, sheets]);
   const ready = encounter.orderReady && encounter.order.length > 0;
   const shown = ready ? encounter.order.filter((entry) => !entry.hidden) : [];
   // The seats whose turn it is (initiative-rows.ts litOrderRows): while the
@@ -176,8 +178,8 @@ export function InitiativeRibbon({
               data-done={!current && index < pointerAt ? "true" : undefined}
               data-foe={entry.kind === "enemy" ? "true" : undefined}
             >
-              <button type="button" className="cine-ribbon-face" onClick={onOpen} aria-label={current ? t("{name}, their turn", { name: entry.name }) : entry.name} aria-current={current ? "step" : undefined} data-no-motion>
-                <TokenFace candidates={facesFor(entry, sheets, encounter.enemies, genre)} name={entry.name} enemy={entry.kind === "enemy"} className="cine-ribbon-img" />
+              <button type="button" className="cine-ribbon-face" onClick={onOpen} aria-label={[current ? t("{name}, their turn", { name: entry.name }) : entry.name, fallenOf(entry) ? (fallenOf(entry) === "dead" ? t("Dead") : t("Unconscious")) : null].filter(Boolean).join(", ")} aria-current={current ? "step" : undefined} data-no-motion>
+                <TokenFace candidates={facesFor(entry, sheets, encounter.enemies, genre)} name={entry.name} enemy={entry.kind === "enemy"} fallen={fallenOf(entry)} className="cine-ribbon-img" />
               </button>
               <span className="cine-ribbon-name">{shortName(entry.name)}</span>
             </li>
@@ -282,6 +284,7 @@ export function PartyRail({
             <TokenFace
               candidates={[sheetFormFace(sheet, genre) ?? sheet.portrait?.url, characterPlaceholder({ race: sheet.race, class: sheet.class, gender: sheet.gender, genre })]}
               name={sheet.name}
+              fallen={heroFallen(sheet)}
               className="cine-party-face"
             />
             <span className="cine-party-body">
@@ -471,10 +474,12 @@ export function QuestGlance({
 export function TabletopOrder({
   encounter,
   faceOf,
+  fallenOf,
   children,
 }: {
   encounter: PublicEncounter | null | undefined;
   faceOf: (entry: { id: string; kind: string; name: string }) => Array<string | null | undefined>;
+  fallenOf?: FallenLookup;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -487,7 +492,7 @@ export function TabletopOrder({
       <ol className="cine-order-list">
         {encounter.order.map((entry, index, order) => (
           <li key={`${entry.id}-${index}`} className="cine-order-row" data-current={litOrderRows(order, encounter.turnIndex, encounter.acting, encounter.enemiesUp).includes(index) ? "true" : undefined} data-foe={entry.kind === "enemy" ? "true" : undefined}>
-            <TokenFace candidates={faceOf(entry)} name={entry.name} enemy={entry.kind === "enemy"} className="cine-order-face" />
+            <TokenFace candidates={faceOf(entry)} name={entry.name} enemy={entry.kind === "enemy"} fallen={fallenOf?.(entry)} className="cine-order-face" />
             <span className="cine-order-name">
               {entry.name}
               {entry.hidden ? ` ${t("(hidden)", { context: "cine.hidden" })}` : ""}

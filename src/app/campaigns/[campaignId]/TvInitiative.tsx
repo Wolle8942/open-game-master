@@ -6,6 +6,7 @@ import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
 import { TvRollingTag } from "@/app/campaigns/[campaignId]/TvRolling";
 import { orderFaceLookup } from "@/app/campaigns/[campaignId]/order-faces";
+import { foeFallen, heroFallen } from "@/lib/battlemap/fallen";
 import { litOrderRows, pointerOrderIndex } from "@/lib/battlemap/initiative-rows";
 import { hpTone } from "@/lib/dm/gm-tracker-logic";
 import { healthStateLabel } from "@/lib/bestiary/health";
@@ -25,6 +26,7 @@ const HEALTH_RING: Record<string, string> = {
   wounded: "ring-amber-400/80",
   bloodied: "ring-red-500/90",
   "near death": "ring-red-600",
+  unconscious: "ring-indigo-400/80",
   dead: "ring-stone-600",
 };
 
@@ -103,7 +105,11 @@ export function TvInitiative({
             const sheet = entry.kind === "pc" ? sheetsById.get(entry.id) : undefined;
             const enemy = entry.kind === "enemy" ? enemiesById.get(entry.id) : undefined;
             const out = enemy ? enemy.status !== "alive" : Boolean(sheet?.deathSaves?.dead);
-            const health = enemy ? (enemy.status === "alive" ? enemy.health : "dead") : null;
+            // Dead, or alive and lying there: the room reads the word off
+            // the TV, and a foe knocked out was called dead here.
+            const fallen = enemy ? foeFallen(enemy) : sheet ? heroFallen(sheet) : null;
+            const health = enemy && enemy.status !== "fled" ? (fallen ?? enemy.health) : null;
+            const word = fallen ? healthStateLabel(t, fallen) : enemy ? (health ? healthStateLabel(t, health) : t("fled")) : null;
             const hp = sheet ? { current: sheet.currentHp, max: sheet.maxHp } : null;
             return (
               <li
@@ -113,7 +119,7 @@ export function TvInitiative({
                 className={cn("tv-plate", current && "tv-plate-current", out && "tv-plate-out")}
               >
                 <span className={cn("tv-plate-face", health && "ring-4", health && HEALTH_RING[health])}>
-                  <TokenFace candidates={faceOf(entry)} name={entry.name} enemy={entry.kind === "enemy"} className="size-full"/>
+                  <TokenFace candidates={faceOf(entry)} name={entry.name} enemy={entry.kind === "enemy"} fallen={fallen} className="size-full" />
                   {sheet && rolling.has(sheet.id) ? <TvRollingTag /> : null}
                 </span>
                 <span className="tv-plate-name">{entry.name}</span>
@@ -121,9 +127,8 @@ export function TvInitiative({
                   <span className="tv-plate-bar" aria-hidden="true">
                     <span className={cn("transition-[width,background-color] duration-[420ms] ease-settle", BAR[hpTone(hp)])} style={{ width: `${Math.max(0, Math.min(100, (hp.current / Math.max(1, hp.max)) * 100))}%` }} />
                   </span>
-                ) : health ? (
-                  <span className="tv-plate-health">{healthStateLabel(t, health)}</span>
                 ) : null}
+                {word ? <span className="tv-plate-health" data-fallen-word={fallen ?? undefined}>{word}</span> : null}
               </li>
             );
           })}

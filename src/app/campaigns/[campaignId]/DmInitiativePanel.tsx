@@ -13,6 +13,7 @@ import { offerCorrectionReason } from "@/lib/correction-offer";
 import { ENTRY_NAME_MAX, MAX_INITIATIVE, MIN_INITIATIVE } from "@/lib/dm/initiative-edit";
 import type { PublicEncounter } from "@/lib/db/encounter-view";
 import { TokenFace, type FaceLookup } from "@/app/campaigns/[campaignId]/BoardChrome";
+import type { FallenLookup } from "@/lib/battlemap/fallen";
 import { offSide, SideBadge } from "@/app/campaigns/[campaignId]/SideBadge";
 import { TakenOutStrip, useTakeOut } from "@/app/campaigns/[campaignId]/TakeOutOfFight";
 import { useLeaving } from "@/app/campaigns/[campaignId]/useLeaving";
@@ -60,12 +61,14 @@ export function DmInitiativePanel({
   campaignId,
   encounter,
   faceOf,
+  fallenOf,
 }: {
   campaignId: string;
   encounter: PublicEncounter;
   // The pictures to try for an entry, best first. A row shows a face, not a
   // letter, wherever the caller knows one (docs/visual-overhaul-plan.md 5.1).
   faceOf?: FaceLookup;
+  fallenOf?: FallenLookup;
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -311,6 +314,7 @@ export function DmInitiativePanel({
               </span>
               <TokenFace
                 candidates={faceOf?.(entry) ?? []}
+                fallen={fallenOf?.(entry)}
                 name={entry.name}
                 enemy={entry.kind === "enemy"}
                 className={cn(

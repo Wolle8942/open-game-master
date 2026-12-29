@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, EyeOff, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, EyeOff, Moon, Skull, X } from "lucide-react";
 import { litOrderRows, pointerOrderIndex } from "@/lib/battlemap/initiative-rows";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { conditionIconKey } from "@/lib/battlemap/condition-glyphs";
 import { HEALTH_RING, healthLabel, type HealthWord } from "@/lib/battlemap/health-words";
+import type { Fallen, FallenLookup } from "@/lib/battlemap/fallen";
 import { conditionRule } from "@/lib/battlemap/condition-rules";
 import { placePlate } from "@/lib/battlemap/plate-place";
 import type { StageToken } from "@/app/campaigns/[campaignId]/BoardStage";
@@ -34,6 +35,7 @@ export function TokenFace({
   className,
   enemy = false,
   width = 256,
+  fallen = null,
 }: {
   candidates: Array<string | null | undefined>;
   name: string;
@@ -43,7 +45,11 @@ export function TokenFace({
   // (src/lib/image-variant-url.ts): the 256 pixel one for a face on a plate,
   // a rail or a ribbon, the 1024 where the painting is shown large.
   width?: VariantWidth;
+  // Lying in the fight (src/lib/battlemap/fallen.ts): a moon over someone
+  // unconscious, a skull over the dead, whose picture loses its colour.
+  fallen?: Fallen | null;
 }) {
+  const t = useT();
   const list = candidates.filter((src): src is string => Boolean(src));
   const key = list.join("|");
   const [attempt, setAttempt] = useState(0);
@@ -73,12 +79,22 @@ export function TokenFace({
           loading="lazy"
           decoding="async"
           draggable={false}
-          className="absolute inset-0 size-full object-cover"
+          className={cn("absolute inset-0 size-full object-cover", fallen === "dead" && "grayscale")}
           onError={() => setAttempt((n) => n + 1)}
         />
       ) : (
         <span aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
       )}
+      {fallen ? (
+        <span
+          data-fallen={fallen}
+          role="img"
+          aria-label={fallen === "dead" ? t("Dead") : t("Unconscious")}
+          className={cn("absolute inset-0 flex items-center justify-center", fallen === "dead" ? "bg-black/60 text-stone-300" : "bg-indigo-950/55 text-indigo-200")}
+        >
+          {fallen === "dead" ? <Skull className="size-[55%]" aria-hidden="true" /> : <Moon className="size-[55%] fill-current" aria-hidden="true" />}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -95,6 +111,7 @@ export function InitiativeRail({
   encounter,
   round,
   faceOf,
+  fallenOf,
   onOpen,
   namesOnly = false,
   above = false,
@@ -102,6 +119,7 @@ export function InitiativeRail({
   encounter: PublicEncounter;
   round: number;
   faceOf: FaceLookup;
+  fallenOf?: FallenLookup;
   onOpen?: () => void;
   namesOnly?: boolean;
   above?: boolean;
@@ -185,6 +203,7 @@ export function InitiativeRail({
                 candidates={faceOf(entry)}
                 name={entry.name}
                 enemy={entry.kind === "enemy"}
+                fallen={fallenOf?.(entry)}
                 className={cn("absolute inset-0 size-full", entry.hidden && "opacity-50")}
               />
               {entry.initiative !== undefined ? (

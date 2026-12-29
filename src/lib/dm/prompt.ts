@@ -1613,7 +1613,7 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
       const [current, max] = enemy.hp.split("/").map(Number);
       const parts = state.ruleContext?.brief
         ? [
-            `- ${enemy.name} [enemyId=${enemy.enemyId}]${allyTag(enemy.enemyId)} ${healthState(current, max)}`,
+            `- ${enemy.name} [enemyId=${enemy.enemyId}]${allyTag(enemy.enemyId)} ${healthState(current, max, true)}`,
             ...(enemy.attacks.length ? [`attacks: ${enemy.attacks.map((attack) => `${attack.name}${attack.bonusAction ? " (bonus action)" : ""}`).join(", ")}`] : []),
             ...enemy.traits,
           ]

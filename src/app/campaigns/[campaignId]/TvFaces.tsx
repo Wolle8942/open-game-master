@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
+import type { Fallen } from "@/lib/battlemap/fallen";
 import { hpTone } from "@/lib/dm/gm-tracker-logic";
 import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
@@ -10,7 +11,7 @@ import { TvLevelUpTag, TvRollingTag } from "@/app/campaigns/[campaignId]/TvRolli
 // How somebody of the party is: only they have it, since how hurt anyone else
 // is stays the story's to tell. The conditions are words to show.
 export type TvHealth = { current: number; max: number; conditions: string[] };
-export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth; rolling?: boolean; level?: number; levelUp?: boolean };
+export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth; rolling?: boolean; fallen?: Fallen | null; level?: number; levelUp?: boolean };
 
 const BAR: Record<ReturnType<typeof hpTone>, string> = {
   full: "bg-emerald-400",
@@ -41,7 +42,7 @@ export function TvFaces({ label, people, speaking = "" }: { label: string; peopl
           <li key={person.id} className="tv-face" data-tv-face={person.id} data-speaks={person.id === speaking ? "" : undefined}>
             {/* Keyed by the picture, so a portrait painted anew comes up too. */}
             <span key={person.faces[0]} className="tv-face-frame">
-              <TokenFace candidates={person.faces} name={person.name} className="size-full" width={1024} />
+              <TokenFace candidates={person.faces} name={person.name} fallen={person.fallen} className="size-full" width={1024} />
               {person.rolling ? <TvRollingTag /> : person.levelUp ? <TvLevelUpTag /> : null}
             </span>
             {person.level ? <span className="tv-face-level" role="img" aria-label={t("Level {level}", { level: person.level })}><span aria-hidden="true">{person.level}</span></span> : null}

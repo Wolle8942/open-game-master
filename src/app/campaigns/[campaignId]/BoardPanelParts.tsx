@@ -1,5 +1,6 @@
 "use client";
 
+import type { FallenLookup } from "@/lib/battlemap/fallen";
 import { extraTurnTag, litOrderRows } from "@/lib/battlemap/initiative-rows";
 import { Keyboard, LocateFixed, Lock, Maximize2, Unlock, Users, ZoomIn, ZoomOut } from "lucide-react";
 import { useState } from "react";
@@ -195,6 +196,7 @@ export function BoardOrderDialog({
   round,
   canDirect,
   faceOf,
+  fallenOf,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -203,6 +205,7 @@ export function BoardOrderDialog({
   round: number;
   canDirect: boolean;
   faceOf: FaceLookup;
+  fallenOf?: FallenLookup;
 }) {
   const t = useT();
   return (
@@ -213,7 +216,7 @@ export function BoardOrderDialog({
       width="w-[min(94vw,26rem)]"
     >
       {encounter && canDirect ? (
-        <DmInitiativePanel campaignId={campaignId} encounter={encounter} faceOf={faceOf} />
+        <DmInitiativePanel campaignId={campaignId} encounter={encounter} faceOf={faceOf} fallenOf={fallenOf} />
       ) : encounter ? (
         <ol className="space-y-1">
           {encounter.order.map((entry, index, order) => (
@@ -230,6 +233,7 @@ export function BoardOrderDialog({
                 candidates={faceOf(entry)}
                 name={entry.name}
                 enemy={entry.kind === "enemy"}
+                fallen={fallenOf?.(entry)}
                 className="size-7 rounded-full border border-stone-700"
               />
               <span className="min-w-0 flex-1 truncate">{entry.name}{entry.reflex ? <sup className="motion-pop ml-0.5 text-(length:--text-mark) text-amber-300" title={extraTurnTag(entry)?.title}>{extraTurnTag(entry)?.short}</sup> : null}</span>
@@ -304,7 +308,7 @@ export function boardHintText(
 
 // The turn order under the board, the pointer's entry lit; a thief's second
 // turn in round 1 is marked (Thief's Reflexes). Split from BattleMapPanel.tsx.
-export function BoardOrderStrip({ encounter, faceOf }: { encounter: PublicEncounter | null | undefined; faceOf: FaceLookup }) {
+export function BoardOrderStrip({ encounter, faceOf, fallenOf }: { encounter: PublicEncounter | null | undefined; faceOf: FaceLookup; fallenOf?: FallenLookup }) {
   const t = useT();
   if (!encounter?.orderReady) return null;
   // Whose turn it is (initiative-rows.ts litOrderRows), not only the pointer.
@@ -323,6 +327,7 @@ export function BoardOrderStrip({ encounter, faceOf }: { encounter: PublicEncoun
             candidates={faceOf(entry)}
             name={entry.name}
             enemy={entry.kind === "enemy"}
+            fallen={fallenOf?.(entry)}
             className={cn(
               "size-5 rounded-full border",
               lit.includes(index) ? "border-amber-500" : "border-stone-700",

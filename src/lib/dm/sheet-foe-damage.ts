@@ -68,7 +68,7 @@ export function applySheetFoeDamage(campaign: Campaign, turn: DmTurn, view: Enco
     if (kept) {
       publishPersisted(campaign.id, "sheet_updated", { sheet: kept });
     }
-    return { ok: true, name: sheet.name, hp: `${sheet.currentHp}/${max}`, health: healthState(sheet.currentHp, max), damageApplied: 0, deathWard: true, note: `Death Ward turns the death aside: ${sheet.name} is unharmed, and the ward ends.` };
+    return { ok: true, name: sheet.name, hp: `${sheet.currentHp}/${max}`, health: healthState(sheet.currentHp, max, true), damageApplied: 0, deathWard: true, note: `Death Ward turns the death aside: ${sheet.name} is unharmed, and the ward ends.` };
   }
   if (blow.death) {
     killOutright(campaign, turn.id, sheet, (blow.reason ?? "").trim().slice(0, 120) || "killed outright");
@@ -76,7 +76,7 @@ export function applySheetFoeDamage(campaign: Campaign, turn: DmTurn, view: Enco
   }
   const amount = Math.max(0, Math.floor(blow.amount));
   if (amount <= 0) {
-    return { ok: true, name: sheet.name, hp: `${sheet.currentHp}/${max}`, health: healthState(sheet.currentHp, max), damageApplied: 0 };
+    return { ok: true, name: sheet.name, hp: `${sheet.currentHp}/${max}`, health: healthState(sheet.currentHp, max, true), damageApplied: 0 };
   }
   const applied = applyPcDamage(campaign, turn.id, sheet, {
     amount: Math.min(amount, 500),
@@ -111,7 +111,7 @@ export function applySheetFoeDamage(campaign: Campaign, turn: DmTurn, view: Enco
     ok: true,
     name: after.name,
     hp: `${Math.max(0, after.currentHp)}/${afterMax}`,
-    health: healthState(Math.max(0, after.currentHp), afterMax),
+    health: healthState(Math.max(0, after.currentHp), afterMax, !dead),
     damageApplied: typeof applied.damageApplied === "number" ? applied.damageApplied : sheet.currentHp + (sheet.tempHp ?? 0) - Math.max(0, after.currentHp) - (after.tempHp ?? 0),
     ...(dead ? { dead: true, note: `${after.name} is dead.` } : {}),
     ...(!dead && after.currentHp <= 0

@@ -174,7 +174,7 @@ export function landTypedParts(input: {
           ok: true,
           name: enemy.displayName,
           hp: `${enemy.currentHp}/${enemy.maxHp}`,
-          health: healthState(enemy.currentHp, enemy.maxHp),
+          health: healthState(enemy.currentHp, enemy.maxHp, enemy.status === "alive"),
           damageApplied: 0,
         };
   if ("error" in applied) {

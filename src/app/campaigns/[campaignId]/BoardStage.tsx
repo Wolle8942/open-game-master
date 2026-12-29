@@ -491,7 +491,12 @@ export const TokenFigure = memo(function TokenFigure({
             style={{ transition: "stroke var(--dur-beat) var(--ease-snap)" }}
           />
         ) : null}
-        {down ? (
+        {/* Lying there alive wears the closed eyes of the unconscious; the
+            cross is for the dead alone. */}
+        {down && !dead ? (
+          <use href="#cond-unconscious" x={cx - size * 0.24} y={cy - size * 0.24} width={size * 0.48} height={size * 0.48} color="#c7d2fe" pointerEvents="none" data-token-unconscious="" />
+        ) : null}
+        {dead ? (
           <text
             x={cx}
             y={cy + 5}

@@ -1205,7 +1205,7 @@ function handleDamageEnemy(
       ok: true,
       name: enemy.displayName,
       hp: `${enemy.currentHp}/${enemy.maxHp}`,
-      health: healthState(enemy.currentHp, enemy.maxHp),
+      health: healthState(enemy.currentHp, enemy.maxHp, enemy.status === "alive"),
       note: "That damage was already applied when the roll resolved; nothing more to apply. Narrate from this state.",
     };
   }

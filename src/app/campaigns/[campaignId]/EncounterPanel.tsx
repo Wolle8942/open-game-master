@@ -287,7 +287,7 @@ export function EncounterPanel({
                   className={cn(
                     // The health word changes tone the way the ring on the board does.
                     "ml-2 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize transition-colors duration-[420ms] ease-snap",
-                    HEALTH_COLORS[enemy.status === "fled" || enemy.knockedOut ? "dead" : enemy.health],
+                    HEALTH_COLORS[enemy.status === "fled" ? "dead" : enemy.health],
                   )}
                   title={
                     enemy.knockedOut
