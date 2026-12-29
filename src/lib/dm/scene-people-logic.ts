@@ -34,6 +34,8 @@ export type Candidate = {
   // They go along on the record alone: the story has let them go
   // (stray-followers.ts).
   stray?: boolean;
+  // Only a voice to the party (voice-only-logic.ts): there while they speak.
+  voice?: boolean;
   // When they last left the party they had joined with a sheet, by the same
   // count as a passage's seq. Null for one who never did.
   leftAt?: number | null;
@@ -101,6 +103,7 @@ export function scenePeople({
 }): ScenePerson[] {
   const told = here.map((passage) => ({ ...passage, narrated: narrated(passage) }));
   const lately = new Set(here.slice(-LINGER).map((passage) => passage.id));
+  const newest = here.at(-1)?.id;
   const found: Array<ScenePerson & { at: number }> = [];
   for (const person of people) {
     if (!person.portraitUrl || !person.seen || person.dead) {
@@ -113,7 +116,7 @@ export function scenePeople({
     // them back, by a line of theirs.
     const left = person.leftAt ?? null;
     const wentHere = left !== null && here.length > 0 && !before().some((passage) => passage.seq > left);
-    const away = Boolean(person.stray) || (left !== null && (person.follows || wentHere));
+    const away = Boolean(person.stray) || Boolean(person.voice) || (left !== null && (person.follows || wentHere));
     const goodbye = wentHere ? told.find((passage) => passage.seq > left) : undefined;
     const location = away ? "" : person.location.trim();
     const atPlace = location !== "" && place !== "" && (containsPhrase(location, place) || containsPhrase(place, location));
@@ -129,7 +132,7 @@ export function scenePeople({
     const shown = (atPlace || along ? told.filter((passage) => passage.seq > since && (speaksIn(person, passage) || isNamedIn(person, passage.narrated))) : spoke)
       .filter((passage) => walked === null || (passage.seq <= walked && walked === here.at(-1)?.seq));
     const known = along && before().some((passage) => speaksIn(person, passage) || isNamedIn(person, passage.content));
-    if (!known && !(along ? shown.length : shown.some((passage) => lately.has(passage.id)))) {
+    if (!known && !(along ? shown.length : shown.some((passage) => (person.voice ? passage.id === newest : lately.has(passage.id))))) {
       continue;
     }
     const first = known ? null : shown[0];

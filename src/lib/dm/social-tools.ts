@@ -10,6 +10,7 @@ import { getParty } from "@/lib/db/party";
 import type { Campaign } from "@/lib/db/campaigns";
 import { keptForNote } from "@/lib/dm/arc-secrets-logic";
 import { getSheetById, sheetNamesById } from "@/lib/db/sheets";
+import { withPresence } from "@/lib/dm/voice-only";
 import { strayFollowers, strayRemedy } from "@/lib/dm/stray-followers";
 import { getCurrentLocation, listLocations } from "@/lib/db/locations";
 import { listActiveFacts } from "@/lib/db/facts";
@@ -808,8 +809,7 @@ export function npcRosterForPrompt(campaignId: string, options: { romance?: bool
   // Where the party has stood: someone there has been met, rolls or not.
   const here = new Set(listLocations(campaignId).filter((place) => place.visited || place.isCurrent).map((place) => textKey(place.name)));
   const strays = strayFollowers(campaignId);
-  return listCastNpcs(campaignId)
-    .filter((npc) => !npc.archived)
+  return withPresence(campaignId, listCastNpcs(campaignId).filter((npc) => !npc.archived))
     .map((npc) => ({
     name: npc.name,
     attitude: npc.attitude,

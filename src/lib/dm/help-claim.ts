@@ -11,6 +11,7 @@ import { getSheetById } from "@/lib/db/sheets";
 import { canAct, canEnemyAct, enemyActedThisRound, markEnemyActed } from "@/lib/dm/can-act";
 import { standingOn } from "@/lib/dm/combatant";
 import { helpLine, helpRuling, type HelpCandidate, type HelpRuling } from "@/lib/dm/help-claim-logic";
+import { withPresence } from "@/lib/dm/voice-only";
 import { tableNoteSeq } from "@/lib/dm/narration-slot";
 import { elsewhereBySheet } from "@/lib/dm/party-split";
 import { toolProficiencyBonus } from "@/lib/dm/roll-riders";
@@ -72,7 +73,7 @@ function helpCandidates(campaign: Campaign, roller: CharacterSheet, sheets: read
   for (const ally of allies) {
     taken.add(textKey(ally.name));
   }
-  const followers: HelpCandidate[] = listNpcs(campaign.id)
+  const followers: HelpCandidate[] = withPresence(campaign.id, listNpcs(campaign.id))
     .filter((npc) => npc.state.withParty && !npc.archived && !taken.has(textKey(npc.name)))
     .map((npc) => ({
       id: npc.id,

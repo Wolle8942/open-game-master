@@ -118,7 +118,7 @@ export function hostilesNotIn(campaign: Pick<Campaign, "id">, encounter: Encount
     if (npc.attitude !== "hostile" || npc.archived || npc.companionSheetId || present.has(npc.id)) {
       return false;
     }
-    if (npc.state.condition === "dead" || npc.state.condition === "unconscious" || npc.state.custody === "captive" || npc.state.withParty) {
+    if (npc.state.condition === "dead" || npc.state.condition === "unconscious" || npc.state.custody === "captive" || npc.state.withParty || npc.state.presence === "voice") {
       return false;
     }
     const names = [npc.name, ...npc.aliases];

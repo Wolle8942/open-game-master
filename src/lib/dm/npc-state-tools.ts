@@ -5,6 +5,7 @@ import { getNpcByName, listNpcs, nearestNpcName, renameNpc, setNpcPlace, setNpcS
 import { planRename } from "@/lib/dm/entity-review-logic";
 import { textKey } from "@/lib/language/text-logic";
 import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
+import { withPresence } from "@/lib/dm/voice-only";
 import { sheetNamesById } from "@/lib/db/sheets";
 import {
   applyNpcStatePatch,
@@ -13,6 +14,7 @@ import {
   partyFollowers,
   NPC_CONDITIONS,
   NPC_CUSTODY,
+  NPC_PRESENCE,
   NPC_RESTRAINTS,
   npcStateWords,
   type NpcState,
@@ -44,9 +46,10 @@ export const npcStateTools = [
           restraint: { type: "string", enum: [...NPC_RESTRAINTS] },
           condition: { type: "string", enum: [...NPC_CONDITIONS] },
           withParty: { type: "boolean", description: "goes and fights where the party goes; false once they part" },
+          presence: { type: "string", enum: [...NPC_PRESENCE], description: "voice: only heard, not here in body" },
           disarmed: { type: "boolean" },
-          revealedName: { type: "string", description: "the name the story just revealed for someone tracked under a description; the old one stays an alias" },
-          carries: { type: "array", items: { type: "string" }, description: "replaces the list: only things that matter to the story (proof, a key), not ordinary gear" },
+          revealedName: { type: "string", description: "the name the story just revealed; the old one stays an alias" },
+          carries: { type: "array", items: { type: "string" }, description: "replaces the list: only what matters to the story (proof, a key)" },
         },
         required: ["name"],
       },
@@ -61,6 +64,7 @@ const stateSchema = z.object({
   restraint: z.enum(NPC_RESTRAINTS).optional(),
   condition: z.enum(NPC_CONDITIONS).optional(),
   withParty: z.boolean().optional(),
+  presence: z.enum(NPC_PRESENCE).optional(),
   disarmed: z.boolean().optional(),
   // Measured by applyNpcStatePatch, which says what to shorten.
   carries: z.array(z.string().max(400)).max(40).optional(),
@@ -84,8 +88,8 @@ export function handleNpcState(campaign: Campaign, rawArguments: string): ToolRe
       retry: true,
     };
   }
-  if (!args.custody && !args.heldBy && !args.restraint && !args.condition && args.withParty === undefined && args.disarmed === undefined && !args.carries && !args.revealedName) {
-    return { error: "npc_state needs at least one of custody, heldBy, restraint, condition, withParty, disarmed, carries or revealedName: what changed.", retry: true };
+  if (!args.custody && !args.heldBy && !args.restraint && !args.condition && args.withParty === undefined && args.disarmed === undefined && !args.presence && !args.carries && !args.revealedName) {
+    return { error: "npc_state needs at least one of custody, heldBy, restraint, condition, withParty, presence, disarmed, carries or revealedName: what changed.", retry: true };
   }
   // A name the story revealed (the armed man at the mill is Rugo): the same
   // person under it, bonds and all, the old one kept as
@@ -108,12 +112,19 @@ export function handleNpcState(campaign: Campaign, rawArguments: string): ToolRe
     }
     renameTo = plan;
   }
+  // Only a voice, on the record or as the story tells them: going along takes
+  // a body, and saying one without the other put a patron on the board.
+  const voice = withPresence(campaign.id, [npc])[0].state.presence === "voice";
+  if (voice && args.withParty && !args.presence) {
+    return { error: `${npc.name} is only a voice or a vision to the party, so they do not travel with it. If they are here in the flesh now, send it again with presence body.`, retry: true };
+  }
   const applied = applyNpcStatePatch(npc.state, {
     custody: args.custody,
     heldBy: args.heldBy,
     restraint: args.restraint,
     condition: args.condition,
     withParty: args.withParty,
+    presence: args.presence,
     disarmed: args.disarmed,
     carries: args.carries,
   });

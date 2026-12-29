@@ -15,6 +15,7 @@ import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { castWithSheets, personNamed } from "@/lib/dm/one-body";
 import { fightingParty } from "@/lib/dm/party-budget";
 import { sceneSheets } from "@/lib/dm/party-split";
+import { withPresence } from "@/lib/dm/voice-only";
 import { strayFollowers } from "@/lib/dm/stray-followers";
 import { scenePeople, type ScenePerson, type ToldPassage } from "@/lib/dm/scene-people-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
@@ -87,7 +88,7 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
   if (!place) {
     return { party: party.map((sheet) => sheet.id), people: [] };
   }
-  const cast = listCastNpcs(campaign.id).filter((npc) => !npc.archived);
+  const cast = withPresence(campaign.id, listCastNpcs(campaign.id).filter((npc) => !npc.archived));
   const following = new Set(partyFollowers(cast, sheets.map((sheet) => sheet.name)));
   // A guest or companion shows with the party, by their sheet.
   const onSheets = castWithSheets(campaign.id, cast);
@@ -112,6 +113,7 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
         dead: npc.state.condition === "dead",
         follows: following.has(npc.id),
         stray: strays.has(npc.id),
+        voice: npc.state.presence === "voice",
         leftAt: left.get(npc.id) ?? null,
       })),
     ...passages(campaign.id, place.id, upTo),

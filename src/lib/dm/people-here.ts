@@ -8,6 +8,7 @@ import { getCurrentLocation } from "@/lib/db/locations";
 import { listRecentMessages } from "@/lib/db/messages";
 import { listNpcs, type Npc } from "@/lib/db/npcs";
 import { personIsHere } from "@/lib/dm/cast-foes-logic";
+import { withPresence } from "@/lib/dm/voice-only";
 import { isNarration } from "@/lib/dm/ooc-question";
 import { containsPhrase, textKey } from "@/lib/language/text-logic";
 
@@ -18,8 +19,8 @@ export function peopleHere(campaignId: string): Array<{ npc: Npc; near: boolean 
     .slice(Math.max(0, messages.findLastIndex(isNarration)))
     .map((message) => message.content)
     .join("\n");
-  return listNpcs(campaignId).flatMap((npc) => {
-    if (npc.archived || npc.companionSheetId || npc.state.condition === "dead") {
+  return withPresence(campaignId, listNpcs(campaignId)).flatMap((npc) => {
+    if (npc.state.presence === "voice" || npc.archived || npc.companionSheetId || npc.state.condition === "dead") {
       return [];
     }
     const names = [npc.name, ...npc.aliases];
