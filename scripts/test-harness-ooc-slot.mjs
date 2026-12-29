@@ -95,4 +95,3 @@ try {
 }
 removeTempDir(dir);
 console.log("harness ooc slot: an answer gives its slot back, and a turn never waits on its own table's finished program");
-process.exit(0);
