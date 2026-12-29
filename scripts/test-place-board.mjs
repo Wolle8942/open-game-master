@@ -35,7 +35,7 @@ const { createSheet } = await import("../src/lib/db/sheets.ts");
 const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
 const { createEncounter, endEncounter, getActiveEncounter } = await import("../src/lib/db/encounters.ts");
 const { getBattleMapForEncounter, getExplored, listTokens } = await import("../src/lib/db/battle-maps.ts");
-const { getCurrentLocation, setLocationMap } = await import("../src/lib/db/locations.ts");
+const { getCurrentLocation, setLocationLinks, setLocationMap } = await import("../src/lib/db/locations.ts");
 const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
 const { createBattleMapForEncounter } = await import("../src/lib/dm/map-tools.ts");
 const { startFightAgainst } = await import("../src/lib/dm/encounter-tools.ts");
@@ -247,6 +247,24 @@ try {
     await readFurniture(campaign(), place.id);
     assert.equal(board().furniture, null, "a picture without any is not asked about again");
     assert.equal(logic.parsePlaceBoard({ ...board(), furniture: { things: "all" } }).furniture, null, "one that no longer reads leaves the board");
+  });
+
+  await test("the board wears what the picture shows, not open country for a place nobody gave a kind", async () => {
+    const worn = async (name, setting, bed) => {
+      setLocationLinks(place.id, { ambience: bed ? { bed, music: "" } : null });
+      await hang(name);
+      says({ ...frame, ...blocks, setting, people: false });
+      await readPlaceBoard(campaign(), place.id);
+      const map = fight();
+      assert.ok(map.backdrop, name);
+      return [map.theme, map.outdoors, map.skin?.id || null];
+    };
+    assert.deepEqual(await worn("s1", "street", null), ["field", true, "town-street"]);
+    assert.deepEqual(await worn("s2", "indoors", "town"), ["interior", false, "tavern"]);
+    assert.deepEqual(await worn("s3", "indoors", "library"), ["interior", false, null], "a place that says more keeps its own");
+    assert.deepEqual(await worn("s4", "nature", null), ["field", true, null]);
+    assert.deepEqual(await worn("s5", "", null), ["field", true, "town-street"], "one read before this was asked has houses where it has a door");
+    setLocationLinks(place.id, { ambience: null });
   });
 
   await test("a fight on other ground than the place's is not fought on its map", () => {

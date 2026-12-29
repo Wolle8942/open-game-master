@@ -7,7 +7,7 @@ import {
   type XY,
 } from "@/lib/battlemap/types";
 import { nearestOpenTile } from "@/lib/battlemap/paint";
-import { largestGround } from "@/lib/battlemap/place-board-logic";
+import { largestGround, type PlaceBoard } from "@/lib/battlemap/place-board-logic";
 
 // Seeded procedural battle-map generation. Deterministic under the seed so
 // a map can always be regenerated from its encounter. The place's scene kind
@@ -522,6 +522,20 @@ export function generateBattleMap(input: GenerateInput): GeneratedMap {
   }
 
   return { width, height, terrain: tiles.join(""), ambient, theme, lights, pcSpawns, enemySpawns };
+}
+
+// The kind of ground (an ambience bed's id) a painted map is fought on. The
+// place's own says it, unless the picture shows houses the place says nothing
+// of: a street or a taproom with no kind was open country, and its walls
+// stood on the 3D table as trees (reported from play on 2026-12-30). A board
+// nobody was asked about has houses where it has a door.
+export function placeGround(place: Pick<PlaceBoard, "setting" | "terrain">, scene: string | null): string | null {
+  const theme = sceneTheme(scene);
+  if (place.setting === "indoors") {
+    return theme === "interior" || theme === "cave" ? scene : "tavern";
+  }
+  const houses = place.setting === "street" || (!place.setting && theme === "field" && place.terrain.includes(TERRAIN.door));
+  return houses && (theme === "field" || theme === "interior") && !sceneTown(scene) ? "town" : scene;
 }
 
 // The spawns for a board whose ground is already there (a place's painted

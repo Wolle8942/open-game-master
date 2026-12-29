@@ -11,6 +11,16 @@ const campaigns = await import("../src/lib/db/campaigns.ts");
 const { test, finish } = suite("test-tv-party-sight");
 const { buildPlayerMapView } = await import("../src/lib/battlemap/view.ts");
 
+const { createSheet } = await import("../src/lib/db/sheets.ts");
+const { createSheetSchema } = await import("../src/lib/schemas/sheet.ts");
+const bard = createSheetSchema.parse({
+  name: "Mira", race: "human", class: "bard",
+  abilities: { str: 14, dex: 17, con: 13, int: 12, wis: 12, cha: 11 },
+  maxHp: 24, ac: 15, hitDice: { die: "d8", total: 3, spent: 0 },
+  proficiencies: { saves: ["dex", "cha"], skills: [], languages: ["common"], tools: [], armor: [], weapons: [] },
+  equipment: [], gold: 5,
+});
+
 // Two rooms with a solid wall between them.
 const ROOMS = [
   "############",
@@ -103,6 +113,33 @@ await test("a player's own TV keeps to their hero's sight, and the GM's shows th
   assert.ok(room.visible.includes(at(3, 3)) && !room.explored.includes(at(9, 2)));
   maps.moveToken(maps.getTokenByRef(map.id, foe.id).id, 4, 2, 0);
   assert.deepEqual(enemies(await tv(world, gm)), [foe.id], "a foe a hero sees is on it");
+  world.close();
+});
+
+await test("a player whose hero is not at this fight watches it as the TV does", async () => {
+  const { world, hero, foe, map } = await fight([], { hero: { x: 2, y: 2 }, foe: { x: 4, y: 2 } }, ROOMS);
+  const away = world.addUser("elsewhere");
+  campaigns.setCampaignStatus(world.campaignId, "lobby");
+  campaigns.joinByInviteCode(away.id, world.campaign().inviteCode);
+  campaigns.setCampaignStatus(world.campaignId, "active");
+  const sheet = createSheet(world.campaignId, away.id, 3, bard);
+  const own = await tv(world, away, "");
+  assert.ok(own.visible.includes(at(3, 3)), "their phone was black");
+  assert.deepEqual(enemies(own), [foe.id]);
+  assert.equal(own.terrain[at(9, 2)], " ", "what no hero has seen stays unseen");
+  assert.equal(own.myTokenId, null);
+  assert.deepEqual(own.reachable, []);
+  assert.equal(maps.getExplored(map.id, sheet.id, map.width * map.height).size, 0);
+
+  // On the place's own painted map the whole picture is known, a foe in the next room is not.
+  maps.moveToken(maps.getTokenByRef(map.id, foe.id).id, 9, 2, 0);
+  maps.setBattleMapBackdrop(map.id, "/uploads/place-6322ecf3-71e1-48c3-b439-236d24a12677.png", null);
+  for (const user of [away, { id: hero.userId }]) {
+    const view = buildPlayerMapView(world.campaignId, user.id);
+    assert.equal(view.explored.length, map.width * map.height);
+    assert.ok(!view.visible.includes(at(9, 2)));
+    assert.deepEqual(enemies(view), []);
+  }
   world.close();
 });
 
