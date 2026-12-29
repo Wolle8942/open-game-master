@@ -319,6 +319,45 @@ try {
     assert.match(asks()[0], /The map in front of the players shows:[^]*long hall stacked with crates/);
   });
 
+  await test("a spot named into an area on record is that area, with its own map and layout", async () => {
+    says({ map: "draw", layout: "A muddy back yard with a well.", inside: false, moved: "into the back yard" });
+    await told("You step out into the back yard.", { name: "move_party", args: { name: "Back Yard of the Manor", partOf: "Old Manor", layoutDescription: "a muddy yard with a well" } });
+    const yard = getCurrentLocation(id);
+    says({ map: "draw", layout: "A cellar.", inside: true, moved: "down the stairs" });
+    await told("You go down the stairs.", { name: "move_party", args: { name: "Cellar of the Manor", partOf: "Old Manor" } });
+    const count = listLocations(id).length;
+    assert.notEqual(getCurrentLocation(id).id, yard.id, "a room beside it is a place");
+    says({ map: "keep" });
+    const args = { name: "The Well in the Back Yard of the Manor", partOf: "Old Manor", layoutDescription: "a mossy well" };
+    await told("You lean over the well.", { name: "move_party", args });
+    assert.equal(getCurrentLocation(id).id, yard.id);
+    assert.equal(getCurrentLocation(id).layoutDescription, "a muddy yard with a well");
+    assert.equal(getCurrentLocation(id).mapImage.url, yard.mapImage.url);
+    assert.equal(painted.length, 0);
+    assert.equal(listLocations(id).length, count);
+    assert.match(handleLocationCall(campaign(), "move_party", JSON.stringify({ ...args, visionClear: true }), true, false, true).note, /is a spot in Back Yard of the Manor/);
+    says({ map: "draw", layout: "A dripping shaft.", inside: true, moved: "climb down" });
+    await told("You climb down.", { name: "move_party", args: { name: "Well Shaft", partOf: "Old Manor" } });
+    assert.equal(getCurrentLocation(id).name, "Well Shaft", "the space below is a place");
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    // The console makes the place a person asks for.
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ ...args, visionClear: false }), false, true);
+    assert.equal(getCurrentLocation(id).name, args.name);
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
+  await test("the reader is shown the maps of the same house before those visited since", async () => {
+    says({ map: "draw", layout: "A fish market.", inside: false, moved: "to the market" });
+    await told("You go to the market.", { name: "move_party", args: { name: "Fish Market" } });
+    says({ map: "keep" });
+    await told("You are among the crates.", { name: "move_party", args: { name: "Crate Hall" } });
+    says({ map: "draw", layout: "A dusty attic.", inside: true, moved: "up to the attic" });
+    await told("You go up to the attic.", { name: "move_party", args: { name: "Attic", partOf: "Old Manor" } });
+    const listed = [...asks()[0].matchAll(/^\d+\. ([^:]+):/gm)].map((match) => match[1]);
+    assert.ok(listed.indexOf("Back Yard of the Manor") >= 0 && listed.indexOf("Back Yard of the Manor") < listed.indexOf("Fish Market"), listed.join(", "));
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
   await test("a door opened under one name is open under the other", async () => {
     const here = getCurrentLocation(id);
     says({ map: "change", change: "The skylight is broken." });

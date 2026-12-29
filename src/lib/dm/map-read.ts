@@ -6,7 +6,7 @@ import type { Campaign } from "@/lib/db/campaigns";
 import { getCampaignById } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { getActiveEncounter } from "@/lib/db/encounters";
-import { getCurrentLocation, getLocation, listKeptMaps, listLocations, setLocationMap, setLocationPeople } from "@/lib/db/locations";
+import { getCurrentLocation, getLocation, listKeptMaps, listLocations, setLocationMap, setLocationPeople, type CampaignLocation } from "@/lib/db/locations";
 import { imagesAvailable } from "@/lib/capabilities";
 import { mapPeopleOn } from "@/lib/dm/map-people";
 import { OTHER_MAPS_MAX, hasBlankPaper, mapReadMessages, parseMapReading, shownAfter, toldInPassage, type MapOrder, type MapReading } from "@/lib/dm/map-read-logic";
@@ -16,6 +16,7 @@ import { readPlaceScenery } from "@/lib/dm/place-scenery";
 import { utilityOnAgentProgram } from "@/lib/dm/model";
 import { askReader } from "@/lib/dm/reader-call";
 import { turnCalls } from "@/lib/dm/turn-context";
+import { textKey } from "@/lib/language/text-logic";
 import { publishPersisted } from "@/lib/events";
 import { imageProducerReady } from "@/lib/image-generate";
 import type { GeneratedImage } from "@/lib/types";
@@ -174,15 +175,24 @@ function addable(campaign: Campaign, shown: string, reading: MapOrder): MapOrder
 }
 
 // The maps already painted that are not the one in front: this place's own
-// earlier ones, then the other places', the last visited first.
+// earlier ones, then those of the same house or grounds, then the rest, the
+// last visited first. The yard around a well was past the end of the list
+// after an evening indoors, and the well was painted as a new place.
 function otherMaps(campaignId: string, locationId: string, frontUrl: string | undefined): Array<{ name: string; image: GeneratedImage }> {
   const places = listLocations(campaignId);
   const here = places.find((place) => place.id === locationId);
   const seen = new Set([frontUrl]);
+  const near = places.filter((place) => here && isNear(here, place));
   return [
     ...(here ? listKeptMaps(here.id).map((image) => ({ name: here.name, image })) : []),
-    ...places.flatMap((place) => (place.id !== locationId && place.mapImage ? [{ name: place.name, image: place.mapImage }] : [])),
+    ...[...near, ...places.filter((place) => !near.includes(place))].flatMap((place) => (place.id !== locationId && place.mapImage ? [{ name: place.name, image: place.mapImage }] : [])),
   ]
     .filter(({ image }) => isGeneratedImagePath(image.url) && !seen.has(image.url) && Boolean(seen.add(image.url)))
     .slice(0, OTHER_MAPS_MAX);
+}
+
+// Under the same bigger place, or one of the two is the other's.
+function isNear(here: CampaignLocation, place: CampaignLocation): boolean {
+  const names = [here.name, here.parentName].filter(Boolean).map((name) => textKey(name!));
+  return [place.name, place.parentName].some((name) => Boolean(name) && names.includes(textKey(name!)));
 }

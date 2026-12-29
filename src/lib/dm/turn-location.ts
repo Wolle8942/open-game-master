@@ -15,12 +15,14 @@ import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { imageProducerReady } from "@/lib/image-generate";
 import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
 import { errandMove, followersOf, isUnnamedPlace, noteWalk, planPartyMove, settlePartyMove } from "@/lib/dm/party-split";
+import { areaOfSpot } from "@/lib/dm/same-site-logic";
 import { shopsFollowMove } from "@/lib/dm/shop-place";
 import { ridingAboard } from "@/lib/dm/march-state";
 import { enqueueLocationMap } from "@/lib/dm/maps";
 import {
   getCurrentLocation,
   getLocationByName,
+  listLocations,
   setLocationLinks,
   setLocationPeople,
   updateCurrentLocationDetails,
@@ -93,9 +95,9 @@ export function handleLocationCall(
   const sceneNote = sceneOffList
     ? ` The scene "${String(args.scene)}" is not one of the sounds, so the sound was left as it was; the sounds are: ${beds.join(", ")}.`
     : "";
-  const layoutDescription =
+  let layoutDescription =
     typeof args.layoutDescription === "string" ? args.layoutDescription : undefined;
-  const connections = Array.isArray(args.connections)
+  let connections = Array.isArray(args.connections)
     ? args.connections.map(String).slice(0, 12)
     : undefined;
   const visionClear = args.visionClear === true;
@@ -131,6 +133,8 @@ export function handleLocationCall(
   let split = "";
   // Why a move of some of the party took everyone (same-site.ts).
   let oneScene = "";
+  // Why a move to a spot stayed in the area around it.
+  let spotNote = "";
   // The scene left one group of a split party for another (issue 951):
   // nobody walked from the last place to this one.
   let cutTo = false;
@@ -141,12 +145,26 @@ export function handleLocationCall(
   let wholeParty = false;
   let previousId: string | null = null;
   if (toolName === "move_party") {
-    const name = typeof args.name === "string" ? args.name.trim() : "";
+    let name = typeof args.name === "string" ? args.name.trim() : "";
     if (!name) {
       return { error: "move_party needs a location name.", retry: true };
     }
     const previous = getCurrentLocation(campaign.id);
-    const onRecord = getLocationByName(campaign.id, name);
+    let onRecord = getLocationByName(campaign.id, name);
+    // A well in the yard is the yard (same-site-logic.ts areaOfSpot): the
+    // scene stands there, and what the call says of the well does not
+    // replace what is recorded of the yard. A person who makes a place at
+    // the console wants that place.
+    const area = onRecord || byPerson
+      ? null
+      : areaOfSpot(name, partOf, listLocations(campaign.id).map((place) => ({ name: place.name, partOf: place.parentName ?? "" })));
+    if (area) {
+      spotNote = ` "${name}" is a spot in ${area}, not a place of its own, so the scene is at ${area}. Only if they went on into a space of its own there (down a shaft, through a hidden door), call move_party again with that space's own name, without "${area}" in it.`;
+      name = area;
+      onRecord = getLocationByName(campaign.id, area);
+      layoutDescription = undefined;
+      connections = undefined;
+    }
     // Who goes, read against who is where (src/lib/dm/party-split.ts), before
     // the place changes. A party that has not set out yet has not split: the
     // model's first move_party of a table names nobody left behind, whatever
@@ -406,6 +424,7 @@ export function handleLocationCall(
       (carried ? ` ${carried} thing(s) lying aboard came along and lie here now.` : "") +
       (split ? ` ${split}` : "") +
       (oneScene ? ` ${oneScene}` : "") +
+      spotNote +
       (seenHere.length ? ` What has become of this place since they knew it, for them to see: ${seenHere.join(" ")}` : "") +
       (heardNews.length ? ` Word the party hears here (the table has read it; let the people of the place speak of it, without reading it out again): ${heardNews.join(" ")}` : "") +
       sceneNote,
