@@ -65,6 +65,26 @@ export function samePlaceBare(one: string, other: string): boolean {
   return bareName(one) !== "" && bareName(one) === bareName(other);
 }
 
+// The area a spot is named into, or null when the name is an area's own.
+// "The Well in the Back Yard" filed under the manor, beside the Back Yard the
+// manor already has: the call puts the two side by side while its own words
+// put one in the other. The well then had a map and an entry of its own, and
+// the yard around it was somewhere else (reported from play on 2026-12-29).
+// A room named for its house is filed under that house, not beside it, and
+// stays a place.
+export function areaOfSpot(name: string, partOf: string, places: readonly SitePlace[]): string | null {
+  const spot = bareName(name);
+  if (!spot || !bareName(partOf)) {
+    return null;
+  }
+  return (
+    places
+      .filter((place) => samePlaceBare(place.partOf, partOf) && bareName(place.name) !== spot && containsPhrase(spot, bareName(place.name)))
+      // "The Yard" and "The Back Yard" both fit: the longer name says more.
+      .sort((one, other) => bareName(other.name).length - bareName(one.name).length)[0]?.name ?? null
+  );
+}
+
 function sameWhole(one: string, other: string): boolean {
   const [a, b] = [bareName(one), bareName(other)];
   return a !== "" && b !== "" && (a === b || containsPhrase(a, b) || containsPhrase(b, a));
