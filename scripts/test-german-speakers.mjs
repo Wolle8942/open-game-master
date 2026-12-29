@@ -158,6 +158,30 @@ await test("what is somebody's is not always them", () => {
   ]);
 });
 
+await test("what is written is the narrator's, whoever spoke before it", () => {
+  readsIn([
+    ["„Endlich“, sagt Mara. An der Tür klebt ein Zettel: „HEUTE ZU.“", "Mara Holt", "-"],
+    ["„Endlich“, sagt Mara. Ein Korb schwebt herab, an dem ein Zettel hängt. Krakelige Buchstaben: „BROT!“", "Mara Holt", "-"],
+    ["„Endlich“, sagt Mara. Über der Tür hängt ein Schild. „Zum Krug“", "Mara Holt", "-"],
+    ["„Endlich“, sagt Mara. „Zum Krug“ steht auf dem Schild.", "Mara Holt", "-"],
+    ["Pike zeigt auf das Schild, auf dem „Zum Krug“ steht.", "-"],
+    ["Mara reicht dir einen Brief. Darin steht: „Kommt allein.“", "-"],
+    ["Mara reicht dir einen Brief. Darin steht:\n\n„Kommt allein.“", "-"],
+    ["„Zutritt verboten“, verkündet das Schild.", "-"],
+    ["„Hier ruht Bodo“, lautet die Inschrift.", "-"],
+  ]);
+});
+
+await test("somebody with a note in their hand still speaks", () => {
+  readsIn([
+    ["Mara faltet den Brief auf. „Merkwürdig.“", "Mara Holt"],
+    ["Mara hebt den Zettel und sagt: „Das ist seine Schrift.“", "Mara Holt"],
+    ["Pike liest den Brief vor: „Kommt allein.“", "Pike"],
+    ["Pike hebt den Schild: „Zurück!“", "Pike"],
+    ["„Nein“, sagt Pike. Stille. „Nie wieder.“", "Pike", "Pike"],
+  ]);
+});
+
 await test("a line that has its speaker keeps them, and helps with the next", () => {
   const lines = [{ line: "Setzt euch", speaker: { kind: "npc", id: "2", name: "Mara Holt" } }];
   assert.deepEqual(heard("„Setzt euch.“ Sie winkt. „Setzt euch“, sagt sie.\n\n„Wein?“, fragt sie.", PEOPLE, newSpeakerMemory(), lines).at(-1), "Mara Holt");
