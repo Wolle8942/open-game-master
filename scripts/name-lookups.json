@@ -9,6 +9,13 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/dm/scene-exit-logic.ts#partial": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"],["search",9,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
+    "lib/dm/scene-exit-logic.ts#helper": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
+    "lib/dm/stray-followers.ts#whole": [["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"]],
+    "lib/dm/stray-followers.ts#helper": [["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"]],
+    "lib/dm/stray-followers.ts#partial": [["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"],["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"]],
+    "lib/dm/scene-people-logic.ts#first": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
+    "lib/dm/scene-people-logic.ts#whole": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
     "lib/dm/scene-people.ts#whole": [["identity", 1, "the group the scene has left at a place against that place's own name, whole names through textKey (party-split.ts keeps groups by place name)"]],
     "lib/scene-bridge-logic.ts#partial": [["pattern", 3, "the server's own line about a cut, read back by its fixed shape to translate it and read it aloud"]],
     "lib/language/german-place.ts#partial": [["pattern", 10, "a German place name taken apart into its articles, endings and noun, only to say \"im Keller\" in a line; names no record"]],
@@ -2231,7 +2238,7 @@
     "lib/dm/companion-tools.ts#fallback": [["identity",1,"a companion by id, then whole name"]],
     "lib/dm/companion-tools.ts#first": [["key",1,"a free map tile"]],
     "lib/dm/companion-tools.ts#normalizer": [["key",1,"slugs, hosts, file names, ids, env values, display text, throttle keys, model ids (src/: every site read)"]],
-    "lib/dm/companion-tools.ts#whole": [["identity",1,"a companion by id, then whole name"],["identity",2,"a background the GM names, by id or whole name; a miss is refused with the options"]],
+    "lib/dm/companion-tools.ts#whole": [["identity",1,"a companion by id, then whole name"],["identity",2,"a background the GM names, by id or whole name; a miss is refused with the options"],["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"]],
     "lib/dm/companion-tools.ts#partial": [["key",1,"a workshop class id's \"homebrew-\" prefix"]],
     "lib/dm/companion-values-logic.ts#fallback": [["key",2,"a class id the values table does not list starts by keeping its word, and a beat that touches no value touches none: starting points by id and tool enum, never a guess at a record"]],
     "lib/dm/companion-values-logic.ts#keyed": [["key",1,"a class's starting values by its class id"]],

@@ -13,6 +13,11 @@ const { insertCampaignMessage } = await import("../src/lib/db/messages.ts");
 const locations = await import("../src/lib/db/locations.ts");
 const npcs = await import("../src/lib/db/npcs.ts");
 const { DEFAULT_NPC_STATE } = await import("../src/lib/dm/npc-state-logic.ts");
+const { showsExit } = await import("../src/lib/dm/scene-exit-logic.ts");
+const { publishPersisted } = await import("../src/lib/events.ts");
+const { QUIET, strayFollowers } = await import("../src/lib/dm/stray-followers.ts");
+const { npcRosterForPrompt } = await import("../src/lib/dm/social-tools.ts");
+const encounters = await import("../src/lib/db/encounters.ts");
 const { LINGER } = await import("../src/lib/dm/scene-people-logic.ts");
 const { stepLimitMs, tellingStep } = await import("../src/app/campaigns/[campaignId]/told-aloud-logic.ts");
 
@@ -160,6 +165,90 @@ await test("one who left long ago shows at home like anybody else", async () => 
   t.say("Kes looks up from the millstone.");
   assert.deepEqual(await t.names(), ["Kes"]);
   t.world.close();
+});
+
+await test("one seen to walk out is gone with the next passage, wherever the record puts them, until they speak again", async () => {
+  for (const state of [{}, { withParty: true }]) {
+    const t = await table();
+    t.go("The Salt Lantern");
+    const kes = t.person("Kes", { location: "The Salt Lantern", state });
+    t.say('"Good evening," says Kes.', [kes, "Good evening,"]);
+    t.say("Kes nickt euch zu. Dann verlässt sie die Schenke.");
+    assert.deepEqual(await t.names(), ["Kes"], "her going is read aloud with her there");
+    t.say("Es wird still. Kes ist ein guter Mensch.");
+    assert.deepEqual(await t.names(), []);
+    t.say('"Vergessen," sagt Kes in der Tür.', [kes, "Vergessen,"]);
+    assert.deepEqual(await t.names(), ["Kes"]);
+    t.world.close();
+  }
+});
+
+await test("a guest whose parting after a fight was only told is not walked along, nor fielded, for good", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  const kes = t.person("Kes", { location: "The Salt Lantern", state: { withParty: true } });
+  t.say('"Good evening," says Kes.', [kes, "Good evening,"]);
+  const fielded = () => encounters.listEnemies(encounters.getActiveEncounter(t.world.campaignId).id).some((row) => row.npcId === kes.id);
+  const fight = async () => (await t.world.beginFight([{ monster: "wolf" }]));
+  const wolvesDie = async () => {
+    for (const row of encounters.listEnemies(encounters.getActiveEncounter(t.world.campaignId).id)) if (row.slug === "wolf") encounters.patchEnemyHp(row.id, 0, "dead");
+    return t.world.invoke("end_encounter", { outcome: "victory" });
+  };
+  assert.ok((await t.world.invoke("add_companion", { name: "Kes", class: "fighter", gender: "Female", personality: "Wry.", kind: "guest" })).ok);
+  await fight();
+  assert.match(JSON.stringify(await wolvesDie()), /Kes fought as a guest[^"]*withParty false/, "the GM is asked whether she parts");
+  t.go("The Quay");
+  t.say("Kes looks out over the water.");
+  assert.deepEqual(await t.names(), ["Kes"], "she went on along");
+  await fight();
+  assert.equal(fielded(), true, "and fights beside them");
+  await wolvesDie();
+  for (let told = 0; told < QUIET; told += 1) t.say("The road goes on.");
+  assert.deepEqual([...strayFollowers(t.world.campaignId)], [kes.id]);
+  t.go("The Old Mill");
+  t.say("The wheel turns.");
+  assert.deepEqual(await t.names(), []);
+  assert.match(npcRosterForPrompt(t.world.campaignId).find((each) => each.name === "Kes").state, /not seen with it lately/);
+  await fight();
+  assert.equal(fielded(), false);
+  await wolvesDie();
+  t.say('"Wait for me," calls Kes.', [kes, "Wait for me,"]);
+  assert.deepEqual(await t.names(), ["Kes"]);
+  assert.equal(strayFollowers(t.world.campaignId).size, 0, "back as soon as the story has her");
+  npcs.setNpcState(kes.id, { ...DEFAULT_NPC_STATE, withParty: true, custody: "captive", heldBy: "Tamsin" });
+  for (let told = 0; told < QUIET; told += 1) t.say("The road goes on.");
+  assert.equal(strayFollowers(t.world.campaignId).size, 0, "a quiet prisoner is still on the cart");
+  t.world.close();
+});
+
+await test("somebody at their own place goes from the screen when the story stops showing them, and a new session shows its own", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  t.person("Orla Fenn", { location: "The Salt Lantern" });
+  t.say("Orla Fenn wipes the counter.");
+  for (let told = 1; told < LINGER; told += 1) t.say("The rain goes on.");
+  assert.deepEqual(await t.names(), ["Orla Fenn"]);
+  t.say("The rain stops.");
+  assert.deepEqual(await t.names(), []);
+  t.say("Orla Fenn yawns.");
+  assert.deepEqual(await t.names(), ["Orla Fenn"]);
+  publishPersisted(t.world.campaignId, "session_started", { at: new Date().toISOString(), number: 2 });
+  assert.deepEqual(await t.names(), [], "nobody is there from the last session");
+  t.say("Orla Fenn brings breakfast.");
+  assert.deepEqual(await t.names(), ["Orla Fenn"]);
+  t.world.close();
+});
+
+await test("a going is read only of the one who goes", () => {
+  const goes = (text) => showsExit(text, ["Kes"], ["Tamsin", "Orla Fenn"]);
+  for (const text of [
+    "Kes verabschiedet sich.", "Kes dreht sich um und geht ohne ein weiteres Wort hinaus.", "Dann verlässt Kes die Schenke.", "Kes hebt die Hand. Er macht sich auf den Heimweg.",
+    "Kes ist längst weg.", "Kes nods and walks out.", "With a sigh, Kes leaves.",
+  ]) assert.equal(goes(text), true, text);
+  for (const text of [
+    "Kes fährt fort.", "Kes verlässt euch nicht.", "Ihr verlasst die Schenke, Kes folgt euch.", "Tamsin verlässt die Schenke, Kes bleibt.", "Kes winkt, als Tamsin die Schenke verlässt.",
+    "Kes lacht. Orla Fenn verlässt den Raum.", "Er verlässt die Schenke.", "You leave the tavern with Kes.", "Kes geht zum Tresen.",
+  ]) assert.equal(goes(text), false, text);
 });
 
 await test("a name the table has not heard is not written under the face", async () => {

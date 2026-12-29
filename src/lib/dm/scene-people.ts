@@ -15,6 +15,7 @@ import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { castWithSheets, personNamed } from "@/lib/dm/one-body";
 import { fightingParty } from "@/lib/dm/party-budget";
 import { sceneSheets } from "@/lib/dm/party-split";
+import { strayFollowers } from "@/lib/dm/stray-followers";
 import { scenePeople, type ScenePerson, type ToldPassage } from "@/lib/dm/scene-people-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
 import { textKey } from "@/lib/language/text-logic";
@@ -59,6 +60,15 @@ function passages(campaignId: string, placeId: string, upTo: number): { here: To
   return { here: read(">"), before: () => (earlier ??= read("<=")) };
 }
 
+// Where the session now played began, by the count the passages use; 0 at a
+// table that never marked one.
+function sessionBegan(campaignId: string, upTo: number): number {
+  const row = getDatabase()
+    .prepare(`SELECT MAX(seq) AS seq FROM campaign_events WHERE campaign_id = ? AND type = 'session_started' AND seq <= ?`)
+    .get(campaignId, upTo) as { seq: number | null };
+  return row.seq ?? 0;
+}
+
 // `asOf`: a passage of the GM's that the voice is still at while the scene has
 // moved on (useToldPlace.ts). The answer is then for the place it was told
 // at, as the story stood with it: a passage told since is no part of it.
@@ -84,6 +94,7 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
     const npc = personNamed(cast, name);
     return npc ? [[npc.id, seq] as const] : [];
   }));
+  const strays = strayFollowers(campaign.id, { upTo, telling: true });
   const spoken = haveSpoken(campaign.id);
   const fought = haveFought(campaign.id);
   const people = scenePeople({
@@ -99,9 +110,12 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
         seen: Boolean(npc.metAt) || spoken.has(npc.id) || fought.has(npc.id),
         dead: npc.state.condition === "dead",
         follows: following.has(npc.id),
+        stray: strays.has(npc.id),
         leftAt: left.get(npc.id) ?? null,
       })),
     ...passages(campaign.id, place.id, upTo),
+    since: sessionBegan(campaign.id, upTo),
+    heroes: sheets.map((sheet) => sheet.name),
   });
   return { party: party.map((sheet) => sheet.id), people };
 }

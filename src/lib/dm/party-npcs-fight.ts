@@ -19,6 +19,7 @@ import { KNOCKED_OUT } from "@/lib/dm/knockout";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
 import { castWithSheets } from "@/lib/dm/one-body";
+import { strayFollowers } from "@/lib/dm/stray-followers";
 import { allyBlockAt, allyField, foeStateAfterFight, MOST_FRIENDS, roleBlockServes, spokenOf, stateAfterFight, UNARMED_ALLY_BLOCK, type AllyField } from "@/lib/dm/party-npcs-fight-logic";
 import { MAX_COMBATANTS, partyLevelsFor } from "@/lib/dm/party-budget";
 import { plannedEntry } from "@/lib/dm/planned-foes";
@@ -77,6 +78,20 @@ function allyEntry(campaign: Campaign, npc: Npc, field: AllyField, travels: bool
   return entry ? { entry, joins: travels || fighter } : null;
 }
 
+// Those left off the board because the story has not shown them with the party
+// (stray-followers.ts), as the GM hears of it: only the GM knows whether they
+// are gone or were quiet. Nothing of one the GM put on the board by hand.
+export function straysNote(campaign: Campaign, encounter: Encounter): string {
+  const strays = strayFollowers(campaign.id);
+  const fighting = new Set(listEnemies(encounter.id).map((row) => row.npcId));
+  const names = listNpcs(campaign.id)
+    .filter((npc) => strays.has(npc.id) && !fighting.has(npc.id) && npc.state.condition !== "dead")
+    .map((npc) => npc.name);
+  return names.length
+    ? `On the record ${names.join(", ")} still ${names.length === 1 ? "travels" : "travel"} with the party, but the story has shown a parting or nothing of them for long, so they are not in this fight. If they left, send npc_state withParty false. If they are here after all, bring them in with add_companion, kind guest.`
+    : "";
+}
+
 // Every tracked NPC following the party, and every friend the scene has
 // beside it, on the board on its side. NPCs the fight already has (one named
 // among the foes) are left where the caller put them, and so is one who
@@ -92,6 +107,8 @@ export function fieldPartyNpcs(campaign: Campaign, encounter: Encounter, taken: 
     ),
   );
   const onSheets = castWithSheets(campaign.id, npcs);
+  // One the story has let go is with the party on the record alone.
+  const strays = strayFollowers(campaign.id);
   // A row of their name with no link to them (a name two of the Cast answer
   // to, one back from the dead) is them on the board already.
   const shown = new Set(listEnemies(encounter.id).map((row) => textKey(row.displayName)));
@@ -108,7 +125,7 @@ export function fieldPartyNpcs(campaign: Campaign, encounter: Encounter, taken: 
   for (const npc of [...npcs.filter((each) => following.has(each.id)), ...npcs.filter((each) => !following.has(each.id) && friends.has(each.id))]) {
     const travels = following.has(npc.id);
     const elsewhere = travels && here !== "" && npc.location.trim() !== "" && textKey(npc.location) !== here;
-    if (elsewhere || taken.has(npc.id) || onSheets.has(npc.id) || shown.has(textKey(npc.name)) || fielded.length >= MAX_COMBATANTS) {
+    if (elsewhere || strays.has(npc.id) || taken.has(npc.id) || onSheets.has(npc.id) || shown.has(textKey(npc.name)) || fielded.length >= MAX_COMBATANTS) {
       continue;
     }
     const field = allyField(npc.state);

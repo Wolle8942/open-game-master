@@ -57,7 +57,7 @@ import { applyDmMutation } from "@/lib/dm/mutations";
 import { publishBattleMapUpdate } from "@/lib/dm/map-tools";
 import { planDeathFx } from "@/lib/battlemap/fx-plan";
 import { publishFx, tokenPosition } from "@/lib/dm/fx";
-import { dismissGuestCompanions } from "@/lib/dm/companion-tools";
+import { dismissGuestCompanions, guestsPartNote } from "@/lib/dm/companion-tools";
 import { turncoatsAfterTheFight } from "@/lib/dm/departure";
 import { followCombatAmbience } from "@/lib/dm/ambience-tools";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -316,7 +316,7 @@ export function finishEncounter(
     outcome,
     ...(guestsGone.length
       ? {
-          guestsDismissed: `${guestsGone.join(", ")} left with the scene; narrate the parting.`,
+          guestsDismissed: guestsPartNote(campaign, guestsGone),
         }
       : {}),
     ...(turncoats.length ? { turncoats: turncoats.join(" ") } : {}),
