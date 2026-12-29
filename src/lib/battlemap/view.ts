@@ -1,3 +1,4 @@
+import { isPlaceBackdrop } from "@/lib/battlemap/backdrop";
 import { boardPcStyles } from "@/lib/addons/pc-styles";
 import { conditionTruesightFeet } from "@/lib/srd/condition-effect-queries";
 import { formSenses } from "@/lib/srd/mt-srd-form-senses";
@@ -350,12 +351,12 @@ export function buildPlayerMapView(
   const clock = getClock(campaignId);
   const clockInstant = clock.instant;
   const ambient = effectiveAmbient(map.ambient, map.outdoors, skyMomentOf(clock), clock.weather);
-  // Spectators (no sheet/token) see only ally positions on a dark field.
+  // A guest with no hero sees only ally positions on a dark field.
   // Spell areas stop sight (a fog cloud, magical darkness) and light it
   // (Daylight): src/lib/dm/zone-rules.ts.
   const vision = {
     // `self`: a darkness its own caster sees through is no wall to them.
-    terrain: sheet ? sightTerrainFor(map, { ...sheetSenses(sheet), self: sheet.id }) : map.terrain,
+    terrain: sheet && myToken ? sightTerrainFor(map, { ...sheetSenses(sheet), self: sheet.id }) : map.terrain,
     width: map.width,
     height: map.height,
     ambient,
@@ -406,9 +407,14 @@ export function buildPlayerMapView(
     explored = options.readOnly
       ? new Set([...getExplored(map.id, sheet.id, tileCount), ...visible])
       : mergeExplored(map.id, sheet.id, visible, tileCount);
-  } else if (sheet) {
-    explored = getExplored(map.id, sheet.id, tileCount);
-  } else if (options.table === true || options.partySight === true) {
+  } else if (sheet || options.table === true || options.partySight === true) {
+    // A player whose hero is not in this fight (elsewhere while the party is
+    // split up, or gone from the board) watches it as the TV does: their own
+    // eyes had explored nothing of it, and their phone was a black board with
+    // two faces on it (reported from play on 2026-12-30).
+    if (sheet) {
+      explored = getExplored(map.id, sheet.id, tileCount);
+    }
     // Read only: a screen in the room explores nothing for anyone. A
     // character turned against the party lends it no eyes, and one the GM
     // hid gives no place away.
@@ -433,6 +439,15 @@ export function buildPlayerMapView(
         visible.add(index);
         explored.add(index);
       }
+    }
+  }
+
+  // The place's own painted map is one everybody has had in front of them,
+  // whoever came to the fight late included. Who stands on it still has to
+  // be seen.
+  if (isPlaceBackdrop(map.backdrop?.path)) {
+    for (let i = 0; i < tileCount; i += 1) {
+      explored.add(i);
     }
   }
 

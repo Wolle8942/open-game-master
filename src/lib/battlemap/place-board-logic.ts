@@ -32,6 +32,9 @@ export type PlaceBoard = {
   height: number;
   terrain: string;
   lights: MapLight[];
+  // What the map shows. Missing on a board read before this was asked, and
+  // where the answer was none of them.
+  setting?: Setting;
   // Where the board was cut from the map, kept while people are still
   // painted on it: they are taken out when a fight starts there.
   peopled?: { grid: Grid; column: number; row: number };
@@ -50,12 +53,16 @@ export const PLACE_LIGHTS_MAX = 4;
 // Fewer open squares in one piece than this is no ground for a fight.
 const LEAST_GROUND = 24;
 
+const settingSchema = z.enum(["indoors", "street", "nature", "cave"]);
+type Setting = z.infer<typeof settingSchema>;
+
 const boardSchema = z.object({
   path: z.string().refine(isPlaceBackdrop),
   width: z.number().int().min(4).max(MOST_ACROSS + 1),
   height: z.number().int().min(4).max(MOST_ACROSS + 1),
   terrain: z.string(),
   lights: z.array(z.object({ x: z.number(), y: z.number(), brightRadius: z.number(), dimRadius: z.number() })).max(PLACE_LIGHTS_MAX),
+  setting: settingSchema.optional().catch(undefined),
   peopled: z
     .object({
       grid: z.object({ x: z.number(), y: z.number(), squareWidth: z.number().positive(), squareHeight: z.number().positive(), columns: z.number(), rows: z.number() }),
@@ -148,7 +155,7 @@ const CHARS: Record<Kind, string> = {
 };
 
 export function boardPrompt(grid: Pick<Grid, "columns" | "rows">): string {
-  return `The picture is a top-down map from a tabletop RPG with a battle grid laid over it. The columns are numbered along the top from 0 to ${grid.columns - 1}, the rows along the left from 0 to ${grid.rows - 1}. Say what is on the squares, so that figures can fight on this map. Answer with exactly one JSON object and nothing else: {"floor":[],"wall":[],"low":[],"rough":[],"water":[],"door":[],"lights":[],"people":false}.
+  return `The picture is a top-down map from a tabletop RPG with a battle grid laid over it. The columns are numbered along the top from 0 to ${grid.columns - 1}, the rows along the left from 0 to ${grid.rows - 1}. Say what is on the squares, so that figures can fight on this map. Answer with exactly one JSON object and nothing else: {"floor":[],"wall":[],"low":[],"rough":[],"water":[],"door":[],"lights":[],"people":false,"setting":""}.
 Each list but lights holds blocks of squares, [first column, first row, last column, last row]; one square is [5,3,5,3]. A later list is laid over the ones before it. Whatever is in no list is solid: rock, blank paper, the thick of a wall. A square belongs to what covers more than half of it.
 floor: every room, passage, yard, street or clearing a figure can stand in, as large blocks, furniture included. Take each room to its walls on all sides and leave none out.
 wall: what stands inside those blocks and nobody walks through or sees over: inner walls, pillars, fireplaces, tall cupboards, big trees, boulders, houses. A thin inner wall between two rooms fills the one line of squares it mostly runs through, and has no gap but its doors.
@@ -158,11 +165,12 @@ water: water deep enough to slow a wader.
 door: each door or gate, open or closed, on the square of the wall it is set in.
 lights: up to ${PLACE_LIGHTS_MAX} squares [column,row] with the strongest lamps or fires.
 people: true when people or animals are painted on the map.
+setting: "indoors" when most of the map is the inside of a building, "street" for a street, square or yard between houses, "cave" for caves and tunnels, "nature" for everything else.
 Rooms joined by a door or an opening on the picture must be joined on the grid too.
 ${NO_PICTURE}`;
 }
 
-export type BoardReading = { width: number; height: number; terrain: string; lights: MapLight[]; people: boolean; column: number; row: number };
+export type BoardReading = { width: number; height: number; terrain: string; lights: MapLight[]; people: boolean; setting?: Setting; column: number; row: number };
 
 const block = z.array(z.coerce.number().int()).length(4);
 
@@ -214,7 +222,7 @@ export function parseBoard(reply: string, grid: Pick<Grid, "columns" | "rows">):
     const [x, y] = [spot.data[0] - left, spot.data[1] - top];
     return x >= 0 && y >= 0 && x < width && y < height ? [{ x, y, brightRadius: 4, dimRadius: 8 }] : [];
   });
-  return { width, height, terrain, lights: lights.slice(0, PLACE_LIGHTS_MAX), people: raw.people === true, column: left, row: top };
+  return { width, height, terrain, lights: lights.slice(0, PLACE_LIGHTS_MAX), people: raw.people === true, setting: settingSchema.optional().catch(undefined).parse(raw.setting), column: left, row: top };
 }
 
 // The squares of the largest piece of ground that can be walked in one go.

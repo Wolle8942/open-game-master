@@ -52,6 +52,7 @@ import { sceneSkin } from "@/lib/battlemap/skins";
 import {
   defaultAmbient,
   generateBattleMap,
+  placeGround,
   fnv1a,
   sceneTheme,
   spawnsOnGround,
@@ -208,8 +209,9 @@ export function createBattleMapForEncounter(
   // on other ground than the place's, or around a building it stands in, is
   // not on that map.
   const place = building || (scene && scene !== location?.ambience?.bed) ? null : parsePlaceBoard(location?.mapImage?.board);
+  const painted = place ? placeGround(place, ground) : ground;
   const onPlace = place
-    ? placeBoardMap(place, ground, {
+    ? placeBoardMap(place, painted, {
         seed: fnv1a(encounter.id),
         pcCount: sheets.length + allies.length,
         enemyCount: enemies.length,
@@ -292,7 +294,7 @@ export function createBattleMapForEncounter(
       lights: generated.lights,
       seed: fnv1a(encounter.id),
       ...(place && onPlace ? { backdrop: { path: place.path, transform: DEFAULT_BACKDROP_TRANSFORM } } : {}),
-      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme, ground) : sceneSkin(campaign.gameSettings.genre, ground),
+      skin: house ? buildingSkin(campaign.gameSettings.genre, generated.theme, ground) : sceneSkin(campaign.gameSettings.genre, onPlace ? painted : ground),
       ...(dressed?.labels.length ? { scene: { labels: dressed.labels.map((label) => ({ ...label, dmOnly: false })) } } : {}),
     });
     if (onPlace) {
