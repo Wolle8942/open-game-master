@@ -104,7 +104,7 @@ export function runsTable(context: MemberContext): boolean {
 // the way on is plain.
 function shieldRefusal(request: Request | undefined): Response {
   return Response.json(
-    { error: refusalT(request)("Spoiler protection is on. Switch it off at the top of the table to do this."), shielded: true },
+    { error: refusalT(request)("Spoiler protection is on. Switch it off at the top of the table to do this."), shielded: true, unspoiled: true },
     { status: 403 },
   );
 }
@@ -112,20 +112,10 @@ function shieldRefusal(request: Request | undefined): Response {
 // Whether this member reads the GM's side (src/lib/dm/viewer.ts,
 // secretStory): the untold news, the cast not met, hidden places and quests,
 // the world's truths, a roll made for the GM. Every route that shows a
-// member more than a player is shown asks this, never steersStory: the lead
-// of an AI-run table who plays unspoiled (issue 1688) steers and does not
-// read.
+// member more than a player is shown asks this, never steersStory: a seat
+// behind its spoiler shield (issue 1688) steers and does not read.
 export function seesGmSide(context: MemberContext): boolean {
   return capsFor(context).secretStory;
-}
-
-// The words a lead who plays unspoiled is refused with, by every door to the
-// GM's side: where the switch is, so the refusal is also the way in.
-function unspoiledRefusal(request: Request | undefined): Response {
-  return Response.json(
-    { error: refusalT(request)("You are playing unspoiled, so the Game Master's side is hidden. Turn it off in the Lead tab to look."), unspoiled: true },
-    { status: 403 },
-  );
 }
 
 // Story authority AND the GM's side: the arc, the context trace, the world
@@ -138,12 +128,12 @@ export async function requireGmSide(campaignId: string, request?: Request): Prom
   if (isErrorResponse(context)) {
     return context;
   }
-  return seesGmSide(context) ? context : unspoiledRefusal(request);
+  return seesGmSide(context) ? context : shieldRefusal(request);
 }
 
 // The prep as its holder reads it: the prepared fights, the map library, a
 // shop's hidden shelf and the cast who may keep one. Prep authority, less a
-// lead who plays unspoiled.
+// seat behind its spoiler shield.
 export function seesPrep(context: MemberContext): boolean {
   const caps = capsFor(context);
   return (caps.role === "dm" && !isShielded(caps)) || caps.secretStory;
@@ -154,7 +144,7 @@ export async function requirePrepSight(campaignId: string, request?: Request): P
   if (isErrorResponse(context)) {
     return context;
   }
-  return seesPrep(context) ? context : unspoiledRefusal(request);
+  return seesPrep(context) ? context : shieldRefusal(request);
 }
 
 // The tier above steersStory (src/lib/dm/viewer.ts, storyteller secrets):
@@ -223,9 +213,6 @@ export async function requirePrepAuthority(campaignId: string, request?: Request
     return context;
   }
   if (!hasPrepAuthority(context)) {
-    if (isShielded(capsFor(context))) {
-      return shieldRefusal(request);
-    }
     const t = refusalT(request);
     return Response.json(
       {
@@ -251,18 +238,13 @@ export function hasPrepAuthority(context: MemberContext): boolean {
 // party lead, exactly as before. Once a person runs the game it is the DM,
 // and the lead loses it, because those secrets are now the DM's to keep.
 //
-// A seat behind its spoiler shield is refused here. A route that shows no
-// secret and that the table needs either way (settings, the floor, a stuck
-// turn) asks requireTableAuthority instead.
+// A seat behind its spoiler shield still passes: it steers, and is not shown.
+// A route that answers with a secret asks requireGmSide or requirePrepSight.
 export async function requireStoryAuthority(
   campaignId: string,
   request?: Request,
 ): Promise<MemberContext | Response> {
-  const context = await requireTableAuthority(campaignId, request);
-  if (!isErrorResponse(context) && !capsFor(context).steersStory) {
-    return shieldRefusal(request);
-  }
-  return context;
+  return requireTableAuthority(campaignId, request);
 }
 
 // Story authority whether or not the holder's spoiler shield is up.

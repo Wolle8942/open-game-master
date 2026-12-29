@@ -74,7 +74,7 @@ export type ViewerCaps = {
   steersStory: boolean;
   // The seat's authority over the table, which the spoiler shield leaves
   // alone: settings, the floor, stopping or retrying a turn, notes waiting
-  // for approval. The same as steersStory while no shield is up.
+  // for approval. The same as steersStory.
   runsTable: boolean;
   // The spoiler shield (shieldCaps below) as this seat left it: "on", or
   // "lifted" after a look behind it. Absent for a seat that never raised it.
@@ -178,12 +178,11 @@ export function capsForRole(role: ViewerRole, mode: DmMode, unspoiled = false): 
     // aimed at the AI) has nothing to aim at. Either way the lead plays a
     // character, so the storyteller's own secrets are never theirs.
     //
-    // Playing unspoiled (issue 1688) splits the two: the lead keeps every
-    // control that keeps the table running and reads the table as any other
-    // player does. It is this one line, and every secret's projection asks
-    // secretStory, so no screen or route decides it again.
+    // Playing unspoiled (issue 1688) is the spoiler shield raised by the
+    // table's own setting: the lead keeps every control that keeps the table
+    // running and reads what the party knows.
     const steers = mode === "ai";
-    return { ...PLAYER_CAPS, role, secretStory: steers && !unspoiled, steersStory: steers, runsTable: steers };
+    return shieldCaps({ ...PLAYER_CAPS, role, secretStory: steers, steersStory: steers, runsTable: steers }, unspoiled ? "on" : "off");
   }
   return { ...PLAYER_CAPS, role };
 }
@@ -236,7 +235,13 @@ export function viewerCaps(seats: CampaignSeats, userId: string): ViewerCaps {
 // adventure ends. With the shield up their seat reads what the party knows
 // and nothing more. It fails closed: every projection already asks these
 // caps, so a new secret is kept from a shielded seat without a rule of its
-// own, and only what names `runsTable` still answers to it.
+// own. Steering stays (directions to the narrator, corrections, the floor):
+// steersStory says who may act, never who may read.
+//
+// One switch, kept in two places. Every seat keeps its own answer with its
+// membership (src/lib/db/campaigns.ts setSpoilerProtection); the lead of a
+// table the AI runs also has the campaign's playUnspoiled setting, which a new
+// table starts with. Either one raises it, so it never goes down unasked.
 export type SpoilerShield = "off" | "on" | "lifted";
 
 export function shieldCaps(caps: ViewerCaps, shield: SpoilerShield): ViewerCaps {
@@ -254,7 +259,6 @@ export function shieldCaps(caps: ViewerCaps, shield: SpoilerShield): ViewerCaps 
     secretStory: false,
     enemyNumbers: false,
     fullMap: false,
-    steersStory: false,
     storytellerSecrets: false,
     adjudicates: false,
     spoilerShield: shield,

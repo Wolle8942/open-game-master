@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { capsFor, seesStorytellerSecrets, type MemberContext } from "@/lib/campaign-api";
 import { campaignSessionSpans } from "@/lib/db/voice-transcript";
+import { isShielded } from "@/lib/dm/viewer";
 import type { ExportReader, ExportScope } from "@/lib/export/export-collect";
 import { EXPORT_FORMATS, EXPORT_SECTION_IDS } from "@/lib/export/export-model";
 
@@ -25,6 +26,7 @@ export function exportReaderFor(context: MemberContext, wantsGmCopy: boolean): E
     gmCopy: wantsGmCopy && caps.secretStory,
     storytellerSecrets: seesStorytellerSecrets(context),
     fullMap: caps.fullMap,
+    shielded: isShielded(caps),
   };
 }
 

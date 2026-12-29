@@ -34,6 +34,7 @@ import { activeCoauthorIds } from "@/lib/db/workshop-coauthors";
 import type { CustomThemeLook } from "@/lib/custom-themes/look";
 import {
   type SpoilerShield,
+  isShielded,
   shieldCaps,
   partySlotCount,
   viewerCaps,
@@ -1034,7 +1035,7 @@ export function campaignSeats(campaign: Campaign): CampaignSeats {
 // What a member may see and do now, their spoiler shield counted in.
 export function capsFor(campaign: Campaign, userId: string): ViewerCaps {
   const caps = seatCapsFor(campaign, userId);
-  return caps.runsTable ? shieldCaps(caps, getMemberSpoilerShield(campaign.id, userId)) : caps;
+  return caps.runsTable && !isShielded(caps) ? shieldCaps(caps, getMemberSpoilerShield(campaign.id, userId)) : caps;
 }
 
 // What the seat itself is owed, whatever its holder chose not to be shown:
@@ -1057,6 +1058,16 @@ export function setMemberSpoilerShield(campaignId: string, userId: string, shiel
   getDatabase()
     .prepare(`UPDATE campaign_members SET spoiler_shield = ? WHERE campaign_id = ? AND user_id = ?`)
     .run(SHIELDS.indexOf(shield), campaignId, userId);
+}
+
+// The one switch behind "Spoiler protection" (src/lib/dm/viewer.ts
+// shieldCaps), wherever it is pressed: the member's own answer, and for the
+// lead of a table the AI runs the campaign's playUnspoiled with it, so taking
+// it down in one place takes it down. Returns the settings when they changed.
+export function setSpoilerProtection(campaign: Campaign, userId: string, on: boolean): GameSettings | null {
+  setMemberSpoilerShield(campaign.id, userId, on ? "on" : "lifted");
+  const { dmMode, playUnspoiled } = campaign.gameSettings;
+  return dmMode === "ai" && userId === campaign.leadUserId && playUnspoiled !== on ? updateGameSettings(campaign.id, { playUnspoiled: on }) : null;
 }
 
 export function isCampaignMember(campaignId: string, userId: string): boolean {

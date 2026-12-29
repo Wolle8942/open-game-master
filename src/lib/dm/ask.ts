@@ -1,6 +1,6 @@
 import { effectiveMaxHp } from "@/lib/dm/condition-logic";
 import { withLanguage } from "@/lib/dm/table-language-logic";
-import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesForSeat } from "@/lib/overworld/place-visibility";
 import { campaignLanguage, capsFor, getCampaignById, getCampaignSummaryState } from "@/lib/db/campaigns";
 import { listRecentAsksForThread } from "@/lib/db/asks";
 import { listChapters } from "@/lib/db/chapters";
@@ -14,6 +14,7 @@ import { listRollsVisibleTo } from "@/lib/db/rolls";
 import { rollerName } from "@/lib/roll-labels";
 import { getSheetForUser, listSheets } from "@/lib/db/sheets";
 import { arcTextTimeoutMs, utilityContextTokens, type ChatMessage } from "@/lib/model-client";
+import { isShielded } from "@/lib/dm/viewer";
 import { requestUtilityMessage } from "@/lib/dm/model";
 import { trackUtilityCall } from "@/lib/dm/call-tracker";
 import { enqueueDmJob } from "@/lib/dm/queue";
@@ -360,6 +361,7 @@ async function assembleEvidence(
   recentBudget: number,
   planEvidence: string[],
   everyone: boolean,
+  shielded: boolean,
 ): Promise<string[]> {
   const { campaignId, question } = request;
   // A planning ask gathers what a story question does, and the plan first.
@@ -437,7 +439,7 @@ async function assembleEvidence(
     // but not in an answer the whole table will see.
     const npcs = listNpcs(campaignId).filter((npc) => everyone || npc.metAt || npc.heardAt);
     const places = listLocations(campaignId);
-    const locations = everyone ? places : placesShownToPlayers(places);
+    const locations = everyone ? places : placesForSeat(places, shielded);
     // Someone they know may be at a place they do not: where is left out.
     const known = new Set(locations.map((place) => place.id));
     const unsaid = places.filter((place) => !known.has(place.id)).map((place) => place.name);
@@ -552,7 +554,7 @@ export async function runAsk(
   const recentBudget = Math.round(recentBudgetChars(contextTokens) * (plan ? PLAN_RECENT_SHARE : 1));
   const owned = sheet ? [sheet.id] : [];
   const planning = plan ? planReading(request.campaignId, caps, owned) : null;
-  const evidence = await assembleEvidence({ ...request, question }, owned, recentBudget, planning?.evidence ?? [], plan || (caps.secretStory && !request.forTable));
+  const evidence = await assembleEvidence({ ...request, question }, owned, recentBudget, planning?.evidence ?? [], plan || (caps.secretStory && !request.forTable), isShielded(caps));
 
   const messages: ChatMessage[] = [
     { role: "system", content: withLanguage(plan ? PLAN_SYSTEM : ASK_SYSTEM, campaign.gameSettings.tableLanguage) },

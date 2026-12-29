@@ -29,7 +29,7 @@ import { mayWritePartyBackstory } from "@/lib/dm/party-story";
 import { RulesPanel } from "@/app/campaigns/[campaignId]/RulesPanel";
 import { VoicePanel } from "@/app/campaigns/[campaignId]/VoicePanel";
 import { resolveCompanionMode } from "@/lib/schemas/game-settings";
-import { isPrimaryDm, lobbyBlocker, partySlotCount, viewerCaps } from "@/lib/dm/viewer";
+import { isPrimaryDm, isShielded, lobbyBlocker, narratorIsAi, partySlotCount, shieldCaps, viewerCaps } from "@/lib/dm/viewer";
 import { lobbyNext } from "@/lib/dm/lobby-next";
 import {
   ContentImportPicker,
@@ -217,7 +217,8 @@ export function Lobby({
   // campaign, the DM once a person runs it. Decided by src/lib/dm/viewer.ts
   // rather than by comparing ids here, which is the rule that module exists
   // to enforce.
-  const { steersStory, adjudicates, secretStory } = viewerCaps(seats, me.id);
+  // The seats do not say how this member's own spoiler shield stands.
+  const { steersStory, adjudicates, secretStory } = shieldCaps(viewerCaps(seats, me.id), isShielded(state.caps) ? "on" : "off");
   // One-player campaigns skip the invite/party ceremony entirely. A table with
   // a person in the DM seat is never solo, however small: the DM holds no
   // party slot, so maxPlayers 1 there still means two people who need the room
@@ -674,8 +675,8 @@ export function Lobby({
             {/* A new table the AI runs starts unspoiled (issue 1688), so the
                 lead meets the switch here, before the first scene, beside
                 the lore it closes to their pen. */}
-            {steersStory && campaign.gameSettings.dmMode === "ai" ? (
-              <PlayUnspoiledCard campaignId={campaign.id} on={!secretStory} withFriends={campaign.maxPlayers > 1} className="mb-0" />
+            {steersStory && narratorIsAi(campaign.gameSettings.dmMode) ? (
+              <PlayUnspoiledCard campaignId={campaign.id} on={!secretStory} withFriends={campaign.gameSettings.dmMode === "ai" && campaign.maxPlayers > 1} className="mb-0" />
             ) : null}
             <RulesPanel
               campaignId={campaign.id}

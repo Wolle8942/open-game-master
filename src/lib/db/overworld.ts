@@ -38,7 +38,7 @@ import { isUploadedImagePath } from "@/lib/uploads";
 import { translate } from "@/lib/messages-logic";
 import { textKey } from "@/lib/language/text-logic";
 import { drawnAnchors, placeTree } from "@/lib/overworld/places";
-import { placesReachedByParty, placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesForSeat } from "@/lib/overworld/place-visibility";
 import { HOME_REALM } from "@/lib/realms/realm-logic";
 import { crossingsFrom, getRealm, listRealms, partyRealm } from "@/lib/db/realms";
 
@@ -580,7 +580,7 @@ export function overworldView(campaignId: string, secrets: boolean, realmId?: st
   // A place the GM keeps from the players until the party gets there is
   // left out of their map, with its routes (src/lib/overworld/place-visibility.ts).
   const everyPlace = listLocations(campaignId);
-  const shownPlaces = secrets ? everyPlace : shielded ? placesReachedByParty(everyPlace) : placesShownToPlayers(everyPlace);
+  const shownPlaces = secrets ? everyPlace : placesForSeat(everyPlace, shielded);
   const shownPlaceIds = new Set(shownPlaces.map((place) => place.id));
   const unseen = new Set(everyPlace.filter((place) => !shownPlaceIds.has(place.id)).map((place) => textKey(place.name)));
   // The ways off this map, each drawn at its place's edge rather than as a

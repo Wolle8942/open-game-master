@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { capsFor, isErrorResponse, requireStoryAuthority, requireTableAuthority } from "@/lib/campaign-api";
+import { capsFor, isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
 import { imagesAvailable } from "@/lib/capabilities";
 import { getLocation, listKeptMaps, listLocations, setLocationMap, type CampaignLocation } from "@/lib/db/locations";
 import { uploadedImageRecord } from "@/lib/dm/images";
@@ -56,9 +56,8 @@ export async function GET(request: Request, params: Params) {
 
 // Story authority: re-render an area's map (queued; the client gets
 // location_map_ready when it lands), or set it to a picture the DM uploaded.
-// A redraw and an earlier map are open behind the spoiler shield too, for a
-// place the shield already shows: both show again what the party has seen and
-// answer nothing about the place.
+// All of it is open behind the spoiler shield too, for a place the shield
+// already shows: nothing here answers with what the party does not know.
 export async function POST(request: Request, params: Params) {
   const found = await placeForTable(request, params);
   if (found instanceof Response) {
@@ -78,10 +77,6 @@ export async function POST(request: Request, params: Params) {
   }
 
   if (parsed.data.imageUrl) {
-    const story = await requireStoryAuthority(campaignId, request);
-    if (isErrorResponse(story)) {
-      return story;
-    }
     const image = uploadedImageRecord(parsed.data.imageUrl, "landscape");
     if (!setLocationMap(locationId, image)) {
       return Response.json({ error: "Location not found." }, { status: 404 });
@@ -123,18 +118,14 @@ export async function POST(request: Request, params: Params) {
 // stand-in plate for the kind of place it is. The same event carries the
 // change so every open panel drops the picture together.
 export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ campaignId: string; locationId: string }> },
+  request: Request,
+  params: Params,
 ) {
-  const { campaignId, locationId } = await params;
-  const context = await requireStoryAuthority(campaignId);
-  if (isErrorResponse(context)) {
-    return context;
+  const found = await placeForTable(request, params);
+  if (found instanceof Response) {
+    return found;
   }
-  const location = getLocation(locationId);
-  if (!location || location.campaignId !== campaignId) {
-    return Response.json({ error: "Location not found." }, { status: 404 });
-  }
+  const { id: locationId, campaignId } = found.location;
   setLocationMap(locationId, null);
   publishPersisted(campaignId, "location_map_ready", { locationId, image: null });
   return Response.json({ ok: true });

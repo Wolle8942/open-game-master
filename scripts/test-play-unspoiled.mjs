@@ -36,7 +36,7 @@ const { refOf } = await import("../src/lib/worldforge/model.ts");
 const { normalizeStoryArc } = await import("../src/lib/dm/arc-logic.ts");
 const { insertStoryClue } = await import("../src/lib/db/story-clues.ts");
 const { publishPersisted, forEachEventSince } = await import("../src/lib/events.ts");
-const { capsForRole, rollAccessFor, viewerCaps } = await import("../src/lib/dm/viewer.ts");
+const { capsForRole, rollAccessFor, shieldCaps, viewerCaps } = await import("../src/lib/dm/viewer.ts");
 const { EVENT_AUDIENCE } = await import("../src/lib/event-audience.ts");
 const { gameSettingsSchema, unspoiledAtCreation } = await import("../src/lib/schemas/game-settings.ts");
 const { secretAudience } = await import("../src/lib/dice/secret-audience.ts");
@@ -49,7 +49,9 @@ await test("a lead who plays unspoiled steers the table and does not read the GM
   assert.deepEqual([open.steersStory, open.secretStory], [true, true], "as it always was");
   assert.deepEqual([unspoiled.steersStory, unspoiled.secretStory], [true, false]);
   // Everything else is a player's, as it already was for a lead.
-  assert.deepEqual({ ...unspoiled, steersStory: false, runsTable: false, role: "player" }, capsForRole("player", "ai"));
+  assert.deepEqual({ ...unspoiled, steersStory: false, runsTable: false, role: "player", spoilerShield: undefined }, { ...capsForRole("player", "ai"), spoilerShield: undefined });
+  // The one spoiler shield, so what it adds (only places reached) holds here.
+  assert.deepEqual(unspoiled, shieldCaps(open, "on"));
 });
 
 await test("the switch means nothing to a seat a person holds, or once a person runs or steers the table", () => {
@@ -399,7 +401,7 @@ await test("with it on, every door to the GM's side refuses the lead, says why, 
     assert.deepEqual(marks(answer.text), []);
     const refusal = JSON.parse(answer.text);
     assert.equal(refusal.unspoiled, true, `${method} ${name}`);
-    assert.match(refusal.error, /playing unspoiled/);
+    assert.match(refusal.error, /Spoiler protection is on/);
   }
   assert.deepEqual(open, []);
   // A player is refused as they always were, and not told of a switch that is not theirs.

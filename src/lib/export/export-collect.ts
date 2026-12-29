@@ -39,6 +39,8 @@ export type ExportReader = {
   // Sees every creature on the board; a seat that does not reads a hidden
   // one as "someone unseen", as at the table.
   fullMap: boolean;
+  // Behind their spoiler shield: only the places the party has been to.
+  shielded?: boolean;
 };
 
 export type ExportScope = { kind: "campaign" } | { kind: "session"; span: SessionSpan };

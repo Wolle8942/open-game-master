@@ -404,11 +404,17 @@ await test("behind the spoiler shield the GM is sent no marked secret by any rou
 });
 
 await test("the story's own routes refuse a shielded GM, and say why", async () => {
+  // Steering, which shows no secret: the shield leaves it to the GM, as an
+  // unspoiled lead keeps it (STEERS_ONLY in test-play-unspoiled.mjs).
+  const STEERS = ["session-uploads", "session-recaps/[number]/discord", "sheet/item-magic", "transcript/speakers", "session-recaps", "session-recaps/[number]"];
+  const wrong = [];
   for (const [method, name, options] of GM_ONLY) {
     const answer = await asGm(method, name, options);
-    assert.equal(answer.status, 403, `${method} ${name} answered ${answer.status}: ${answer.text.slice(0, 160)}`);
-    assert.deepEqual(marks(answer.text), []);
+    const steers = STEERS.includes(name.replace("campaigns/[campaignId]/", ""));
+    if ((answer.status === 403) === steers || answer.status >= 500) wrong.push(`${method} ${name} answered ${answer.status}: ${answer.text.slice(0, 160)}`);
+    if (marks(answer.text).length) wrong.push(`${method} ${name} told ${marks(answer.text).join(", ")}`);
   }
+  assert.deepEqual(wrong, []);
   assert.match((await asGm("GET", "campaigns/[campaignId]/dm/clocks")).text, /Spoiler protection is on/);
 });
 
