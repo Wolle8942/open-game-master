@@ -15,6 +15,7 @@ import { LoreBody } from "@/app/workshop/lore/LoreFields";
 import { ROMANCE_KEY, TIER_KEY, TIER_STYLES } from "./BondsPanel";
 import { useSpanWords, type RenameDone } from "./codex-words";
 import { CodexRenameDialog } from "./CodexRenameDialog";
+import { FacePortrait } from "./FacePortrait";
 import { CodexPaint } from "./CodexPaint";
 import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
 import { KitButton, LoadFailed, PanelError, PanelLoading } from "./PanelKit";
@@ -187,11 +188,12 @@ export function CodexEntrySheet({
         ) : (
           <div key={`${shown.kind}:${shown.id}`} className="motion-tab space-y-3">
             <div className="reveal flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <FacePortrait
                 src={shown.picture}
-                alt={shown.kind === "person" ? t("Portrait of {name}", { name: shown.name }) : t("Picture of {name}", { name: shown.name })}
-                className={cn("shrink-0 border border-amber-500/30 object-cover", shown.kind === "person" ? "size-20 rounded-full" : "h-20 w-32 rounded-lg")}
+                name={shown.name}
+                width={1024}
+                label={shown.kind === "person" ? undefined : t("Enlarge the picture of {name}", { name: shown.name })}
+                className={cn("shrink-0 border border-amber-500/30", shown.kind === "person" ? "size-20 rounded-full" : "h-20 w-32 rounded-lg")}
               />
               <div className="min-w-0 space-y-1">
                 <SayLine say={shown.say} />

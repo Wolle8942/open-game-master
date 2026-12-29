@@ -56,6 +56,7 @@ export function LightboxDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-[#05030d]/85 backdrop-blur-sm" />
         <Dialog.Content
+          data-lightbox=""
           onCloseAutoFocus={() => returnFocus?.current?.focus({ preventScroll: true })}
           // The content covers the overlay, so a press beside the picture
           // lands here and never on the overlay.

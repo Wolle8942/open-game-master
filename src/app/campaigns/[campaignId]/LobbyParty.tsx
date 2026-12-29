@@ -8,6 +8,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import { LobbyIcon } from "@/components/ui/LobbyIcon";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { UserAvatar, ui } from "@/lib/ui";
+import { FacePortrait } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { useLocale, useT, useTp } from "@/lib/locale";
 import { ExtraFeatAsk } from "@/app/campaigns/[campaignId]/ExtraFeatAsk";
 import type { CampaignMember } from "@/lib/campaign-types";
@@ -367,11 +368,10 @@ export function LobbyParty({
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     {companion.portrait ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <FacePortrait
                         src={companion.portrait.url}
-                        alt=""
-                        className="size-10 shrink-0 rounded-lg border border-sky-500/30 object-cover"
+                        name={companion.name}
+                        className="size-10 shrink-0 rounded-lg border border-sky-500/30"
                       />
                     ) : (
                       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-stone-700/60 bg-stone-900">

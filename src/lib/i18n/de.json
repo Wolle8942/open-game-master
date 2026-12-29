@@ -16377,6 +16377,7 @@
     "The agent program was not found on the computer the server runs on.": "Das Agentenprogramm wurde auf dem Computer, auf dem der Server läuft, nicht gefunden.",
     "The AI storyteller took too long to answer. Try again in a moment.": "Der KI-Erzähler hat zu lange für die Antwort gebraucht. Versuche es gleich noch einmal.",
     "The AI storyteller could not put the picture's description into English. Try again.": "Der KI-Erzähler konnte die Bildbeschreibung nicht ins Englische übertragen. Versuche es noch einmal.",
+    "Enlarge the picture of {name}": "Bild von {name} vergrößern",
     "Enlarge the portrait of {name}": "Porträt von {name} vergrößern",
     "Also here": "Außerdem hier",
     "Is rolling": "Würfelt",

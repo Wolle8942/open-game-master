@@ -27,7 +27,7 @@ import { useEffect, useId, useState, Suspense, lazy, type ComponentProps } from 
 import { cn } from "@/lib/cn";
 import { useLocale, useT, useTp } from "@/lib/locale";
 import { CountPop } from "@/components/ui/Reveal";
-import { CharacterPortrait } from "@/lib/ui";
+import { CharacterFace } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { CharacterMenu } from "@/app/campaigns/[campaignId]/CharacterMenu";
 import { CharacterNotesDialog } from "@/app/campaigns/[campaignId]/CharacterNotesDialog";
 import { OfferCopies } from "@/components/MakeItYours";
@@ -555,22 +555,22 @@ export function PartyPanel({
                   onDrag={order.setDrag}
                 />
               ) : null}
+              <div className="flex min-w-0 flex-1 items-stretch gap-2.5">
+              <CharacterFace
+                // In another form the card draws the form, as the board and
+                // the tracker do, beside the line that names it below.
+                url={sheetFormFace(sheet, companionGenre) ?? sheet.portrait?.url}
+                fallback={packArt.characterUrl({ race: sheet.race, class: sheet.class })}
+                look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
+                name={sheet.name}
+                className="party-card-portrait self-center border-amber-500/30 shadow-glow-gold"
+              />
               <button
                 type="button"
                 onClick={() => setViewingSheetId(sheet.id)}
                 title={t("View full character sheet")}
                 className="party-card-heading flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40 motion-press"
               >
-              <CharacterPortrait
-                // In another form the card draws the form, as the board and
-                // the tracker do, beside the line that names it below.
-                url={sheetFormFace(sheet, companionGenre) ?? sheet.portrait?.url}
-                fallback={packArt.characterUrl({ race: sheet.race, class: sheet.class })}
-                look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
-                alt={sheet.name}
-                size="size-12"
-                className="party-card-portrait border-amber-500/30 shadow-glow-gold"
-              />
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 font-medium">
                   <span className="truncate">{sheet.name}</span>
@@ -629,6 +629,7 @@ export function PartyPanel({
                 ) : null}
               </span>
               </button>
+              </div>
               {publicNoteCount ? (
                 <KitButton
                   onClick={() => setNotesSheetId(sheet.id)}

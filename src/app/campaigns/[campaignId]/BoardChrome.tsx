@@ -17,6 +17,7 @@ import { offSide, SidePlateBand, sidesLine, SideSr } from "@/app/campaigns/[camp
 import type { TargetEdge } from "@/lib/battlemap/view-tactics";
 import { contentName } from "@/lib/content/names";
 import { useLocale, useT, useTp } from "@/lib/locale";
+import { FacePortrait } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { variantUrl, type VariantWidth } from "@/lib/image-variant-url";
 import { turnWords } from "@/lib/battlemap/turn-words";
 
@@ -36,6 +37,7 @@ export function TokenFace({
   enemy = false,
   width = 256,
   fallen = null,
+  enlarge = false,
 }: {
   candidates: Array<string | null | undefined>;
   name: string;
@@ -48,6 +50,8 @@ export function TokenFace({
   // Lying in the fight (src/lib/battlemap/fallen.ts): a moon over someone
   // unconscious, a skull over the dead, whose picture loses its colour.
   fallen?: Fallen | null;
+  // A press on the face opens the painting at full size (FacePortrait).
+  enlarge?: boolean;
 }) {
   const t = useT();
   const list = candidates.filter((src): src is string => Boolean(src));
@@ -68,7 +72,11 @@ export function TokenFace({
         className,
       )}
     >
-      {src ? (
+      {src && enlarge ? (
+        <span className={cn("absolute inset-0", fallen === "dead" && "grayscale")}>
+          <FacePortrait src={src} name={name} width={width} onError={() => setAttempt((n) => n + 1)} className="size-full" />
+        </span>
+      ) : src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           // A face on a plate, a rail or a ribbon is a thumbnail: a smaller
@@ -90,7 +98,7 @@ export function TokenFace({
           data-fallen={fallen}
           role="img"
           aria-label={fallen === "dead" ? t("Dead") : t("Unconscious")}
-          className={cn("absolute inset-0 flex items-center justify-center", fallen === "dead" ? "bg-black/60 text-stone-300" : "bg-indigo-950/55 text-indigo-200")}
+          className={cn("pointer-events-none absolute inset-0 flex items-center justify-center", fallen === "dead" ? "bg-black/60 text-stone-300" : "bg-indigo-950/55 text-indigo-200")}
         >
           {fallen === "dead" ? <Skull className="size-[55%]" aria-hidden="true" /> : <Moon className="size-[55%] fill-current" aria-hidden="true" />}
         </span>
@@ -579,6 +587,8 @@ export function TokenPlate({
     plateRef.current?.focus({ preventScroll: true });
     const onDown = (event: PointerEvent) => {
       const target = event.target instanceof Node ? event.target : null;
+      // The plate's own painting, opened over it.
+      if (target instanceof Element && target.closest("[data-lightbox]")) return;
       if (target && (plateRef.current?.contains(target) || pin.current?.parentElement?.contains(target))) return;
       closeRef.current?.();
     };
@@ -628,7 +638,7 @@ export function TokenPlate({
       tabIndex={pinned ? -1 : undefined}
       data-pinned={pinned ? "true" : undefined}
       className={cn(
-        "z-[70] flex items-start gap-2 rounded-lg border bg-[rgba(8,6,18,0.94)] p-1.5 text-[#e9e6f4] shadow-elev-2 outline-none",
+        "board-plate z-[70] flex items-start gap-2 rounded-lg border bg-[rgba(8,6,18,0.94)] p-1.5 text-[#e9e6f4] shadow-elev-2 outline-none",
         pinned ? "pointer-events-auto border-[rgba(227,193,92,0.45)] pr-12 sm:pr-10" : "pointer-events-none border-[rgba(107,99,148,0.4)]",
         pinned && foot && "flex-wrap",
         // Measured where it will sit, before it is shown.
@@ -655,9 +665,10 @@ export function TokenPlate({
         {/* The plates are square paintings; a square frame shows all of one. */}
         <TokenFace
           candidates={face}
-          name={token.name}
+          name={plateName}
           enemy={token.kind === "enemy"}
           width={1024}
+          enlarge={pinned}
           className={cn(
             "rounded-md border border-[rgba(227,193,92,0.35)] text-3xl sm:size-[160px]",
             crowded ? "size-[72px] shrink-0" : "size-[124px]",

@@ -12,13 +12,13 @@ import { FileDown, Minus, Plus, PawPrint, Share2, Wrench, X } from "lucide-react
 import { cn } from "@/lib/cn";
 import { localizeAcParts } from "@/app/characters/builder/derivedReasons";
 import { useT, useTp } from "@/lib/locale";
-import { CharacterPortrait, ui } from "@/lib/ui";
+import { ui } from "@/lib/ui";
 import { characterSheetPdfBlob, downloadCharacterSheetPdf } from "@/lib/pdf/download";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
 import { characterCard, deathCard } from "@/lib/share/specs-logic";
 import { characterPlaceholder } from "@/lib/placeholders";
-import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { CharacterFace } from "@/app/campaigns/[campaignId]/FacePortrait";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import {
   acBreakdownFor,
@@ -421,21 +421,14 @@ export function CharacterSheetDialog({
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="flex items-center gap-4">
               <PortraitMedallion classId={sheet.class} level={sheet.level}>
-                {sheet.portrait ? (
-                  <ImageLightbox
-                    src={sheet.portrait.url}
-                    alt={sheet.name}
-                    caption={sheet.name}
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <CharacterPortrait
-                    fallback={portraitFallback}
-                    look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
-                    alt={sheet.name}
-                    size="size-full"
-                  />
-                )}
+                <CharacterFace
+                  url={sheet.portrait?.url}
+                  fallback={portraitFallback}
+                  look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
+                  name={sheet.name}
+                  size="size-full"
+                  width={1024}
+                />
               </PortraitMedallion>
               <div>
                 <Dialog.Title className="gold-title font-display text-2xl tracking-wide">
