@@ -143,6 +143,9 @@ await test("a prisoner of someone the record does not know stays put; the party'
   assert.equal(logic.keptByParty("Ser Aldo of the watch", party), false, "nor one that shares a title");
   assert.equal(logic.keptByParty("", party), false);
   assert.equal(logic.keptByParty("il gruppo", []), true);
+  assert.equal(logic.keptByParty("die Gruppe", []), true);
+  assert.equal(logic.keptByParty("Mike und Veyra", party), true);
+  assert.equal(logic.keptByParty("Nils und Orla", party), false);
   assert.equal(logic.keptByParty("the party's guards", []), true);
 });
 

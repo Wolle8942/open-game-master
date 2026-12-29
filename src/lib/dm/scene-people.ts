@@ -15,6 +15,7 @@ import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { castWithSheets, personNamed } from "@/lib/dm/one-body";
 import { fightingParty } from "@/lib/dm/party-budget";
 import { sceneSheets } from "@/lib/dm/party-split";
+import { strayFollowers } from "@/lib/dm/stray-followers";
 import { scenePeople, type ScenePerson, type ToldPassage } from "@/lib/dm/scene-people-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
 import { textKey } from "@/lib/language/text-logic";
@@ -44,6 +45,7 @@ function passageOf(row: Row): ToldPassage {
 // apart from the ones before: each keeps where the scene stood as it was
 // told, so the visit is the unbroken run at the end. `upTo`: the last one
 // that counts, for a screen the story has already run ahead of.
+// Table talk is no passage: "Sedge is not here" would put her there.
 function passages(campaignId: string, placeId: string, upTo: number): { here: ToldPassage[]; before: () => ToldPassage[] } {
   const db = getDatabase();
   const left = db
@@ -52,11 +54,20 @@ function passages(campaignId: string, placeId: string, upTo: number): { here: To
   const read = (where: string) =>
     (
       db
-        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND seq ${where} ? AND seq <= ? ORDER BY seq`)
+        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND substr(content, 1, 5) <> '(ooc)' AND seq ${where} ? AND seq <= ? ORDER BY seq`)
         .all(campaignId, left.seq ?? 0, upTo) as Row[]
     ).map(passageOf);
   let earlier: ToldPassage[] | null = null;
   return { here: read(">"), before: () => (earlier ??= read("<=")) };
+}
+
+// Where the session now played began, by the count the passages use; 0 at a
+// table that never marked one.
+function sessionBegan(campaignId: string, upTo: number): number {
+  const row = getDatabase()
+    .prepare(`SELECT MAX(seq) AS seq FROM campaign_events WHERE campaign_id = ? AND type = 'session_started' AND seq <= ?`)
+    .get(campaignId, upTo) as { seq: number | null };
+  return row.seq ?? 0;
 }
 
 // `asOf`: a passage of the GM's that the voice is still at while the scene has
@@ -84,6 +95,7 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
     const npc = personNamed(cast, name);
     return npc ? [[npc.id, seq] as const] : [];
   }));
+  const strays = strayFollowers(campaign.id, { upTo, telling: true });
   const spoken = haveSpoken(campaign.id);
   const fought = haveFought(campaign.id);
   const people = scenePeople({
@@ -99,9 +111,12 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
         seen: Boolean(npc.metAt) || spoken.has(npc.id) || fought.has(npc.id),
         dead: npc.state.condition === "dead",
         follows: following.has(npc.id),
+        stray: strays.has(npc.id),
         leftAt: left.get(npc.id) ?? null,
       })),
     ...passages(campaign.id, place.id, upTo),
+    since: sessionBegan(campaign.id, upTo),
+    heroes: sheets.map((sheet) => sheet.name),
   });
   return { party: party.map((sheet) => sheet.id), people };
 }

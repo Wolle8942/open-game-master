@@ -316,6 +316,16 @@ await test("@DM, the older mention, in a fight answers and moves nothing: the tu
     assert.ok(!lines().some(([, content]) => content.includes("I'll have the server")), "the promise reached the table");
   });
 
+  await test("A change that was refused twice is still sent again and made.", async () => {
+    const wrong = () => call("grant_item", { characterId: pip.id });
+    model.script([reply({ calls: [wrong()] }), reply({ calls: [wrong()] }), reply({ calls: [giveBack()] }), reply({ text: "Put back at last." })]);
+    assert.equal(await act(table, pipUser, "@GM and my waterskin once more?", "ooc"), 202);
+    assert.equal(model.served(), 4);
+    const last = model.results(model.requests[3]).map((entry) => entry.result);
+    assert.ok(last[0].error && last[1].error && !last.at(-1).error, JSON.stringify(last));
+    assert.deepEqual(lines().at(-1), ["dm", "(ooc) Put back at last."]);
+  });
+
   await test("Seq 3200: a table note between the GM's last line and the question does not make the question a story turn.", async () => {
     table.say("dm", "The boat comes in easy, and Tobin helps Vesh down onto the shingle.");
     table.say("system", "The party is together again at Harrowmere waterfront.");

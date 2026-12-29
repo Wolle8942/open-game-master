@@ -8,6 +8,7 @@
 // scene-people.ts reads the rows; scripts/test-scene-people.mjs drives this.
 
 import { containsPhrase, textKey } from "@/lib/language/text-logic";
+import { showsExit } from "@/lib/dm/scene-exit-logic";
 
 // One GM passage, newest last. `lines` are its quoted lines by the Cast
 // member who speaks them.
@@ -30,6 +31,9 @@ export type Candidate = {
   dead: boolean;
   // Goes where the party goes (npc-state-logic.ts partyFollowers).
   follows: boolean;
+  // They go along on the record alone: the story has let them go
+  // (stray-followers.ts).
+  stray?: boolean;
   // When they last left the party they had joined with a sheet, by the same
   // count as a passage's seq. Null for one who never did.
   leftAt?: number | null;
@@ -45,9 +49,10 @@ export type ScenePerson = {
   shownIn: string | null;
 };
 
-// The record's place is where a person is "usually found", so one who talks
-// to the party somewhere else is with it, though nothing says when they go.
-// They stay for this many passages after their last line.
+// Nothing on the record says when a person goes, so they stay for this many
+// passages after the last that showed them. The record's place is no help: it
+// is where they are "usually found", and one who had walked out of their own
+// tavern stood beside its map for as long as the party stayed there.
 export const LINGER = 6;
 
 const isNamedIn = (person: Pick<Candidate, "name" | "aliases">, text: string) =>
@@ -59,11 +64,26 @@ const narrated = (passage: ToldPassage) => passage.lines.reduce((text, { line })
 
 const speaksIn = (person: Pick<Candidate, "id">, passage: ToldPassage) => passage.lines.some((line) => line.npcId === person.id);
 
+// The passage that showed them going, when they have not spoken in one since.
+function lastExit(passages: readonly ToldPassage[], person: Candidate, names: readonly string[], others: readonly string[]): number | null {
+  for (const passage of passages.toReversed()) {
+    if (showsExit(narrated(passage), names, others)) {
+      return passage.seq;
+    }
+    if (speaksIn(person, passage)) {
+      return null;
+    }
+  }
+  return null;
+}
+
 export function scenePeople({
   place,
   people,
   here,
   before,
+  since = 0,
+  heroes = [],
 }: {
   // The current place's name, "" when there is none.
   place: string;
@@ -73,6 +93,11 @@ export function scenePeople({
   // Those told before. Read only where the ones here do not answer, since
   // it is the whole story.
   before: () => readonly ToldPassage[];
+  // The seq the session now played began at: whoever stood here as the last
+  // one ended is there again once this one has shown them.
+  since?: number;
+  // The party's own names: a going may be one of theirs.
+  heroes?: readonly string[];
 }): ScenePerson[] {
   const told = here.map((passage) => ({ ...passage, narrated: narrated(passage) }));
   const lately = new Set(here.slice(-LINGER).map((passage) => passage.id));
@@ -88,17 +113,23 @@ export function scenePeople({
     // them back, by a line of theirs.
     const left = person.leftAt ?? null;
     const wentHere = left !== null && here.length > 0 && !before().some((passage) => passage.seq > left);
-    const away = left !== null && (person.follows || wentHere);
+    const away = Boolean(person.stray) || (left !== null && (person.follows || wentHere));
     const goodbye = wentHere ? told.find((passage) => passage.seq > left) : undefined;
     const location = away ? "" : person.location.trim();
     const atPlace = location !== "" && place !== "" && (containsPhrase(location, place) || containsPhrase(place, location));
     // One who travels with the party but was left behind when it split has
     // the other place on their record (party-npcs-fight.ts).
     const along = !away && person.follows && (location === "" || atPlace);
-    const spoke = told.filter((passage) => speaksIn(person, passage) && (!wentHere || (goodbye !== undefined && passage.seq > goodbye.seq)));
-    const shown = atPlace || along ? told.filter((passage) => speaksIn(person, passage) || isNamedIn(person, passage.narrated)) : spoke;
+    // Seen to walk out, and not heard since. The passage that shows it is
+    // still read aloud with them there; the next one is without them.
+    const names = [person.name, ...person.aliases];
+    const others = [...heroes, ...people.flatMap((other) => (other.id === person.id ? [] : [other.name, ...other.aliases]))].filter((name) => !names.some((own) => textKey(own) === textKey(name)));
+    const walked = along ? null : lastExit(here, person, names, others);
+    const spoke = told.filter((passage) => passage.seq > since && speaksIn(person, passage) && (!wentHere || (goodbye !== undefined && passage.seq > goodbye.seq)));
+    const shown = (atPlace || along ? told.filter((passage) => passage.seq > since && (speaksIn(person, passage) || isNamedIn(person, passage.narrated))) : spoke)
+      .filter((passage) => walked === null || (passage.seq <= walked && walked === here.at(-1)?.seq));
     const known = along && before().some((passage) => speaksIn(person, passage) || isNamedIn(person, passage.content));
-    if (!known && !(atPlace || along ? shown.length : spoke.some((passage) => lately.has(passage.id)))) {
+    if (!known && !(along ? shown.length : shown.some((passage) => lately.has(passage.id)))) {
       continue;
     }
     const first = known ? null : shown[0];

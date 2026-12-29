@@ -860,6 +860,20 @@ function npcBehindGuest(campaign: Campaign, sheet: CharacterSheet): Npc | null {
   return npc && !npc.companionSheetId ? npc : null;
 }
 
+// How the GM hears of it. A guest whose own record says they travel with the
+// party goes on doing so unless the GM says otherwise: told only to narrate
+// the parting, it did, and the record walked them along all the same.
+export function guestsPartNote(campaign: Campaign, names: readonly string[]): string {
+  const along = names.filter((name) => getNpcByName(campaign.id, name)?.state.withParty);
+  const gone = names.filter((name) => !along.includes(name));
+  return [
+    gone.length ? `${gone.join(", ")} left with the scene; narrate the parting.` : "",
+    along.length
+      ? `${along.join(", ")} fought as a guest and is a guest no more, but the record still says they travel with the party. If they part from it here, narrate it and send npc_state withParty false for them; if they go on along, narrate no parting.`
+      : "",
+  ].filter(Boolean).join(" ");
+}
+
 // Called when a fight ends: scene-scoped guests are exactly that, so the
 // server writes them out instead of letting temporary allies quietly become
 // permanent party members. Returns their names for the DM to narrate.

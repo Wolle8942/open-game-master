@@ -199,11 +199,11 @@ export type FollowerCandidate = { id: string; name: string; aliases?: readonly s
 // table languages: "the party", "us". Any keeper with "party" in it is the
 // party's too ("the party's guards").
 const PARTY_KEEPERS = new Set(
-  ["party", "the party", "us", "we", "the heroes", "the group", "the company", "the adventurers", "il gruppo", "noi", "el grupo", "nosotros", "le groupe", "nous"].map(textKey),
+  ["party", "the party", "us", "we", "the heroes", "the group", "the company", "the adventurers", "il gruppo", "noi", "el grupo", "nosotros", "le groupe", "nous", "die gruppe", "der gruppe", "gruppe", "wir", "uns", "die helden", "den helden", "die abenteurer", "den abenteurern"].map(textKey),
 );
 
 // What joins two keepers in a list, in the table languages.
-const KEEPER_JOINS = new Set(["and", "e", "y", "et"]);
+const KEEPER_JOINS = new Set(["and", "e", "y", "et", "und"]);
 
 // Whether a prisoner's keeper is the party: the party itself, or one or more
 // of its characters, by full name or by one word of it ("Veyra" for Ser
@@ -217,18 +217,7 @@ export function keptByParty(heldBy: string, party: readonly string[]): boolean {
   if (PARTY_KEEPERS.has(key) || containsPhrase(heldBy, "party")) {
     return true;
   }
-  // Each keeper a list names, whole: "Mike and Veyra" is mike, veyra.
-  const parts: string[] = [];
-  let part: string[] = [];
-  for (const word of key.split(" ")) {
-    if (KEEPER_JOINS.has(word)) {
-      parts.push(part.join(" "));
-      part = [];
-    } else {
-      part.push(word);
-    }
-  }
-  parts.push(part.join(" "));
+  const parts = keepersNamed(heldBy);
   return party.some((name) => {
     const full = textKey(name);
     if (!full) {
@@ -237,6 +226,22 @@ export function keptByParty(heldBy: string, party: readonly string[]): boolean {
     const words = full.split(" ").filter((word) => word.length >= 3);
     return containsPhrase(heldBy, name) || parts.some((part) => words.includes(part));
   });
+}
+
+// Each keeper a list names, whole: "Mike and Veyra" is mike, veyra.
+export function keepersNamed(heldBy: string): string[] {
+  const parts: string[] = [];
+  let part: string[] = [];
+  for (const word of textKey(heldBy).split(" ")) {
+    if (KEEPER_JOINS.has(word)) {
+      parts.push(part.join(" "));
+      part = [];
+    } else {
+      part.push(word);
+    }
+  }
+  parts.push(part.join(" "));
+  return parts.filter(Boolean);
 }
 
 // Who goes where the party goes, by id: whoever travels with them, and every

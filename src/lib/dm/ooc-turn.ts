@@ -43,8 +43,10 @@ import { publishWithSeq } from "@/lib/events";
 import { extractStoryText } from "@/lib/story-prompt";
 
 // An answer, a correction and the answer that says what changed; one more for
-// an answer that promised a change and made none.
-const OOC_CALLS = 3;
+// an answer that promised a change and made none. The last has no tools, so
+// with three, one refused change was never sent again: asked to put three
+// people right, the GM settled two and said the third had not gone through.
+const OOC_CALLS = 5;
 
 export async function answerOutOfCharacter(
   campaign: Campaign,

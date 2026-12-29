@@ -80,7 +80,7 @@ import { arrivalSounds, carriedIndexes, enemyRequestSchema, enterHidden, fielded
 import { linkPairs, onOwnToken, seatFreedMounts, takingOwnTurn, unseatLedMounts } from "@/lib/dm/enemy-riders";
 import { companionInRoster } from "@/lib/dm/one-body";
 import { arrivalsFor, unknownReturning } from "@/lib/dm/foe-return";
-import { fieldPartyNpcs, partyNpcRows } from "@/lib/dm/party-npcs-fight";
+import { fieldPartyNpcs, partyNpcRows, straysNote } from "@/lib/dm/party-npcs-fight";
 import { foeHealth, isKnockedOut } from "@/lib/dm/knockout";
 import { BUILDING_SIDES, MAX_OPENINGS, holdsBuilding } from "@/lib/battlemap/building";
 import { fieldSheetFoes, sheetFoeIds, turnedFoes } from "@/lib/dm/sheet-foes";
@@ -651,6 +651,7 @@ function handleStartEncounter(
     .map((sheet) => `${sheet.name} (characterId=${sheet.id})`)
     .join(", ");
   const outside = actor === "ai" ? hostilesNotIn(campaign, encounter).map((npc) => npc.name) : [];
+  const notFielded = straysNote(campaign, encounter);
   const surprisedNames = [
     ...sheets.filter((sheet) => encounter.surprisedIds.includes(sheet.id)).map((sheet) => sheet.name),
     ...enemies.filter((enemy) => encounter.surprisedIds.includes(enemy.id)).map((enemy) => enemy.displayName),
@@ -688,6 +689,7 @@ function handleStartEncounter(
           ),
         }
       : {}),
+    ...(notFielded ? { notFielded } : {}),
     ...(again && "note" in again ? { again: again.note } : {}),
     // How its creatures fight, where their author said (tactics-logic.ts):
     // the game state of this turn was built before the fight existed, and

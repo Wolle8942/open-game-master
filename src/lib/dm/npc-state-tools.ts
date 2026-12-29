@@ -8,6 +8,7 @@ import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
 import { sheetNamesById } from "@/lib/db/sheets";
 import {
   applyNpcStatePatch,
+  keepersNamed,
   keptByParty,
   partyFollowers,
   NPC_CONDITIONS,
@@ -138,6 +139,16 @@ export function handleNpcState(campaign: Campaign, rawArguments: string): ToolRe
   if (here && npc.location !== here) {
     setNpcPlace(npc.id, { location: here });
   }
+  // A prisoner who stops going where the party goes was walked here by the
+  // record alone when the handover is only now written down: they are where
+  // their keeper is. One whose keeper has no place stays, and the GM hears it.
+  const parted = state.custody === "captive" && follows(campaign, npc.id, npc.state) && !follows(campaign, npc.id, state);
+  const kept = parted ? keeperPlace(campaign, npc.id, state.heldBy) : "";
+  if (kept && kept !== npc.location) {
+    setNpcPlace(npc.id, { location: kept });
+  }
+  const at = kept || npc.location;
+  const placed = parted && at ? ` The record has ${npc.name} at ${at}; if they are held somewhere else, send set_npc with that location.` : "";
   const name = renameTo ? (renameNpc(npc.id, renameTo.name, renameTo.aliases)?.name ?? npc.name) : npc.name;
   if (renameTo) {
     touchCast(campaign.id);
@@ -158,7 +169,7 @@ export function handleNpcState(campaign: Campaign, rawArguments: string): ToolRe
         : handedOver
           ? ` ${state.heldBy} does not travel with the party, so ${name} no longer does: they stay with ${state.heldBy} when the party moves; if the party takes ${name} along, send withParty true.`
           : ""
-    }`,
+    }${placed}`,
   };
 }
 
@@ -166,9 +177,25 @@ export function handleNpcState(campaign: Campaign, rawArguments: string): ToolRe
 // alone, their own withParty set aside: held by the party, by one of its
 // characters, or by a tracked NPC who follows it.
 function followsByKeeper(campaign: Campaign, npcId: string, state: NpcState): boolean {
+  return follows(campaign, npcId, { ...state, withParty: false });
+}
+
+// Where the first tracked NPC among a prisoner's keepers is, "" for none.
+function keeperPlace(campaign: Campaign, npcId: string, heldBy: string): string {
+  for (const keeper of [heldBy, ...keepersNamed(heldBy)]) {
+    const found = keeper ? getNpcByName(campaign.id, keeper) : null;
+    if (found && found.id !== npcId && found.location.trim()) {
+      return found.location;
+    }
+  }
+  return "";
+}
+
+// Whether they go where the party goes with this state on their record.
+function follows(campaign: Campaign, npcId: string, state: NpcState): boolean {
   const candidates = listNpcs(campaign.id)
     .filter((each) => !each.archived)
-    .map((each) => ({ id: each.id, name: each.name, aliases: each.aliases, state: each.id === npcId ? { ...state, withParty: false } : each.state }));
+    .map((each) => ({ id: each.id, name: each.name, aliases: each.aliases, state: each.id === npcId ? state : each.state }));
   return partyFollowers(candidates, [...sheetNamesById(campaign.id).values()]).includes(npcId);
 }
 
