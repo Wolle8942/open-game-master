@@ -32,6 +32,7 @@ export const PIT_ART: Record<string, PitArt> = {
   desert: { wall: "wall-adobe", floor: "sand-desert" },
   laboratory: { wall: MASONRY, floor: "slate-tile" },
   tavern: { wall: "hr-wall-boarded", floor: "wood-plank-dark" },
+  "town-street": { wall: MASONRY, floor: "dirt-packed" },
   "cp-street": { wall: "cp-wall-concrete-barrier", floor: "cp-concrete-plaza" },
   "cp-corp": { wall: "cp-wall-chrome", floor: "cp-server-floor" },
   "cp-yard": { wall: "cp-wall-container", floor: "cp-concrete-plaza" },

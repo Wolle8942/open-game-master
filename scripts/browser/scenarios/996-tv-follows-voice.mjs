@@ -90,6 +90,8 @@ export default {
       await post("dm/narrate", { content: "Kael climbs down to the race." });
       await eventually(async () => (await started()) === 3, { timeoutMs: 40_000, label: "the third passage being read" });
       await move("The Harbor", heroes.filter((sheet) => sheet !== kael).map((sheet) => sheet.id));
+      // Long enough to have said where the voice is.
+      await tv.waitForTimeout(2_500);
       await page.goto("about:blank");
       check((await place()) === "The Old Mill", "the TV is still at the mill");
       await eventually(async () => (await place()) === "The Harbor", { timeoutMs: 20_000, label: "the TV going on without the voice" });

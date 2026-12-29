@@ -2241,7 +2241,7 @@ export function useCampaignStream(campaignId: string, options: { tableView?: boo
             }
             // A rewind, imported prep (a dozen tables at once), or a change in
             // who holds authority: everything again from the snapshot endpoint.
-            if (reloadsSnapshot(eventType, payload)) {
+            if (reloadsSnapshot(eventType, payload, capsRef.current)) {
               resync();
             }
             if (eventType === "side_activity") {
