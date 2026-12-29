@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
 import { unquoted } from "@/lib/language/text-logic";
-import { CharacterPortrait } from "@/lib/ui";
+import { CharacterFace } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { characterPlaceholder, npcPlaceholder } from "@/lib/placeholders";
 import { KitButton } from "./PanelKit";
 import type { ItemProposal } from "@/app/campaigns/[campaignId]/useCampaignStream";
@@ -140,10 +140,10 @@ function AdvanceOfferCard({
         )}
       >
         <div className="flex items-start gap-2.5">
-          <CharacterPortrait
+          <CharacterFace
             url={proposal.advance?.portraitUrl || undefined}
             fallback={face}
-            alt={suitor}
+            name={suitor}
             size="size-10"
             rounded="rounded-full"
             className="border-rose-400/40"

@@ -250,6 +250,8 @@ button:hover > .rail-glyph { filter: none; opacity: 1; }
   touch-action: manipulation;
 }
 .face-portrait img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; pointer-events: none; -webkit-touch-callout: none; }
+/* A figure's plate stands above every dialog; its own painting covers it. */
+body:has([data-lightbox]) .board-plate { visibility: hidden; }
 /* The smallest face is 36px; a finger gets the rest around it. */
 .speech-face.face-portrait::after { content: ""; position: absolute; inset: -0.25rem; border-radius: 9999px; }
 .face-portrait:hover { filter: brightness(1.12); }

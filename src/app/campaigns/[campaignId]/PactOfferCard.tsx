@@ -3,7 +3,7 @@
 import { VenetianMask, X } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/cn";
-import { CharacterPortrait } from "@/lib/ui";
+import { CharacterFace } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { characterPlaceholder } from "@/lib/placeholders";
 import { KitButton } from "./PanelKit";
 import { useSettlingCards } from "./AdvanceOfferCard";
@@ -112,7 +112,7 @@ function PactOfferCard({
         className={cn("advance-card panel rounded-xl px-3 py-2.5 text-xs", mine ? "ornate border-violet-400/50" : "border-violet-900/40")}
       >
         <div className="flex items-start gap-2.5">
-          <CharacterPortrait url={from?.portraitUrl || undefined} fallback={face} alt={who} size="size-10" rounded="rounded-full" className="border-violet-400/40" />
+          <CharacterFace url={from?.portraitUrl || undefined} fallback={face} name={who} size="size-10" rounded="rounded-full" className="border-violet-400/40" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[13px] font-medium text-violet-100">
               <VenetianMask className="size-3.5 shrink-0 text-violet-300" aria-hidden="true" />

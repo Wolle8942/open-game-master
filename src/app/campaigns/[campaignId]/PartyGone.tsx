@@ -7,7 +7,7 @@ import { useGoneCompanions } from "@/app/campaigns/[campaignId]/useGoneCompanion
 import { SectionHead } from "@/components/ui/SectionHead";
 import { cn } from "@/lib/cn";
 import { textKey } from "@/lib/language/text-logic";
-import { CharacterPortrait } from "@/lib/ui";
+import { CharacterFace } from "@/app/campaigns/[campaignId]/FacePortrait";
 import { useT } from "@/lib/locale";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
 import { KitButton } from "./PanelKit";
@@ -125,11 +125,11 @@ export function PartyGone({
           role="status"
           className="party-card party-card-departing panel flex items-center gap-2.5 rounded-xl p-3"
         >
-          <CharacterPortrait
+          <CharacterFace
             url={sheet.portrait?.url}
             fallback={packArt.characterUrl({ race: sheet.race, class: sheet.class })}
             look={{ race: sheet.race, class: sheet.class, gender: sheet.gender }}
-            alt=""
+            name={sheet.name}
             size="size-12"
             className="party-card-portrait border-stone-700/50"
           />
@@ -149,11 +149,11 @@ export function PartyGone({
                 data-gone-entry={entry.name}
                 className={cn("party-gone-row flex flex-wrap items-center gap-2.5 rounded-lg px-2 py-1.5", arrived === textKey(entry.name) && "party-gone-arrive")}
               >
-                <CharacterPortrait
+                <CharacterFace
                   url={entry.portraitUrl}
                   fallback={packArt.characterUrl({ race: entry.race, class: entry.class })}
                   look={{ race: entry.race, class: entry.class, gender: entry.gender }}
-                  alt=""
+                  name={entry.name}
                   size="size-10"
                   className="shrink-0 border-stone-700/50"
                 />

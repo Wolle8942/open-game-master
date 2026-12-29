@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "@/lib/cn";
 import { haptic } from "@/lib/effects-mode";
-import { variantUrl } from "@/lib/image-variant-url";
+import { variantUrl, type VariantWidth } from "@/lib/image-variant-url";
 import { useT } from "@/lib/locale";
+import { characterPlaceholder, type CharacterLook } from "@/lib/placeholders";
 import { LightboxDialog } from "@/components/ui/ImageLightbox";
 import { RepaintFace } from "./RepaintFace";
 
@@ -12,19 +13,24 @@ import { RepaintFace } from "./RepaintFace";
 const LONG_PRESS_MS = 480;
 const MOVE_CANCEL_PX = 10;
 
-// A speaker's face in the story log, which opens the portrait at full size:
+// A face at the table (a speaker's in the story log, a hero's on their card,
+// a person's in the codex), which opens the portrait at full size:
 // a click, a tap, Enter, or a finger held on it. The log draws the small
 // copy the server keeps (src/lib/image-variant-url.ts), since a chronicle
 // that fetched every speaker's painting took megabytes to open; the enlarged
 // view asks for the original, and only once it is opened. It shows nothing
 // but the picture and the name already beside the line.
-export function FacePortrait({ src, name, onError, className, npcId }: {
+export function FacePortrait({ src, name, onError, className, npcId, width = 256, label }: {
   src: string;
   name: string;
-  onError: () => void;
+  onError?: () => void;
   className?: string;
   // Set for an NPC of the cast, whose face the table may have painted again.
   npcId?: string;
+  // The copy drawn before it is opened: 1024 for a face larger than a row's.
+  width?: VariantWidth;
+  // What the button is called where the picture is no person's portrait.
+  label?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -75,7 +81,7 @@ export function FacePortrait({ src, name, onError, className, npcId }: {
         ref={button}
         type="button"
         data-face-portrait=""
-        aria-label={t("Enlarge the portrait of {name}", { name })}
+        aria-label={label ?? t("Enlarge the portrait of {name}", { name })}
         aria-haspopup="dialog"
         className={cn("face-portrait", className)}
         onClick={show}
@@ -99,10 +105,33 @@ export function FacePortrait({ src, name, onError, className, npcId }: {
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={variantUrl(src, 256)} alt="" draggable={false} onError={onError} />
+        <img src={variantUrl(src, width)} alt="" draggable={false} onError={onError} />
       </button>
       {used ? <LightboxDialog src={src} alt={name} caption={name} open={open} onOpenChange={setOpen} returnFocus={button} below={npcId ? <RepaintFace npcId={npcId} src={src} /> : null} /> : null}
     </>
+  );
+}
+
+// CharacterPortrait (src/lib/ui.tsx) that opens at full size: the same
+// pictures in the same order. Not for a face inside a row that is itself a
+// button; there the press is the row's.
+export function CharacterFace({ url, fallback, look, name, size = "size-12", rounded = "rounded-lg", className, width }: {
+  url?: string | null;
+  fallback?: string | null;
+  look?: CharacterLook;
+  name: string;
+  size?: string;
+  rounded?: string;
+  className?: string;
+  width?: VariantWidth;
+}) {
+  return (
+    <FacePortrait
+      src={url || fallback || characterPlaceholder(look ?? {})}
+      name={name}
+      width={width}
+      className={cn("shrink-0 border border-amber-400/25 bg-stone-950", size, rounded, className)}
+    />
   );
 }
 

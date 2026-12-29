@@ -994,7 +994,8 @@ export function BattleMapPanel({
   }, [pickPet]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") cancelInteraction();
+      // Escape on a figure's enlarged painting closes that alone.
+      if (event.key === "Escape" && !document.querySelector("[data-lightbox]")) cancelInteraction();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

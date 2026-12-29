@@ -24063,6 +24063,7 @@
     "Aim on the board": "Выбрать на поле",
     "Add to the next attack": "Добавить к следующей атаке",
     "Take off the next attack": "Убрать со следующей атаки",
+    "Enlarge the picture of {name}": "Увеличить изображение: {name}",
     "Enlarge the portrait of {name}": "Увеличить портрет: {name}",
     "Who paints the pictures": "Кто рисует изображения",
     "{name} tells the story but cannot paint. Choose another program here, or leave the pictures to an image backend.": "{name} ведёт историю, но не умеет рисовать. Выберите здесь другую программу или оставьте изображения бэкенду изображений.",
