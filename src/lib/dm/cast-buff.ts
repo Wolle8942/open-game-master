@@ -513,6 +513,12 @@ export function handleCastBuff(
     if (reach) {
       return reach;
     }
+    // A mark's quarry stands within the spell's range too (Hunter's Mark and
+    // Hex, 90 feet), as its card in the Hand says.
+    const far = quarry ? spellReachProblemAll({ encounterId: encounterNow.id, casterId: sheet.id, casterName: sheet.name, facts, targets: [{ id: quarry.id, name: quarry.displayName }] }) : null;
+    if (far) {
+      return far;
+    }
     for (const target of named) {
       const near = { encounterId: encounterNow.id, casterId: sheet.id, targetId: target.id, targetName: target.name, facts };
       const ward = spellWardOn(near);

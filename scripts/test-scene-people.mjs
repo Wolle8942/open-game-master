@@ -91,6 +91,9 @@ await test("one who talks to the party away from their usual place is there, for
   t.go("The Quay");
   const bram = t.person("Bram", { location: "The Old Mill" });
   t.say('"Evening," says Bram.', [bram, "Evening,"]);
+  // His record moves with him (whereabouts.ts), but for a place in the same
+  // town, which is the case here.
+  npcs.setNpcPlace(bram.id, { location: "The Old Mill" });
   assert.deepEqual(await t.names(), ["Bram"]);
   for (let told = 1; told < LINGER; told += 1) t.say("The rain goes on.");
   assert.deepEqual(await t.names(), ["Bram"]);
