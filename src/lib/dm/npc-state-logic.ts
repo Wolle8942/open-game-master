@@ -14,10 +14,13 @@ import { containsPhrase, textKey } from "../language/text-logic.ts";
 
 export const NPC_CUSTODY = ["free", "captive"] as const;
 export const NPC_RESTRAINTS = ["none", "bound", "chained", "locked_up"] as const;
+// In the flesh, or only a voice, a vision or word sent from far away.
+export const NPC_PRESENCE = ["body", "voice"] as const;
 export const NPC_CONDITIONS = ["up", "wounded", "unconscious", "dead"] as const;
 
 export type NpcCustody = (typeof NPC_CUSTODY)[number];
 export type NpcRestraint = (typeof NPC_RESTRAINTS)[number];
+export type NpcPresence = (typeof NPC_PRESENCE)[number];
 export type NpcCondition = (typeof NPC_CONDITIONS)[number];
 
 // Story things they carry (a ledger, a key, a seal), not ordinary gear.
@@ -40,6 +43,8 @@ export type NpcState = {
   // where. They comply while the threat holds, which is while the party is
   // still at that place; set only while it stands (npcCowedBy).
   cowed?: { by: string; place: string };
+  // Said by the GM; absent while nobody has (voice-only.ts reads it then).
+  presence?: NpcPresence;
 };
 
 export const DEFAULT_NPC_STATE: NpcState = { custody: "free", heldBy: "", restraint: "none", condition: "up", withParty: false, disarmed: false, carries: [] };
@@ -69,6 +74,7 @@ export function parseNpcState(raw: string | null | undefined): NpcState {
   const cowed = threat && typeof threat.by === "string" && threat.by.trim() ? { by: threat.by.trim().slice(0, 80), place: typeof threat.place === "string" ? threat.place.trim().slice(0, 120) : "" } : null;
   return {
     ...(cowed ? { cowed } : {}),
+    ...(record.presence === "body" || record.presence === "voice" ? { presence: record.presence } : {}),
     custody,
     heldBy: custody === "captive" && typeof record.heldBy === "string" ? record.heldBy.trim().slice(0, 80) : "",
     restraint: oneOf(NPC_RESTRAINTS, record.restraint, DEFAULT_NPC_STATE.restraint),
@@ -89,7 +95,8 @@ export function isDefaultNpcState(state: NpcState): boolean {
     state.withParty === DEFAULT_NPC_STATE.withParty &&
     !state.disarmed &&
     state.carries.length === 0 &&
-    !state.cowed
+    !state.cowed &&
+    !state.presence
   );
 }
 
@@ -123,6 +130,13 @@ export function applyNpcStatePatch(current: NpcState, patch: NpcStatePatch): { s
   }
   if (typeof patch.withParty === "boolean") {
     next.withParty = patch.withParty;
+  }
+  if (patch.presence) {
+    next.presence = patch.presence;
+  }
+  // A voice goes nowhere: the party does not have it along.
+  if (next.presence === "voice") {
+    next.withParty = false;
   }
   if (typeof patch.disarmed === "boolean") {
     next.disarmed = patch.disarmed;
@@ -161,6 +175,7 @@ const CONDITION_WORDS: Record<NpcCondition, string> = { up: "", wounded: "wounde
 // 2026-12-26).
 export function npcStateWords(state: NpcState, apart = ""): string {
   return [
+    state.presence === "voice" ? "only a voice or a vision to the party, NOT HERE IN BODY: in no fight, touches nothing" : "",
     state.custody === "captive" ? `prisoner of ${state.heldBy}` : "",
     RESTRAINT_WORDS[state.restraint],
     CONDITION_WORDS[state.condition],
@@ -270,7 +285,9 @@ export function partyFollowers(npcs: readonly FollowerCandidate[], party: readon
       return known;
     }
     let result = false;
-    if (npc.state.withParty) {
+    if (npc.state.presence === "voice") {
+      result = false;
+    } else if (npc.state.withParty) {
       result = true;
     } else if (npc.state.custody === "captive") {
       const found = byName.get(textKey(npc.state.heldBy));

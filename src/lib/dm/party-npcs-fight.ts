@@ -19,6 +19,7 @@ import { KNOCKED_OUT } from "@/lib/dm/knockout";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
 import { castWithSheets } from "@/lib/dm/one-body";
+import { withPresence } from "@/lib/dm/voice-only";
 import { strayFollowers, strayRemedy } from "@/lib/dm/stray-followers";
 import { allyBlockAt, allyField, foeStateAfterFight, MOST_FRIENDS, roleBlockServes, spokenOf, stateAfterFight, UNARMED_ALLY_BLOCK, type AllyField } from "@/lib/dm/party-npcs-fight-logic";
 import { MAX_COMBATANTS, partyLevelsFor } from "@/lib/dm/party-budget";
@@ -84,13 +85,18 @@ function allyEntry(campaign: Campaign, npc: Npc, field: AllyField, travels: bool
 export function straysNote(campaign: Campaign, encounter: Encounter): string {
   const strays = strayFollowers(campaign.id);
   const fighting = new Set(listEnemies(encounter.id).map((row) => row.npcId));
-  return listNpcs(campaign.id)
+  const cast = listNpcs(campaign.id).filter((npc) => !npc.archived && !npc.companionSheetId && !fighting.has(npc.id));
+  // Read off the story and never said by the GM, who is asked to.
+  const voices = withPresence(campaign.id, cast)
+    .filter((npc, index) => npc.state.presence === "voice" && !cast[index].state.presence)
+    .map((npc) => `${npc.name} is only a voice or a vision to the party, as the story tells it, so they are not in this fight: send npc_state with presence voice to settle it. If they stand here in the flesh, send presence body and bring them in with add_companion, kind guest.`);
+  const left = listNpcs(campaign.id)
     .filter((npc) => strays.has(npc.id) && !fighting.has(npc.id) && npc.state.condition !== "dead")
     .map((npc) => {
       const captive = npc.state.custody === "captive";
       return `On the record ${npc.name} still ${captive ? "goes with the party as its prisoner" : "travels with the party"}, but the story has shown a parting or nothing of them for long, so they are not in this fight: ${strayRemedy(npc)}. If they are here after all, ${captive ? "narrate them where they are" : "bring them in with add_companion, kind guest"}.`;
-    })
-    .join(" ");
+    });
+  return [...voices, ...left].join(" ");
 }
 
 // Every tracked NPC following the party, and every friend the scene has
@@ -100,7 +106,8 @@ export function straysNote(campaign: Campaign, encounter: Encounter): string {
 // the board twice (one-body.ts). Rows carry no XP: nobody earns anything for
 // an ally.
 export function fieldPartyNpcs(campaign: Campaign, encounter: Encounter, taken: ReadonlySet<string>): EncounterEnemy[] {
-  const npcs = listNpcs(campaign.id).filter((npc) => !npc.archived && !npc.companionSheetId);
+  // One who is only a voice stands nowhere (voice-only-logic.ts).
+  const npcs = withPresence(campaign.id, listNpcs(campaign.id).filter((npc) => !npc.archived && !npc.companionSheetId)).filter((npc) => npc.state.presence !== "voice");
   const following = new Set(
     partyFollowers(
       npcs.map((npc) => ({ id: npc.id, name: npc.name, aliases: npc.aliases, state: npc.state })),

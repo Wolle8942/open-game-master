@@ -17,6 +17,7 @@ import { getDatabase } from "@/lib/db/core";
 import { listCastNpcs, type Npc } from "@/lib/db/npcs";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
+import { withPresence } from "@/lib/dm/voice-only";
 import { showsExit } from "@/lib/dm/scene-exit-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
 import { containsPhrase, textKey } from "@/lib/language/text-logic";
@@ -34,7 +35,7 @@ const STORY = `substr(content, 1, 5) <> '(ooc)'`;
 // `upTo`: the last message that counts. `telling`: a going in the newest
 // passage does not count yet, for a screen that still shows it being read.
 export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTEGER - 1, telling = false }: { upTo?: number; telling?: boolean } = {}): Set<string> {
-  const cast = listCastNpcs(campaignId);
+  const cast = withPresence(campaignId, listCastNpcs(campaignId));
   const heroes = [...sheetNamesById(campaignId).values()];
   const following = new Set(partyFollowers(cast.filter((npc) => !npc.archived), heroes));
   const along = cast.filter((npc) => following.has(npc.id));

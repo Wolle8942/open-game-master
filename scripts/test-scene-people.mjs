@@ -17,6 +17,7 @@ const { showsExit } = await import("../src/lib/dm/scene-exit-logic.ts");
 const { publishPersisted } = await import("../src/lib/events.ts");
 const { QUIET, QUIET_CAPTIVE, strayFollowers } = await import("../src/lib/dm/stray-followers.ts");
 const { npcRosterForPrompt } = await import("../src/lib/dm/social-tools.ts");
+const { heardInTheHead, pactPatron } = await import("../src/lib/dm/voice-only-logic.ts");
 const encounters = await import("../src/lib/db/encounters.ts");
 const { LINGER } = await import("../src/lib/dm/scene-people-logic.ts");
 const { stepLimitMs, tellingStep } = await import("../src/app/campaigns/[campaignId]/told-aloud-logic.ts");
@@ -253,6 +254,53 @@ await test("a prisoner the party left behind walks along no more; one it still h
   t.go("The Quay");
   assert.equal(npcs.getNpcById(sedge.id).location, "The Salt Lantern");
   t.world.close();
+});
+
+await test("a warlock's patron is a voice: in no fight and on no road, beside the map while they speak, and there in body when the GM says so", async () => {
+  const t = await table();
+  const warlock = t.world.addHero({ name: "Orin Vale", class: "warlock", level: 2, backstory: "Er schloss einen Pakt mit Ysmere, um den Winter zu überleben." });
+  assert.ok(warlock);
+  t.go("The Salt Lantern");
+  const ysmere = t.person("Ysmere", { location: "The Salt Lantern", state: { withParty: true } });
+  const quill = t.person("Quill", { state: { withParty: true } });
+  npcs.upsertNpc({ campaignId: t.world.campaignId, name: "Ysmere", attitude: "friendly" });
+  t.say('"Listen," says Ysmere. Quill looks up.', [ysmere, "Listen,"]);
+  assert.deepEqual((await t.names()).sort(), ["Quill", "Ysmere"]);
+  t.say("Ysmere is silent. Quill waits.");
+  assert.deepEqual(await t.names(), ["Quill"], "named is not there");
+  const rows = () => encounters.listEnemies(encounters.getActiveEncounter(t.world.campaignId).id);
+  const over = async () => {
+    for (const row of rows()) if (row.slug === "wolf") encounters.patchEnemyHp(row.id, 0, "dead");
+    await t.world.invoke("end_encounter", { outcome: "victory" });
+  };
+  const opened = await t.world.invoke("start_encounter", { enemies: [{ monster: "wolf" }], summary: "A wolf leaps at Ysmere and Quill." });
+  assert.match(JSON.stringify(opened), /Ysmere is only a voice[^"]*presence voice/);
+  assert.deepEqual(rows().map((row) => row.npcId).filter(Boolean), [quill.id]);
+  await over();
+  assert.match(npcRosterForPrompt(t.world.campaignId).find((each) => each.name === "Ysmere").state, /NOT HERE IN BODY/);
+  assert.match(JSON.stringify(await t.world.invoke("npc_state", { name: "Ysmere", withParty: true })), /presence body/, "going along takes a body");
+  assert.ok((await t.world.invoke("npc_state", { name: "Ysmere", presence: "voice" })).ok);
+  assert.equal(npcs.getNpcById(ysmere.id).state.withParty, false);
+  assert.ok((await t.world.invoke("npc_state", { name: "Ysmere", presence: "body", withParty: true })).ok);
+  await t.world.invoke("start_encounter", { enemies: [{ monster: "wolf" }], summary: "Another wolf." });
+  assert.ok(rows().some((row) => row.npcId === ysmere.id), "come in person, they fight");
+  t.world.close();
+});
+
+await test("who is a voice is read from the pact and from a voice told in the head, not from a patron who pays", () => {
+  const warlocks = [{ name: "Orin Vale", texts: ["Mein Schutzherr ist Ysmere. Sein Onkel Bram brachte ihm das Lesen bei."] }];
+  assert.equal(pactPatron(["Ysmere"], "", warlocks), true);
+  assert.equal(pactPatron(["Bram"], "", warlocks), false);
+  assert.equal(pactPatron(["Kesh"], "Orins Patron, kalt und alt", warlocks), true);
+  assert.equal(pactPatron(["Kesh"], "a rich patron of the arts", warlocks), false);
+  assert.equal(pactPatron(["Kesh"], "Übernatürlicher Schutzherr", warlocks), true);
+  assert.equal(pactPatron(["Kesh"], "Schutzherr der Gilde", warlocks), false);
+  assert.equal(pactPatron(["Kesh"], "ein Hexenmeister", warlocks), false, "a warlock is no patron");
+  assert.equal(pactPatron(["Ysmere"], "otherworldly patron", []), false, "no warlock, no pact");
+  const head = (narrated, speaks = true) => ({ narrated, speaks });
+  assert.equal(heardInTheHead(["Kesh"], [head("In deinem Kopf regt sich etwas."), head("Die Stimme klingt in deinen Gedanken.")]), true);
+  assert.equal(heardInTheHead(["Kesh"], [head("Kesh speaks in your mind."), head("Kesh sits down."), head("Kesh pours the ale.")]), false);
+  assert.equal(heardInTheHead(["Kesh"], [head("Im Kopf rechnest du nach. Kesh lacht.", false), head("Kesh nickt.", false)]), false);
 });
 
 await test("somebody at their own place goes from the screen when the story stops showing them, and a new session shows its own", async () => {
