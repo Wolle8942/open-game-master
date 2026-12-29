@@ -15,7 +15,7 @@ const npcs = await import("../src/lib/db/npcs.ts");
 const { DEFAULT_NPC_STATE } = await import("../src/lib/dm/npc-state-logic.ts");
 const { showsExit } = await import("../src/lib/dm/scene-exit-logic.ts");
 const { publishPersisted } = await import("../src/lib/events.ts");
-const { QUIET, strayFollowers } = await import("../src/lib/dm/stray-followers.ts");
+const { QUIET, QUIET_CAPTIVE, strayFollowers } = await import("../src/lib/dm/stray-followers.ts");
 const { npcRosterForPrompt } = await import("../src/lib/dm/social-tools.ts");
 const encounters = await import("../src/lib/db/encounters.ts");
 const { LINGER } = await import("../src/lib/dm/scene-people-logic.ts");
@@ -218,6 +218,40 @@ await test("a guest whose parting after a fight was only told is not walked alon
   npcs.setNpcState(kes.id, { ...DEFAULT_NPC_STATE, withParty: true, custody: "captive", heldBy: "Tamsin" });
   for (let told = 0; told < QUIET; told += 1) t.say("The road goes on.");
   assert.equal(strayFollowers(t.world.campaignId).size, 0, "a quiet prisoner is still on the cart");
+  t.world.close();
+});
+
+await test("a prisoner the party left behind walks along no more; one it still has stays", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  const sedge = t.person("Sedge", { location: "The Salt Lantern", state: { custody: "captive", heldBy: "Tamsin", restraint: "bound" } });
+  t.person("Kes", { location: "The Salt Lantern" });
+  t.say("Sedge sits bound by the hearth. Kes keeps an eye on her.");
+  for (let told = 0; told < QUIET; told += 1) t.say("The evening goes on.");
+  assert.equal(strayFollowers(t.world.campaignId).size, 0, "quiet, and the party has not moved");
+  t.go("The Quay");
+  t.say("Sedge stumbles along on her rope.");
+  assert.deepEqual(await t.names(), ["Sedge"]);
+  for (let told = 0; told < QUIET_CAPTIVE; told += 1) t.say("The road goes on.");
+  assert.deepEqual(await t.names(), ["Sedge"], "still the same place");
+  t.go("The Old Mill");
+  t.say("The wheel turns.");
+  t.say("(ooc) Sedge is not in this scene.");
+  assert.deepEqual(await t.names(), [], "nobody has said a word of her since the quay, and table talk is none");
+  assert.match(npcRosterForPrompt(t.world.campaignId).find((each) => each.name === "Sedge").state, /heldBy for whoever holds them now/);
+  const started = await t.world.beginFight([{ monster: "wolf" }]);
+  assert.ok(started);
+  assert.equal(encounters.listEnemies(encounters.getActiveEncounter(t.world.campaignId).id).some((row) => row.npcId === sedge.id), false);
+  for (const row of encounters.listEnemies(encounters.getActiveEncounter(t.world.campaignId).id)) encounters.patchEnemyHp(row.id, 0, "dead");
+  await t.world.invoke("end_encounter", { outcome: "victory" });
+  t.say("Sedge tugs at her rope.");
+  assert.deepEqual(await t.names(), ["Sedge"], "back with a word of her");
+  // Handed over in the record at last: she is where her keepers are.
+  const told = await t.world.invoke("npc_state", { name: "Sedge", heldBy: "Kes und Marrek" });
+  assert.match(JSON.stringify(told), /has Sedge at The Salt Lantern/);
+  assert.equal(npcs.getNpcById(sedge.id).location, "The Salt Lantern");
+  t.go("The Quay");
+  assert.equal(npcs.getNpcById(sedge.id).location, "The Salt Lantern");
   t.world.close();
 });
 

@@ -19,7 +19,7 @@ import { KNOCKED_OUT } from "@/lib/dm/knockout";
 import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
 import { castWithSheets } from "@/lib/dm/one-body";
-import { strayFollowers } from "@/lib/dm/stray-followers";
+import { strayFollowers, strayRemedy } from "@/lib/dm/stray-followers";
 import { allyBlockAt, allyField, foeStateAfterFight, MOST_FRIENDS, roleBlockServes, spokenOf, stateAfterFight, UNARMED_ALLY_BLOCK, type AllyField } from "@/lib/dm/party-npcs-fight-logic";
 import { MAX_COMBATANTS, partyLevelsFor } from "@/lib/dm/party-budget";
 import { plannedEntry } from "@/lib/dm/planned-foes";
@@ -84,12 +84,13 @@ function allyEntry(campaign: Campaign, npc: Npc, field: AllyField, travels: bool
 export function straysNote(campaign: Campaign, encounter: Encounter): string {
   const strays = strayFollowers(campaign.id);
   const fighting = new Set(listEnemies(encounter.id).map((row) => row.npcId));
-  const names = listNpcs(campaign.id)
+  return listNpcs(campaign.id)
     .filter((npc) => strays.has(npc.id) && !fighting.has(npc.id) && npc.state.condition !== "dead")
-    .map((npc) => npc.name);
-  return names.length
-    ? `On the record ${names.join(", ")} still ${names.length === 1 ? "travels" : "travel"} with the party, but the story has shown a parting or nothing of them for long, so they are not in this fight. If they left, send npc_state withParty false. If they are here after all, bring them in with add_companion, kind guest.`
-    : "";
+    .map((npc) => {
+      const captive = npc.state.custody === "captive";
+      return `On the record ${npc.name} still ${captive ? "goes with the party as its prisoner" : "travels with the party"}, but the story has shown a parting or nothing of them for long, so they are not in this fight: ${strayRemedy(npc)}. If they are here after all, ${captive ? "narrate them where they are" : "bring them in with add_companion, kind guest"}.`;
+    })
+    .join(" ");
 }
 
 // Every tracked NPC following the party, and every friend the scene has

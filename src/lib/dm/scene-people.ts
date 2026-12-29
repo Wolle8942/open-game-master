@@ -45,6 +45,7 @@ function passageOf(row: Row): ToldPassage {
 // apart from the ones before: each keeps where the scene stood as it was
 // told, so the visit is the unbroken run at the end. `upTo`: the last one
 // that counts, for a screen the story has already run ahead of.
+// Table talk is no passage: "Sedge is not here" would put her there.
 function passages(campaignId: string, placeId: string, upTo: number): { here: ToldPassage[]; before: () => ToldPassage[] } {
   const db = getDatabase();
   const left = db
@@ -53,7 +54,7 @@ function passages(campaignId: string, placeId: string, upTo: number): { here: To
   const read = (where: string) =>
     (
       db
-        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND seq ${where} ? AND seq <= ? ORDER BY seq`)
+        .prepare(`SELECT id, seq, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND substr(content, 1, 5) <> '(ooc)' AND seq ${where} ? AND seq <= ? ORDER BY seq`)
         .all(campaignId, left.seq ?? 0, upTo) as Row[]
     ).map(passageOf);
   let earlier: ToldPassage[] | null = null;

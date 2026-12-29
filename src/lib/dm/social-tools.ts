@@ -10,7 +10,7 @@ import { getParty } from "@/lib/db/party";
 import type { Campaign } from "@/lib/db/campaigns";
 import { keptForNote } from "@/lib/dm/arc-secrets-logic";
 import { getSheetById, sheetNamesById } from "@/lib/db/sheets";
-import { strayFollowers } from "@/lib/dm/stray-followers";
+import { strayFollowers, strayRemedy } from "@/lib/dm/stray-followers";
 import { getCurrentLocation, listLocations } from "@/lib/db/locations";
 import { listActiveFacts } from "@/lib/db/facts";
 import { renderWitnessNote } from "@/lib/dm/witness-logic";
@@ -834,7 +834,7 @@ export function npcRosterForPrompt(campaignId: string, options: { romance?: bool
     // Prisoner, bound, down, with the party (npc_state): said every turn, so
     // nobody forgets the man tied on the cart (src/lib/dm/npc-state-logic.ts).
     // And cowed, while the threat that cowed them holds.
-    state: [npcStateWords(npc.state, apartFrom(npc)), ...(strays.has(npc.id) ? ["not seen with it lately: if they parted, send npc_state withParty false"] : []), ...[npcCowedBy(npc.state, partyPlace, (a, b) => textKey(a) === textKey(b))].flatMap((by) => (by ? [cowedWords(by)] : []))].filter(Boolean).join(", "),
+    state: [npcStateWords(npc.state, apartFrom(npc)), ...(strays.has(npc.id) ? [`not seen with it lately: ${strayRemedy(npc)}`] : []), ...[npcCowedBy(npc.state, partyPlace, (a, b) => textKey(a) === textKey(b))].flatMap((by) => (by ? [cowedWords(by)] : []))].filter(Boolean).join(", "),
     inView: npcStateKeepsInView(npc.state),
     met: Boolean(npc.metAt) || npcStateKeepsInView(npc.state) || Boolean(npc.location && here.has(textKey(npc.location))),
   }));

@@ -6,9 +6,16 @@
 // is not changed here: the readers leave such a person out, and the GM is
 // told, who knows whether they are gone or only quiet.
 //
-// A prisoner is no stray: one tied on the cart is often quiet.
+// A prisoner of the party's is let go by the same record: three it had left
+// under guard walked along to every place after. One tied on the cart is
+// often quiet, so for them the party has to have moved on as well since the
+// story last named them; and a player who speaks of the one they left behind
+// does not have them there.
+//
+// Table talk counts for nobody: "Sedge is not in this scene" names her.
 import { getDatabase } from "@/lib/db/core";
 import { listCastNpcs, type Npc } from "@/lib/db/npcs";
+import { partyFollowers } from "@/lib/dm/npc-state-logic";
 import { sheetNamesById } from "@/lib/db/sheets";
 import { showsExit } from "@/lib/dm/scene-exit-logic";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
@@ -16,29 +23,53 @@ import { containsPhrase, textKey } from "@/lib/language/text-logic";
 
 // This many of the GM's passages with no word of them.
 export const QUIET = 12;
+// And this many, over a move of the party's, with no word of a prisoner.
+export const QUIET_CAPTIVE = 6;
 
-type Row = { seq: number; author_type: string; content: string; speech_json: string | null };
+type Row = { seq: number; author_type: string; content: string; speech_json: string | null; place: string | null };
+
+const STORY = `substr(content, 1, 5) <> '(ooc)'`;
 
 // `upTo`: the last message that counts. `telling`: a going in the newest
 // passage does not count yet, for a screen that still shows it being read.
 export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTEGER, telling = false }: { upTo?: number; telling?: boolean } = {}): Set<string> {
   const cast = listCastNpcs(campaignId);
-  const along = cast.filter((npc) => npc.state.withParty && npc.state.custody !== "captive" && !npc.archived);
+  const heroes = [...sheetNamesById(campaignId).values()];
+  const following = new Set(partyFollowers(cast.filter((npc) => !npc.archived), heroes));
+  const along = cast.filter((npc) => following.has(npc.id));
   if (!along.length) {
     return new Set();
   }
   const db = getDatabase();
   const oldest = db
-    .prepare(`SELECT seq FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND seq <= ? ORDER BY seq DESC LIMIT 1 OFFSET ?`)
+    .prepare(`SELECT seq FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND ${STORY} AND seq <= ? ORDER BY seq DESC LIMIT 1 OFFSET ?`)
     .get(campaignId, upTo, QUIET - 1) as { seq: number } | undefined;
   // Newest first. A player who speaks of them has them there as well.
   const rows = (
     db
-      .prepare(`SELECT seq, author_type, content, speech_json FROM campaign_messages WHERE campaign_id = ? AND author_type IN ('dm', 'player') AND seq BETWEEN ? AND ? ORDER BY seq DESC`)
+      .prepare(`SELECT seq, author_type, content, speech_json, told_at_location_id AS place FROM campaign_messages WHERE campaign_id = ? AND author_type IN ('dm', 'player') AND ${STORY} AND seq BETWEEN ? AND ? ORDER BY seq DESC`)
       .all(campaignId, oldest?.seq ?? 0, upTo) as Row[]
   ).map(readRow);
   const newest = rows.find((row) => row.gm);
-  const heroes = [...sheetNamesById(campaignId).values()];
+  const leftBehind = (npc: Npc): boolean => {
+    const own = [npc.name, ...npc.aliases].filter((name) => textKey(name) !== "");
+    const shows = (row: ReturnType<typeof readRow>) => row.speakers.has(npc.id) || own.some((name) => containsPhrase(row.narrated, name));
+    const places = new Set<string | null>();
+    let quiet = 0;
+    for (const row of db
+      .prepare(`SELECT seq, author_type, content, speech_json, told_at_location_id AS place FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND ${STORY} AND seq <= ? ORDER BY seq DESC`)
+      .iterate(campaignId, upTo) as Iterable<Row>) {
+      places.add(row.place);
+      if (shows(readRow(row))) {
+        break;
+      }
+      quiet += 1;
+      if (quiet >= QUIET_CAPTIVE && places.size > 1) {
+        return true;
+      }
+    }
+    return quiet >= QUIET_CAPTIVE && places.size > 1;
+  };
   const stray = (npc: Npc): boolean => {
     const own = [npc.name, ...npc.aliases];
     const others = [...heroes, ...cast.flatMap((other) => (other.id === npc.id ? [] : [other.name, ...other.aliases]))].filter((name) => !own.some((each) => textKey(each) === textKey(name)));
@@ -54,7 +85,7 @@ export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTE
     }
     return !seen && oldest !== undefined;
   };
-  return new Set(along.filter(stray).map((npc) => npc.id));
+  return new Set(along.filter((npc) => (npc.state.custody === "captive" ? leftBehind(npc) : npc.state.withParty && stray(npc))).map((npc) => npc.id));
 }
 
 function readRow(row: Row) {
@@ -71,3 +102,9 @@ function readRow(row: Row) {
     narrated: spoken.reduce((text, { line }) => text.split(line).join(" "), row.content),
   };
 }
+
+// What the GM is told to do about one of them.
+export const strayRemedy = (npc: Npc): string =>
+  npc.state.custody === "captive"
+    ? "if they were left behind or handed over, send npc_state with heldBy for whoever holds them now and withParty false, and set_npc with the location they are at"
+    : "if they parted, send npc_state withParty false";
