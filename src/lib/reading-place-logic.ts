@@ -34,3 +34,13 @@ export function samePlace(before: string, at: number, after: string): number | n
   }
   return null;
 }
+
+// What is left of the blank room under the log once the rows are drawn again.
+// New lines take it up, and it never grows: `height` is the list's own now,
+// `under` what it was when the room was given. A pane that is not shown (a
+// phone on another tab) has no height to measure, and nobody's place to keep,
+// so there the room goes. Read as a list of no height, it grew by the whole
+// story, and the reader came back to an empty page.
+export function roomLeft(room: { px: number; under: number }, height: number, shown: boolean): number {
+  return shown ? Math.min(room.px, Math.max(0, room.under + room.px - height)) : 0;
+}

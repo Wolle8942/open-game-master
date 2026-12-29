@@ -144,8 +144,10 @@ export default {
       const row = log.locator(`[data-message-id="${id}"]`);
       await row.waitFor({ state: "attached", timeout: 10_000 });
       // The apps read the host's answer before the stand-in above was in place
-      // and keep it for half a minute: the website speaks for both.
-      if (!app) {
+      // and keep it for half a minute: the website speaks for both. A phone keeps
+      // Suggest behind the box's mode key, so there the row leaves with the
+      // GM's status and the pane grows by it.
+      if (!app && viewport !== "phone") {
         const suggest = page.locator(`${root}[data-suggest-ask]`).locator("visible=true");
         await eventually(() => suggest.count(), { label: "Suggest back in its place" });
         const boxAfter = await boxHeight();
@@ -205,6 +207,41 @@ export default {
     check(prose.moved <= 2, `and nothing moves as it lands (moved ${Math.round(prose.moved)}px)`);
     await untilStill(page);
     await t.shot("steady-narration-prose");
+
+    // A phone shows one tab at a time. A passage that came while the reader was
+    // on another tab was measured in a pane with no height, and the room under
+    // the log grew by the whole story: back at the Table tab the reader, at the
+    // end of the log, saw nothing but that room.
+    if (viewport === "phone") {
+      await log.evaluate((pane) => (pane.scrollTop = pane.scrollHeight));
+      await untilStill(page);
+      const foot = () => log.evaluate((pane) => pane.querySelector("[data-foot]").offsetHeight);
+      const roomBefore = await foot();
+      check(roomBefore > 0, `the landed passage left room under it (${roomBefore}px), the case this is about`);
+      const tabs = page.locator(`${root}nav.cine-bottombar button`);
+      await t.tap(tabs.nth(1));
+      await log.waitFor({ state: "hidden", timeout: 10_000 });
+      const LATER = "The bell in the harbour tower strikes four.";
+      await send("message_added", {
+        message: {
+          id: "steady-away", campaignId: table, seq: 900_001, authorType: "dm", userId: null, characterId: null,
+          content: LATER, dmTurnId: null, createdAt: new Date().toISOString(),
+        },
+      });
+      await page.locator(`${root}[data-message-id="steady-away"]`).waitFor({ state: "attached", timeout: 10_000 });
+      await t.tap(tabs.first());
+      await log.waitFor({ state: "visible", timeout: 10_000 });
+      await untilStill(page);
+      await t.shot("steady-narration-back-at-table");
+      const roomAfter = await foot();
+      check(roomAfter <= roomBefore, `the room under the log does not grow behind another tab (${roomBefore}px, then ${roomAfter}px)`);
+      const seen = await log.evaluate((pane) => {
+        const box = pane.getBoundingClientRect();
+        const line = pane.querySelector('[data-message-id="steady-away"]').getBoundingClientRect();
+        return line.bottom > box.top + 20 && line.top < box.bottom - 20;
+      });
+      check(seen, "the passage that came meanwhile is on the screen");
+    }
     await page.evaluate(() => window.localStorage.removeItem("odm.dialogue"));
   },
 };

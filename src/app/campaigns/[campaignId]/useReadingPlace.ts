@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { onPassageRedraw } from "@/app/campaigns/[campaignId]/liveStore";
-import { isLetter, samePlace } from "@/lib/reading-place-logic";
+import { isLetter, roomLeft, samePlace } from "@/lib/reading-place-logic";
 
 // Keeps the line a reader is on where it is while the passage around it is
 // drawn anew: the streamed draft becoming its message, with dice cards above
@@ -136,7 +136,8 @@ export function useReadingPlace(paneRef: RefObject<HTMLElement | null>, drawn: u
     place.current = null;
     const settle = () => {
       const pane = paneRef.current;
-      const drift = pane && kept ? driftOf(pane, kept) : null;
+      // Hidden since the place was noted, it has no measures to compare.
+      const drift = pane?.clientHeight && kept ? driftOf(pane, kept) : null;
       if (!pane || drift === null) {
         return;
       }
@@ -155,7 +156,7 @@ export function useReadingPlace(paneRef: RefObject<HTMLElement | null>, drawn: u
     if (pane && room.current.px) {
       // New lines take the room up; a passage drawn anew asks for its own.
       const list = listOf(pane);
-      const left = kept || !list ? 0 : Math.max(0, room.current.under + room.current.px - list.height);
+      const left = kept || !list ? 0 : roomLeft(room.current, list.height, pane.clientHeight > 0);
       room.current = giveRoom(pane, left);
     }
     if (!kept) {
