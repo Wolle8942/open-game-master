@@ -491,10 +491,18 @@ export const TokenFigure = memo(function TokenFigure({
             style={{ transition: "stroke var(--dur-beat) var(--ease-snap)" }}
           />
         ) : null}
-        {/* Lying there alive wears the closed eyes of the unconscious; the
-            cross is for the dead alone. */}
+        {/* Lying there alive wears the moon the initiative rows show (TokenFace
+            `fallen`), above the badges; the cross is for the dead alone. */}
         {down && !dead ? (
-          <use href="#cond-unconscious" x={cx - size * 0.24} y={cy - size * 0.24} width={size * 0.48} height={size * 0.48} color="#c7d2fe" pointerEvents="none" data-token-unconscious="" />
+          <path
+            d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+            transform={`translate(${cx - size * 0.24} ${cy - size * 0.42}) scale(${(size * 0.48) / 24})`}
+            fill="#c7d2fe"
+            stroke="#0c0a09"
+            strokeWidth={1.5}
+            pointerEvents="none"
+            data-token-unconscious=""
+          />
         ) : null}
         {dead ? (
           <text
