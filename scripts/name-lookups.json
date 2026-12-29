@@ -80,7 +80,7 @@
     "lib/codex/merge.ts#keyed": [["key", 1, "refs, row ids, table and column names, compared whole; a name by its folded form, only to drop a duplicate"]],
     "app/campaigns/[campaignId]/CodexMergeDialog.tsx#fallback": [["key", 2, "which of the two people shown is preselected: both are on screen and the reader picks"]],
     "app/campaigns/[campaignId]/CodexMergeDialog.tsx#first": [["key", 1, "which of the two people shown is preselected: both are on screen and the reader picks"]],
-    "lib/dm/german-speakers-logic.ts#partial": [["pattern", 78, "German words for a role, a pronoun or a verb of saying, read only at a German table to give a line a voice of its own: a miss reads it in the narrator's voice"]],
+    "lib/dm/german-speakers-logic.ts#partial": [["pattern", 85, "German words for a role, a pronoun or a verb of saying, read only at a German table to give a line a voice of its own: a miss reads it in the narrator's voice"]],
     "lib/dm/german-speakers-logic.ts#whole-single": [["pattern", 2, "German words for a role, a pronoun or a verb of saying, read only at a German table to give a line a voice of its own: a miss reads it in the narrator's voice"]],
     "lib/dm/german-speakers-logic.ts#normalizer": [["pattern", 1, "German words for a role, a pronoun or a verb of saying, read only at a German table to give a line a voice of its own: a miss reads it in the narrator's voice"]],
     "lib/dm/german-speakers-logic.ts#first": [["pattern", 8, "German words for a role, a pronoun or a verb of saying, read only at a German table to give a line a voice of its own: a miss reads it in the narrator's voice"]],

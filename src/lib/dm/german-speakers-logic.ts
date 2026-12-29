@@ -119,7 +119,7 @@ function roleOf(match: RegExpExecArray | RegExpMatchArray, anyNoun = false): Rol
   const [whole, article, adjectives, noun] = match;
   const said = article.toLowerCase();
   // Whoever speaks is somebody, whatever they are called.
-  const known = personNoun(noun, said) ?? (anyNoun && !/^(?:Stimme|Stimmen|Echo|Chor|Menge|Antwort|Frage)$/u.test(noun) && !/^die$/i.test(said) ? { pronoun: "" as const, gender: "" as const } : null);
+  const known = personNoun(noun, said) ?? (anyNoun && !WRITING.test(`das ${noun}`) && !/^(?:Stimme|Stimmen|Echo|Chor|Menge|Antwort|Frage)$/u.test(noun) && !/^die$/i.test(said) ? { pronoun: "" as const, gender: "" as const } : null);
   if (!known) {
     return null;
   }
@@ -163,6 +163,21 @@ function several(noun: string): boolean {
     return one !== word && isPerson(one);
   }));
 }
+
+// What carries writing. "Den Schild" is a shield, "das Schild" a sign.
+const WRITING =
+  /(?<!\p{L})(?:(?:\p{Lu}\p{Ll}*)?(?:[Zz]ettel|[Bb]rief(?:e[ns]?|s|chen)?|[Ss]chrift(?:en|zug|züge|rolle|rollen)?|[Nn]otiz(?:en)?|[Tt]afel|[Pp]lakat(?:e[ns]?|s)?|[Aa]ushang|[Pp]ergament(?:s|e[ns]?)?|[Pp]apier(?:s|e[ns]?)?|[Ee]tikett|[Bb]anner|[Gg]ravur|[Rr]unen|[Bb]uchstaben|[Gg]ekritzel|[Gg]rabstein|[Pp]lakette|[Uu]rkunde|[Tt]agebuch|[Dd]epesche|[Bb]latt|\p{Ll}schild(?:er|ern)?)|(?:[Dd]as|[Dd]em|[Ee]in|[Ee]inem|[Aa]m|[Ii]m|[Vv]om|[Kk]ein)\s+(?:\p{Ll}+\s+){0,2}Schild|Schildern?)(?!\p{L})/u;
+const WRITES =
+  /(?<!\p{L})(?:(?:darauf|darin|darunter|darüber|daneben|dort|da)\s+(?:steht|stand)|(?:steht|stand)\s+(?:darauf|darin|darunter|darüber|daneben|dort|da)|(?:steht|stand)(?=\s*:?\s*$)|zu lesen|geschrieben|gekritzelt|(?:ein)?geritzt|(?:ein)?graviert|gepinselt|gemeißelt|lautete?|prangte?)(?!\p{L})/iu;
+const WRITTEN_AFTER = /^\s*[,–—-]?\s*(?:(?:steht|stand|lautete?|prangte?|heißt es|hieß es)(?!\p{L})|(?:ist|war)\s[^.!?]*zu lesen)/u;
+const isWriting = (sentence: string) => WRITING.test(sentence) || WRITES.test(sentence);
+// "Mara hebt den Zettel und sagt:", "Pike liest den Brief vor:".
+const isSaid = (sentence: string) => /(?<!\p{L})vor\s*:?\s*$/u.test(sentence) || wordsOf(sentence).some((word) => germanSays(word));
+
+// Whether the words that lead into a quote hand over to something written:
+// "ein Zettel, auf dem steht:", "das Schild „Zum Krug“". `who` is the person
+// they are about, who may be saying it instead.
+const leadsToWriting = (sentence: string, who: unknown) => /[:\p{L}\d]\s*$/u.test(sentence) && isWriting(sentence) && !(who && isSaid(sentence));
 
 // "Dann nickt sie", "Mit dem Daumen prüft sie die Klinge": the person of
 // a main clause that opens on something else, straight after its verb. Not
@@ -487,12 +502,17 @@ export function germanSpeakers(
       who = about(sentence.text, true);
       subject = who ?? subject;
     }
+    // A note, a sign, a letter: nobody says it, whoever spoke last.
+    const leadIn = sentences.at(-1)?.text ?? (second ? "" : (sentencesOf(text.slice(0, paragraph)).at(-1)?.text.trimEnd() ?? ""));
+    const isWritten = WRITTEN_AFTER.test(after) || (sentences.length ? leadsToWriting(leadIn, who) : leadIn.endsWith(":") && leadsToWriting(leadIn, told));
     // "...!" Schweiß steht ihm auf der Stirn. "...": nobody came between.
-    if (!who && second && previous && sentences.every((sentence) => !mentions(sentence.text).length && !/^\s*(?:er|sie|es|ihr|du|ich|wir)(?!\p{L})/iu.test(sentence.text))) {
+    if (!who && second && previous && sentences.every((sentence) => !isWriting(sentence.text) && !mentions(sentence.text).length && !/^\s*(?:er|sie|es|ihr|du|ich|wir)(?!\p{L})/iu.test(sentence.text))) {
       who = previous;
     }
     const tag = /^\s*[,–—-]|^\s*\p{Ll}/u.test(after) ? saidBy(sentencesOf(after)[0]?.text ?? "", true) : null;
-    if (tag) {
+    if (isWritten) {
+      who = null;
+    } else if (tag) {
       who = tag === "nobody" ? null : tag;
     } else if (!sentences.length) {
       const beat = second ? null : about(sentencesOf(after)[0]?.text ?? "", false);
