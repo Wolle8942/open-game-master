@@ -28,11 +28,12 @@ export const QUIET_CAPTIVE = 6;
 
 type Row = { seq: number; author_type: string; content: string; speech_json: string | null; place: string | null };
 
+const PAGE = 50;
 const STORY = `substr(content, 1, 5) <> '(ooc)'`;
 
 // `upTo`: the last message that counts. `telling`: a going in the newest
 // passage does not count yet, for a screen that still shows it being read.
-export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTEGER, telling = false }: { upTo?: number; telling?: boolean } = {}): Set<string> {
+export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTEGER - 1, telling = false }: { upTo?: number; telling?: boolean } = {}): Set<string> {
   const cast = listCastNpcs(campaignId);
   const heroes = [...sheetNamesById(campaignId).values()];
   const following = new Set(partyFollowers(cast.filter((npc) => !npc.archived), heroes));
@@ -51,14 +52,26 @@ export function strayFollowers(campaignId: string, { upTo = Number.MAX_SAFE_INTE
       .all(campaignId, oldest?.seq ?? 0, upTo) as Row[]
   ).map(readRow);
   const newest = rows.find((row) => row.gm);
+  // The GM's passages from the newest back, a page at a time: a prisoner may
+  // have been left long ago, and most answers lie in the first.
+  function* passagesBack(): Generator<Row> {
+    for (let before = upTo + 1; ; ) {
+      const page = db
+        .prepare(`SELECT seq, author_type, content, speech_json, told_at_location_id AS place FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND ${STORY} AND seq < ? ORDER BY seq DESC LIMIT ${PAGE}`)
+        .all(campaignId, before) as Row[];
+      yield* page;
+      if (page.length < PAGE) {
+        return;
+      }
+      before = page[page.length - 1].seq;
+    }
+  }
   const leftBehind = (npc: Npc): boolean => {
     const own = [npc.name, ...npc.aliases].filter((name) => textKey(name) !== "");
     const shows = (row: ReturnType<typeof readRow>) => row.speakers.has(npc.id) || own.some((name) => containsPhrase(row.narrated, name));
     const places = new Set<string | null>();
     let quiet = 0;
-    for (const row of db
-      .prepare(`SELECT seq, author_type, content, speech_json, told_at_location_id AS place FROM campaign_messages WHERE campaign_id = ? AND author_type = 'dm' AND ${STORY} AND seq <= ? ORDER BY seq DESC`)
-      .iterate(campaignId, upTo) as Iterable<Row>) {
+    for (const row of passagesBack()) {
       places.add(row.place);
       if (shows(readRow(row))) {
         break;
