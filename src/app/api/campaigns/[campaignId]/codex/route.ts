@@ -1,4 +1,4 @@
-import { isErrorResponse, requireMember, runsTable, seesStorytellerSecrets, steersStory } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember, runsTable, seesStorytellerSecrets, seesGmSide } from "@/lib/campaign-api";
 import { readCodex } from "@/lib/codex/codex";
 import { mergeSuggestions } from "@/lib/codex/merge";
 
@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
   if (isErrorResponse(context)) {
     return context;
   }
-  const steers = steersStory(context);
+  const steers = seesGmSide(context);
   const codex = readCodex(context.campaign, { userId: context.user.id, steersStory: steers, storyteller: seesStorytellerSecrets(context) });
   const people = new Set(codex.entries.flatMap((entry) => (entry.kind === "person" ? [entry.id] : [])));
   return Response.json({

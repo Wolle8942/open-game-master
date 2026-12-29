@@ -1483,6 +1483,7 @@ export function SessionView({
     meUserId: me.id,
     steersStory,
     runsTable,
+    seesGmSide: caps.secretStory,
     adjudicates: caps.adjudicates,
     dmCover: campaign.dmCover,
     messages: state.messages,
@@ -1727,7 +1728,7 @@ export function SessionView({
                 campaignId={campaign.id}
                 meUserId={me.id}
                 steersStory={runsTable}
-                keepsSecrets={steersStory}
+                keepsSecrets={caps.secretStory}
                 narrationStatus={narrationStatus}
                 onReplayAudio={replayNarration}
                 visible={mobileView === "chat"}
@@ -1797,6 +1798,7 @@ export function SessionView({
                     edges={state.battleMap?.edges}
                     feet={state.battleMap?.feet}
                     unseen={state.battleMap?.unseen}
+                    reactors={state.battleMap?.reactors}
                     drops={state.battleMap?.drops}
                     mounts={state.battleMap?.mounts}
                     board={state.battleMap?.self}
@@ -1971,6 +1973,7 @@ export function SessionView({
         audience={secretAudience({
           dmSeat: caps.adjudicates,
           steersStory: caps.steersStory,
+          leadReads: caps.secretStory || !campaign.gameSettings?.playUnspoiled,
           aiTable: campaign.gameSettings?.dmMode === "ai" || campaign.gameSettings?.dmMode === "steered",
         })}
       />

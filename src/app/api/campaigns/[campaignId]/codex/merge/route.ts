@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isErrorResponse, requireTableAuthority, seesStorytellerSecrets, steersStory, type MemberContext } from "@/lib/campaign-api";
+import { isErrorResponse, requireTableAuthority, seesStorytellerSecrets, seesGmSide, type MemberContext } from "@/lib/campaign-api";
 import { readCodex } from "@/lib/codex/codex";
 import { mergePeople } from "@/lib/codex/merge";
 import { dismissMerge, getNpcById } from "@/lib/db/npcs";
@@ -23,7 +23,7 @@ const bodySchema = z.discriminatedUnion("action", [
 // an answer never tells a seat behind its spoiler shield of somebody the
 // party has not met.
 function listedPeople(context: MemberContext): Set<string> {
-  const { entries } = readCodex(context.campaign, { userId: context.user.id, steersStory: steersStory(context), storyteller: seesStorytellerSecrets(context) });
+  const { entries } = readCodex(context.campaign, { userId: context.user.id, steersStory: seesGmSide(context), storyteller: seesStorytellerSecrets(context) });
   return new Set(entries.flatMap((entry) => (entry.kind === "person" ? [entry.id] : [])));
 }
 
