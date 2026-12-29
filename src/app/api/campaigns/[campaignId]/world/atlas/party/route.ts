@@ -1,5 +1,6 @@
-import { isErrorResponse, requireMember, requireGmSide, seesGmSide } from "@/lib/campaign-api";
+import { capsFor, isErrorResponse, requireMember, requireGmSide, seesGmSide } from "@/lib/campaign-api";
 import { hideFromParty, partyAtlasChanged, partyAtlasFor, showToParty } from "@/lib/db/party-atlas";
+import { isShielded } from "@/lib/dm/viewer";
 import { getWorldDoc } from "@/lib/db/world-forge";
 import { publishEphemeral } from "@/lib/events";
 import { recordsChanged } from "@/lib/workshop/record-events";
@@ -20,7 +21,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cam
   if (isErrorResponse(context)) {
     return context;
   }
-  return Response.json(partyAtlasFor(campaignId, context.user.id, seesGmSide(context)));
+  return Response.json(partyAtlasFor(campaignId, context.user.id, seesGmSide(context), isShielded(capsFor(context))));
 }
 
 function changed(campaignId: string) {

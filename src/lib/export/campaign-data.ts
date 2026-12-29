@@ -51,7 +51,7 @@ import {
 import { textKey } from "@/lib/language/text-logic";
 import { asTheyLie } from "@/lib/overworld/filing-logic";
 import { regionRoutes } from "@/lib/overworld/places";
-import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesForSeat } from "@/lib/overworld/place-visibility";
 import type { CharacterSheet, EquipmentItem } from "@/lib/schemas/sheet";
 import { raceWords } from "@/lib/sheet-words";
 import { isWorn, matchArmor } from "@/lib/srd/armor";
@@ -60,7 +60,7 @@ import { isUploadedImagePath } from "@/lib/uploads";
 
 // The campaign data file, read from the database and cut to what one reader
 // may see through the rules the table's own screens use: places as the
-// Region map shows them (placesShownToPlayers), people as the Codex lists
+// Region map shows them (placesForSeat), people as the Codex lists
 // them (readCodexBook), the party's quests (questsVisibleTo), a fight as its
 // tracker showed it (publicEncounter), and its board without the squares the
 // party never saw. A sheet leaves out what is its player's own: notes, hopes,
@@ -393,7 +393,7 @@ export function collectCampaignData(campaignId: string, reader: ExportReader): C
   // A place the GM took out of the players' Codex is out of their copy too,
   // and a place that is only a name is in nobody's (placesToTell).
   const places = placesToTell(
-    gm ? every : placesShownToPlayers(every).filter((place) => !marks.get(markKey("place", place.id))?.hidden),
+    gm ? every : placesForSeat(every, reader.shielded === true).filter((place) => !marks.get(markKey("place", place.id))?.hidden),
     (place) => awayAt.has(textKey(place.name)) || allShops.some((shop) => shopStandsAt(shop, place)),
   );
   const shown = new Set(places.map((place) => place.id));

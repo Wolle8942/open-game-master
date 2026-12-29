@@ -38,10 +38,10 @@ await test("the shield takes every secret and leaves the seat's own standing", (
   const lead = capsForRole("lead", "ai");
   assert.ok(lead.secretStory && lead.runsTable, "a lead at an AI table holds the secrets");
   const behind = shieldCaps(lead, "on");
-  for (const right of ["secretStory", "enemyNumbers", "fullMap", "steersStory", "storytellerSecrets", "adjudicates"]) {
+  for (const right of ["secretStory", "enemyNumbers", "fullMap", "storytellerSecrets", "adjudicates"]) {
     assert.equal(behind[right], false, right);
   }
-  assert.ok(behind.runsTable && isShielded(behind));
+  assert.ok(behind.runsTable && behind.steersStory && isShielded(behind), "steering shows nothing and stays");
   assert.equal(behind.needsCharacter, lead.needsCharacter);
   assert.equal(behind.countsInParty, lead.countsInParty);
   const lifted = shieldCaps(lead, "lifted");
@@ -65,11 +65,59 @@ await test("it is one member's own: off to begin with, kept, and refused to a pl
   assert.equal(campaigns.getMemberSpoilerShield(world.campaignId, player.id), "off");
   const caps = (await call(world.owner, "GET", TABLE)).json().caps;
   assert.equal(caps.spoilerShield, "on");
-  assert.equal(caps.steersStory, false);
+  assert.equal(caps.secretStory, false);
   assert.equal(caps.runsTable, true);
   const changed = { userId: world.owner.id };
   assert.deepEqual(payloadForViewer("spoiler_shield_changed", changed, viewerFor(world.campaignId, world.owner.id)), {}, "their own screens are told");
   assert.equal(payloadForViewer("spoiler_shield_changed", changed, viewerFor(world.campaignId, player.id)), null, "nobody else's");
+  world.close();
+});
+
+await test("the campaign's playUnspoiled and the switch at the top of the table are one switch", async () => {
+  const world = await openWorld({ gameSettings: { ttsEnabled: false } });
+  const call = caller(world);
+  world.addHero({ name: "Lead" });
+  const id = world.campaignId;
+  const setting = () => campaigns.getCampaignById(id).gameSettings.playUnspoiled;
+  const caps = () => campaigns.capsFor(campaigns.getCampaignById(id), world.owner.id);
+  const settings = (playUnspoiled) => call(world.owner, "PATCH", "campaigns/[campaignId]/settings", { body: { playUnspoiled } });
+  // A table from before the two were one: only the member's own shield is up.
+  campaigns.setMemberSpoilerShield(id, world.owner.id, "on");
+  assert.ok(isShielded(caps()) && !setting(), "an update takes no shield down");
+  await call(world.owner, "PUT", SHIELD, { body: { on: false } });
+  assert.ok(caps().secretStory);
+  await settings(true);
+  assert.ok(isShielded(caps()));
+  assert.equal(campaigns.getMemberSpoilerShield(id, world.owner.id), "on");
+  await call(world.owner, "PUT", SHIELD, { body: { on: false } });
+  assert.equal(setting(), false, "taken down at the top of the table, it is down");
+  assert.equal(caps().spoilerShield, "lifted");
+  await call(world.owner, "PUT", SHIELD, { body: { on: true } });
+  assert.equal(setting(), true);
+  await settings(false);
+  assert.equal(caps().spoilerShield, "lifted");
+  // An unrelated change says nothing of it.
+  await call(world.owner, "PUT", SHIELD, { body: { on: true } });
+  await call(world.owner, "PATCH", "campaigns/[campaignId]/settings", { body: { ttsEnabled: false } });
+  assert.ok(isShielded(caps()));
+  world.close();
+});
+
+await test("a GM who set up a table the AI narrates has the same switch, and still directs the narrator behind it", async () => {
+  const world = await openWorld({ gameSettings: { ttsEnabled: false } });
+  const call = caller(world);
+  world.addHero({ name: "Lead" });
+  const gm = world.addUser("gm");
+  const id = world.campaignId;
+  campaigns.setCampaignStatus(id, "lobby");
+  campaigns.joinByInviteCode(gm.id, world.campaign().inviteCode);
+  campaigns.setCampaignStatus(id, "active");
+  campaigns.setDmMode(id, "steered", gm.id);
+  assert.equal((await call(gm, "PUT", SHIELD, { body: { on: true } })).status, 200);
+  assert.equal(campaigns.getCampaignById(id).gameSettings.playUnspoiled, false, "the lead's setting is not the GM's to move");
+  assert.equal((await call(gm, "GET", "campaigns/[campaignId]/arc")).status, 403);
+  assert.equal((await call(gm, "GET", "campaigns/[campaignId]/dm/maps")).status, 403);
+  assert.equal((await call(gm, "POST", "campaigns/[campaignId]/director", { body: { absoluteCommand: "A storm rolls in." } })).status, 200);
   world.close();
 });
 
@@ -89,6 +137,7 @@ await test("behind it only places the party has been to are sent, a module's unm
   await call(world.owner, "PUT", SHIELD, { body: { on: true } });
   assert.deepEqual(await names(TABLE), ["Saltmere"], "the list the TV draws");
   assert.deepEqual(await names("campaigns/[campaignId]/overworld"), ["Saltmere"]);
+  assert.deepEqual(await names("campaigns/[campaignId]/export", "?format=json"), ["Saltmere"], "nor a copy of the campaign");
   assert.equal(event(locations.getLocation(far.id)), null, "nor does the stream bring it");
   assert.ok(event(locations.getLocationByName(id, "Saltmere")));
   locations.upsertCurrentLocation({ campaignId: id, name: "Greywatch" });
@@ -149,9 +198,9 @@ await test("behind it a map can be redrawn where the party has been, and nowhere
   locations.setLocationMap(here.id, two, { keepOld: true });
   assert.equal((await redraw(world.owner, here, { version: one.url })).status, 200);
   assert.deepEqual(locations.listKeptMaps(here.id).map((image) => image.url), [two.url], "between two rooms the other stays put by");
-  assert.equal(upload.status, 403, "their own picture still waits for the shield to come down");
-  assert.ok(upload.json().shielded);
-  assert.equal((await call(world.owner, "DELETE", MAP, { params: { locationId: here.id } })).status, 403);
+  assert.equal(upload.status, 200, "their own picture for a place they know is steering");
+  assert.equal((await redraw(world.owner, far, { imageUrl: "/uploads/00000000-0000-4000-8000-000000000000.png" })).status, 404);
+  assert.equal((await call(world.owner, "DELETE", MAP, { params: { locationId: far.id } })).status, 404);
   await call(world.owner, "PUT", SHIELD, { body: { on: false } });
   assert.equal((await redraw(world.owner, far)).status, 409, "lifted, every place again");
   world.close();

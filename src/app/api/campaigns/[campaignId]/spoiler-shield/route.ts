@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
-import { setMemberSpoilerShield } from "@/lib/db/campaigns";
-import { publishEphemeral } from "@/lib/events";
+import { setSpoilerProtection } from "@/lib/db/campaigns";
+import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { requestT } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
@@ -20,7 +20,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ camp
   if (!parsed.success) {
     return Response.json({ error: requestT(request)("Say whether spoiler protection should be on.") }, { status: 400 });
   }
-  setMemberSpoilerShield(campaignId, context.user.id, parsed.data.on ? "on" : "lifted");
+  const gameSettings = setSpoilerProtection(context.campaign, context.user.id, parsed.data.on);
+  if (gameSettings) publishPersisted(campaignId, "campaign_updated", { gameSettings });
   publishEphemeral(campaignId, "spoiler_shield_changed", { userId: context.user.id });
   return Response.json({ on: parsed.data.on });
 }

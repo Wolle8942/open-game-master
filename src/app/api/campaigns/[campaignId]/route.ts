@@ -31,7 +31,7 @@ import { listOpenItemProposals } from "@/lib/db/item-proposals";
 import { offerVisibleTo } from "@/lib/dm/proposal-view";
 import { listOpenDisputes, publicDispute } from "@/lib/db/disputes";
 import { publicItemProposal } from "@/lib/dm/proposal-intercept";
-import { placesReachedByParty, placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesForSeat } from "@/lib/overworld/place-visibility";
 import { listLocations } from "@/lib/db/locations";
 import { listRecentAuditChanges } from "@/lib/db/sheet-audit";
 import { listLiveClockTurns } from "@/lib/db/clock-moves";
@@ -245,7 +245,7 @@ export async function GET(
     auditLog: record.auditLog,
     // A place hidden until the party gets there is the story's alone
     // (src/lib/overworld/place-visibility.ts).
-    locations: caps.secretStory ? listLocations(campaignId) : isShielded(caps) ? placesReachedByParty(listLocations(campaignId)) : placesShownToPlayers(listLocations(campaignId)),
+    locations: caps.secretStory ? listLocations(campaignId) : placesForSeat(listLocations(campaignId), isShielded(caps)),
     chapters: listChaptersForSnapshot(campaignId),
     notes: listNotesVisibleTo(campaignId, seatId, caps.runsTable),
     characterEvents: listRecentCampaignEvents(campaignId, 30),

@@ -58,6 +58,11 @@ export function placesReachedByParty<T extends VisiblePlace>(places: T[]): T[] {
   return withoutPlaces(places, new Set(places.filter((place) => ![place.id, ...tree.descendantsOf(place.id)].some(been)).map((place) => place.id)));
 }
 
+// The places a seat that does not read the GM's side is told of.
+export function placesForSeat<T extends VisiblePlace>(places: T[], shielded: boolean): T[] {
+  return shielded ? placesReachedByParty(places) : placesShownToPlayers(places);
+}
+
 function withoutPlaces<T extends VisiblePlace>(places: T[], hidden: ReadonlySet<string>): T[] {
   if (!hidden.size) return places;
   const hiddenNames = new Set(places.filter((place) => hidden.has(place.id)).map((place) => textKey(place.name)));

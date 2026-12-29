@@ -1,7 +1,7 @@
 import type { Failure } from "@/lib/db/atlas-region";
 import { publishEphemeral } from "@/lib/events";
 import { listLocations } from "@/lib/db/locations";
-import { placesShownToPlayers } from "@/lib/overworld/place-visibility";
+import { placesForSeat } from "@/lib/overworld/place-visibility";
 import { listLoreEntries } from "@/lib/db/lore";
 import { listRealms } from "@/lib/db/realms";
 import { getWorldDoc, saveWorldDoc } from "@/lib/db/world-forge";
@@ -16,14 +16,14 @@ import { isShown, partyAtlas, type PartyAtlas, type PartyMap } from "@/lib/world
 // A pin's fallback label for one reader: a place's name (the Region already
 // shows the place to that member), or a lore entry's title when this
 // reader may open it. Cast members and factions are never named this way.
-function labeller(campaignId: string, userId: string | null, steers: boolean): (ref: string) => string {
+function labeller(campaignId: string, userId: string | null, shielded = false): (ref: string) => string {
   // A place hidden from the players until they get there is not named on
   // their Atlas either (src/lib/overworld/place-visibility.ts).
   const all = listLocations(campaignId);
-  const places = new Map((steers ? all : placesShownToPlayers(all)).map((location) => [location.id, location.name]));
+  const places = new Map(placesForSeat(all, shielded).map((location) => [location.id, location.name]));
   const lore = new Map(
     listLoreEntries(campaignId)
-      .filter((entry) => loreReadableBy(entry, steers, userId))
+      .filter((entry) => loreReadableBy(entry, false, userId))
       .map((entry) => [entry.id, entry.title]),
   );
   return (ref) => {
@@ -40,17 +40,17 @@ function knownRealms(campaignId: string): Map<string, string> {
   return new Map(listRealms(campaignId).filter((realm) => realm.discovered).map((realm) => [realm.id, realm.name]));
 }
 
-// What this member sees. Whoever runs the story reads the same projection,
+// What this member sees; `shielded`, their spoiler shield is up. Whoever runs the story reads the same projection,
 // as the party sees it, never the DM's own fields.
-export function partyAtlasFor(campaignId: string, userId: string, steers: boolean): PartyAtlas {
-  return partyAtlas(getWorldDoc(campaignId), labeller(campaignId, steers ? null : userId, false), new Set(), knownRealms(campaignId));
+export function partyAtlasFor(campaignId: string, userId: string, steers: boolean, shielded = false): PartyAtlas {
+  return partyAtlas(getWorldDoc(campaignId), labeller(campaignId, steers ? null : userId, shielded), new Set(), knownRealms(campaignId));
 }
 
 // The Atlas as an ordinary player reads it: one with no lore written for
 // them by name. The GM's "View as a player" (src/lib/worldforge/
 // player-view-logic.ts) shows this.
 export function ordinaryPlayerAtlas(campaignId: string): PartyAtlas {
-  return partyAtlas(getWorldDoc(campaignId), labeller(campaignId, null, false), new Set(), knownRealms(campaignId));
+  return partyAtlas(getWorldDoc(campaignId), labeller(campaignId, null), new Set(), knownRealms(campaignId));
 }
 
 export type ShowPlan = {
@@ -71,7 +71,7 @@ export function showToParty(campaignId: string, mapId: string, apply: boolean): 
   const atlas = doc.maps.find((entry) => entry.id === mapId);
   if (!atlas) return { error: "That map is not in this world.", status: 404 };
   // An ordinary player: one with no lore written for them by name.
-  const seen = partyAtlas(doc, labeller(campaignId, null, false), new Set([mapId]), knownRealms(campaignId)).maps.find((entry) => entry.id === mapId)!;
+  const seen = partyAtlas(doc, labeller(campaignId, null), new Set([mapId]), knownRealms(campaignId)).maps.find((entry) => entry.id === mapId)!;
   const pins = doc.pins.filter((pin) => pin.mapId === mapId);
   const plan: ShowPlan = {
     map: { id: atlas.id, name: atlas.name },

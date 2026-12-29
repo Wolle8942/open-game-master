@@ -8,16 +8,17 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/lib/locale";
 import { PanelError } from "./PanelKit";
 
-// "Play unspoiled" (issue 1688): the one switch by which the lead of a table
-// the AI runs stops being sent the GM's side and goes on steering. It lives
-// on the lead's desk and in the lobby, the two places that lead already
-// looks for what is theirs alone, and nowhere a person runs or steers the
-// table: that person reads everything (src/lib/dm/viewer.ts capsForRole).
+// "Play unspoiled" (issue 1688), shown as "Spoiler protection": the switch by
+// which whoever steers a table the AI narrates stops being sent the GM's side
+// and goes on steering (src/lib/dm/viewer.ts shieldCaps). It is the same
+// switch as the one at the top of the table (SpoilerShield.tsx), with what it
+// keeps back spelled out: on the lead's desk, and in the lobby, where there is
+// no table yet.
 //
 // Turning it off is the peek, and asks first: what it shows cannot be unseen.
-// Turning it on asks nothing. The switch has no state of its own; the
-// setting rides campaign_updated back, and the lead's screen reads its
-// snapshot again on it (useCampaignStream.ts reloadsSnapshot), so nothing of
+// Turning it on asks nothing. The switch has no state of its own: the
+// answer comes back over the stream (spoiler_shield_changed) and the screen
+// reads its snapshot again (useCampaignStream.ts reloadsSnapshot), so nothing of
 // the GM's side is left on a screen that was just told to hide it.
 export function PlayUnspoiledCard({
   campaignId,
@@ -51,10 +52,10 @@ export function PlayUnspoiledCard({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`/api/campaigns/${campaignId}/settings`, {
-        method: "PATCH",
+      const response = await fetch(`/api/campaigns/${campaignId}/spoiler-shield`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playUnspoiled: next }),
+        body: JSON.stringify({ on: next }),
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -69,9 +70,9 @@ export function PlayUnspoiledCard({
 
   return (
     <div className={cn("panel mb-3 rounded-lg p-3", className)} data-play-unspoiled={on ? "on" : "off"}>
-      <SectionHead title={t("Play unspoiled")} glyph="ui-lock" />
+      <SectionHead title={t("Spoiler protection")} glyph="ui-lock" />
       <div className="flex items-center gap-2 text-xs text-stone-300">
-        <Switch on={on} onChange={(next) => void set(next)} label={t("Play unspoiled")} disabled={busy} />
+        <Switch on={on} onChange={(next) => void set(next)} label={t("Spoiler protection")} disabled={busy} />
         <span aria-live="polite">{on ? t("On: you see what a player sees") : t("Off: you see the Game Master's side")}</span>
       </div>
       <p className="mt-2 text-xs text-stone-400">

@@ -1,5 +1,5 @@
 import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
-import { campaignSeats, setDmMode, updateGameSettings } from "@/lib/db/campaigns";
+import { campaignSeats, setDmMode, setSpoilerProtection, updateGameSettings } from "@/lib/db/campaigns";
 import { isPrimaryDm, narratorIsAi } from "@/lib/dm/viewer";
 import { NO_STORYTELLER_MESSAGE, storyConfigured, storytellerConfigured } from "@/lib/capabilities";
 import { isCustomThemeChoice } from "@/lib/custom-themes/client";
@@ -97,6 +97,10 @@ export async function PATCH(
   });
   if (!gameSettings) {
     return Response.json({ error: "Campaign not found." }, { status: 404 });
+  }
+  // playUnspoiled is the same switch as the one at the top of the table.
+  if (gameSettings.playUnspoiled !== context.campaign.gameSettings.playUnspoiled && gameSettings.dmMode === "ai") {
+    setSpoilerProtection({ ...context.campaign, gameSettings }, context.user.id, gameSettings.playUnspoiled);
   }
   publishPersisted(campaignId, "campaign_updated", {
     gameSettings,
