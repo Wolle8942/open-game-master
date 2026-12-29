@@ -81,6 +81,7 @@ const REGISTRY = {
   "near-names.ts:__odmNearNamesAsked": { kind: PLUMBING, what: "close names the narrator was already asked about: empty, it is asked once more" },
   "map-read.ts:__odmMapReads": { kind: PLUMBING, what: "a table's map read still running: empty, the map stays as it was until the next turn is read" },
   "place-board.ts:__odmBoardReads": { kind: PLUMBING, what: "painted maps being read for a fight, and how often one was tried: empty, a map without a board is read again on a later turn" },
+  "board-voices.ts:__odmBoardVoices": { kind: PLUMBING, what: "which spells a table's board view voices itself: empty, the page plays its own sound until the view says so again" },
   "place-scenery.ts:__odmSceneryReads": { kind: PLUMBING, what: "painted maps being read for their lights and water, and how often one was tried: empty, a map not read yet is read again on a later turn" },
   "map-read.ts:__odmMapInFront": { kind: PLUMBING, what: "the place whose map the table looked at last: empty, a room given a new name in the first turn after a start is painted afresh" },
   "speech-reread.ts:__odmSpeechBackfilled": { kind: PLUMBING, what: "campaigns whose transcript was read again this start: empty, the next table open reads it again, and a line already given keeps its speaker" },

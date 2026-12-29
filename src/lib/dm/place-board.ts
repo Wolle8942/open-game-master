@@ -26,6 +26,7 @@ import { MAP_NEGATIVE } from "@/lib/art-direction";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getBattleMapForEncounter, setBattleMapBackdrop } from "@/lib/db/battle-maps";
 import { getCurrentLocation, getLocation, setMapBoard } from "@/lib/db/locations";
+import { readFurniture, wantsFurniture } from "@/lib/dm/place-furniture";
 import { requestDmMessage } from "@/lib/dm/model";
 import { publishEphemeral } from "@/lib/events";
 import { editStoryImage, imageEditsReady } from "@/lib/image-generate";
@@ -54,7 +55,7 @@ export function pictureFile(url: string): string {
 
 export function readPlaceBoard(campaign: Campaign, locationId: string): Promise<void> {
   const image = getLocation(locationId)?.mapImage;
-  if (!campaign.gameSettings.mapsEnabled || !image || image.board !== undefined || !(isGeneratedImagePath(image.url) || isUploadedImagePath(image.url))) {
+  if (!campaign.gameSettings.mapsEnabled || !image || (image.board !== undefined && !wantsFurniture(locationId)) || !(isGeneratedImagePath(image.url) || isUploadedImagePath(image.url))) {
     return Promise.resolve();
   }
   const reads = (globalThis.__odmBoardReads ??= new Map());
@@ -64,7 +65,8 @@ export function readPlaceBoard(campaign: Campaign, locationId: string): Promise<
   }
   reads.set(image.url, read);
   read.tries += 1;
-  read.running = readBoard(campaign, image)
+  read.running = (image.board === undefined ? readBoard(campaign, image) : Promise.resolve())
+    .then(() => (wantsFurniture(locationId) ? readFurniture(campaign, locationId) : undefined))
     .catch((error: unknown) => console.error("[place-board] the map was not read", error))
     .finally(() => {
       read.running = null;
@@ -125,7 +127,9 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
         return;
       }
       const cleared = await boardOf(empty.url, grid, { ...board, column, row });
-      setMapBoard(campaign.id, image.url, cleared);
+      // Read off the map while the painter was at it, perhaps.
+      const furniture = parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board)?.furniture ?? board.furniture;
+      setMapBoard(campaign.id, image.url, { ...cleared, ...(furniture === undefined ? {} : { furniture }) });
       // Somebody may have put another picture under the fight since.
       const map = getBattleMapForEncounter(encounterId);
       if (map?.backdrop?.path === board.path) {

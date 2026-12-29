@@ -3,6 +3,7 @@ import { pcStyleChoice, showsStyle, stylesFor, type StyleChoice, type StyleOffer
 import type { OptionField } from "@/lib/addons/manifest";
 import type { FxEvent } from "@/lib/battlemap/fx-plan";
 import type { TokenIntent } from "@/lib/battlemap/intent";
+import type { PlaceFurniture } from "@/lib/battlemap/place-furniture-logic";
 import type { PlayerMapView } from "@/lib/battlemap/view-types";
 import { partKnown } from "@/lib/battlemap/part-state";
 import type { ViewPart } from "@/lib/battlemap/view-parts";
@@ -105,6 +106,10 @@ export type BoardSnapshot = {
   // Whether the map has a picture under it; ask for it as the file "backdrop".
   hasBackdrop: boolean;
   scenery?: SceneryPlacement[];
+  // Where the furniture painted on that picture stands and what the floors
+  // are made of, on squares this viewer has explored; absent when nobody has
+  // read it off the picture, and from older hosts.
+  furniture?: PlaceFurniture;
   // What this addon's own generator left on the map, or null.
   view: { data: unknown; files: Array<{ name: string; type: string; bytes: number }> } | null;
   // Where its asset library is served (data folder's public/, which setup
@@ -237,6 +242,7 @@ export function boardSnapshot(
     moveAim: options.moveAim ?? null,
     hasBackdrop: Boolean(view.backdrop),
     ...(!view.backdrop && options.scenery ? { scenery: options.scenery } : {}),
+    ...(view.backdrop && view.furniture ? { furniture: view.furniture } : {}),
     view: own ? { data: own.data, files: own.files.map(({ name, type, bytes }) => ({ name, type, bytes })) } : null,
     assetsUrl: options.assetsUrl ?? `/api/addons/${addonId}/assets/`,
     parts: options.parts ?? [],

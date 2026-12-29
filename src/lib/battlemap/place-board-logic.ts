@@ -20,6 +20,7 @@ import { z } from "zod";
 import { replyJsonObject } from "../reply-json-logic.ts";
 import { stripReasoningArtifacts } from "../story-prompt.ts";
 import { isPlaceBackdrop } from "./backdrop.ts";
+import { placeFurnitureSchema, type PlaceFurniture } from "./place-furniture-logic.ts";
 import { TERRAIN, type MapLight } from "./types.ts";
 
 // What the board of a picture is, kept on the picture (types.ts
@@ -34,6 +35,9 @@ export type PlaceBoard = {
   // Where the board was cut from the map, kept while people are still
   // painted on it: they are taken out when a fight starts there.
   peopled?: { grid: Grid; column: number; row: number };
+  // Where the furniture stands (src/lib/dm/place-furniture.ts), or null when
+  // nothing could be read, so it is not asked again.
+  furniture?: PlaceFurniture | null;
 };
 
 // The picture's width in pixels as a model is shown it. Small enough for
@@ -59,6 +63,8 @@ const boardSchema = z.object({
       row: z.number(),
     })
     .optional(),
+  // Looks alone: one that no longer reads must not cost the fight its board.
+  furniture: placeFurnitureSchema.nullable().optional().catch(null),
 });
 
 export function parsePlaceBoard(stored: unknown): PlaceBoard | null {

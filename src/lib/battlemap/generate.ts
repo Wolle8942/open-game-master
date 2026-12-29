@@ -45,6 +45,9 @@ export type GenerateInput = {
   // One side caught the other unawares (start_encounter's ambush or
   // surprised): it struck from close by.
   ambush?: boolean;
+  // A building is drawn on this board afterwards (building.ts): a town leaves
+  // its square clear of houses for it.
+  building?: boolean;
   // Overrides for a person building a map on purpose: when the DM says "cave,
   // dark" outright, their answer wins over the scene's.
   theme?: MapTheme;
@@ -115,6 +118,15 @@ const SCENE_THEMES: Partial<Record<string, MapTheme>> = {
   underwater: "riverside",
 };
 
+// Streets and houses: a settlement's own ground. The theme stays "field" (open
+// air, the campaign clock's light), as every theme but the scene's own detail
+// does; what stands on it is carveTown's, and what it wears is sceneSkin's.
+const TOWN_SCENES = new Set(["town", "city", "market"]);
+
+export function sceneTown(scene: string | null | undefined): boolean {
+  return Boolean(scene && TOWN_SCENES.has(scene));
+}
+
 // Ground that slows every step: sand, snow, rubble, scree, mud.
 const ROUGH_SCENES = new Set(["desert", "tundra", "ruins", "mine", "mountain", "swamp"]);
 
@@ -153,6 +165,49 @@ function carveFence(tiles: string[], width: number, height: number, rng: () => n
     if (tiles[idx] === TERRAIN.floor) {
       tiles[idx] = TERRAIN.lowwall;
     }
+  }
+}
+
+// A street between two rows of houses, with alleys between them; a market has
+// one row, and stalls on the open square. Houses are solid walls two or three
+// deep along the long edges, so every open tile stays in one piece. With
+// `clear`, the houses keep to the board's rim and only the street's own things
+// (carts, stacked crates) stand on it.
+function carveTown(tiles: string[], width: number, height: number, rng: () => number, scene: string, clear: boolean) {
+  const put = (x: number, y: number, ch: string) => {
+    if (x > 0 && y > 0 && x < width - 1 && y < height - 1 && tiles[tileIndex(width, x, y)] === TERRAIN.floor) {
+      tiles[tileIndex(width, x, y)] = ch;
+    }
+  };
+  const market = scene === "market";
+  const south = !clear && !market;
+  const houses = (y: (depth: number) => number) => {
+    let x = 1;
+    while (x < width - 1) {
+      const front = 4 + Math.floor(rng() * 4);
+      const deep = 1 + Math.floor(rng() * 2);
+      for (let along = x; along < x + front; along += 1) {
+        for (let depth = 1; depth <= deep; depth += 1) {
+          put(along, y(depth), TERRAIN.wall);
+        }
+      }
+      x += front + 1 + Math.floor(rng() * 2);
+    }
+  };
+  if (!clear) {
+    houses((depth) => depth);
+  }
+  if (south) {
+    houses((depth) => height - 1 - depth);
+  }
+  // Two tiles each: something to crouch behind without closing the street.
+  const pieces = market ? 6 : 3;
+  const top = clear ? 2 : 4;
+  for (let n = 0; n < pieces; n += 1) {
+    const x = 2 + Math.floor(rng() * Math.max(1, width - 5));
+    const y = top + Math.floor(rng() * Math.max(1, height - 1 - top - (south ? 4 : 2)));
+    put(x, y, TERRAIN.lowwall);
+    put(x + 1, y, TERRAIN.lowwall);
   }
 }
 
@@ -401,6 +456,8 @@ export function generateBattleMap(input: GenerateInput): GeneratedMap {
     scatterBlobs(tiles, width, height, rng, TERRAIN.wall, 4, 2);
   } else if (theme === "interior") {
     carveInterior(tiles, width, height, rng);
+  } else if (!input.theme && sceneTown(input.scene)) {
+    carveTown(tiles, width, height, rng, input.scene as string, Boolean(input.building));
   } else {
     scatterBlobs(tiles, width, height, rng, TERRAIN.wall, 5, 2);
     scatterBlobs(tiles, width, height, rng, TERRAIN.difficult, 3, 2);

@@ -3,6 +3,7 @@
 // type; a type-only module, so a client may import it freely.
 
 import type { Backdrop } from "@/lib/battlemap/backdrop";
+import type { PlaceFurniture } from "@/lib/battlemap/place-furniture-logic";
 import type { Footprint } from "@/lib/battlemap/footprint";
 import type { MapTheme } from "@/lib/battlemap/generate";
 import type { HealthWord } from "@/lib/battlemap/health-words";
@@ -34,6 +35,9 @@ export type PlayerMapView = {
   // explored tiles, so a picture cannot show a player through the fog that
   // is hiding the terrain (src/lib/battlemap/backdrop.ts).
   backdrop: Backdrop | null;
+  // Where the furniture painted on that picture stands, for addon board views
+  // (src/lib/dm/place-furniture.ts). Absent when nothing was read.
+  furniture?: PlaceFurniture;
   // What the board is painted with when it has no backdrop; empty means the
   // setting and theme decide. Cosmetic, so it is the same for every viewer.
   skin: MapSkin;
