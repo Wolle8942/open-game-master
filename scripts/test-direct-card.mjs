@@ -926,6 +926,7 @@ await test("The call that opens a fight is told whose queued card counts now and
   assert.equal(cardsAtFightStart([], { kind: "pc", characterId: "ilvane", name: "Ilvane Merrow" }), null);
 });
 
+let ranger;
 // A live table, 2026-12-28: the Hand's Hunter's Mark and Hex cards named their
 // own caster as the target and offered no enemy to pick, because the spell's
 // row says "self" of who holds the mark.
@@ -933,8 +934,8 @@ await test("Hunter's Mark and Hex cards ask for an enemy, and the engine marks t
   const { deriveHand } = await import("../src/lib/battlemap/hand.ts");
   const { handReady, intentBody } = await import("../src/lib/battlemap/hand-play.ts");
   const { cardTargets } = await import("../src/lib/battlemap/hand-suggest.ts");
-  const ranger = world.addHero({ name: "Rana", class: "ranger", level: 3, maxHp: 28, abilities: { dex: 16, wis: 14 }, proficiencies: TRAINED, equipment: [{ name: "Shortbow", qty: 1, equipped: true }],
-    spellcasting: { ability: "wis", slots: { 1: { max: 3, used: 0 } }, known: ["Hunter's Mark"], prepared: [], cantrips: [] } });
+  ranger = world.addHero({ name: "Rana", class: "ranger", level: 3, maxHp: 28, abilities: { dex: 16, wis: 14 }, proficiencies: TRAINED, equipment: [{ name: "Shortbow", qty: 1, equipped: true }, { name: "Arrow", qty: 20 }],
+    spellcasting: { ability: "wis", slots: { 1: { max: 3, used: 0 } }, known: ["Hunter's Mark", "Cure Wounds"], prepared: [], cantrips: [] } });
   const warlock = world.addHero({ name: "Wim", class: "warlock", level: 3, maxHp: 24, abilities: { cha: 16 }, equipment: [{ name: "Dagger", qty: 1, equipped: true }],
     spellcasting: { ability: "cha", slots: {}, known: ["Hex"], prepared: [], cantrips: [], pact: { level: 2, max: 2, used: 0 } } });
   for (const [hero, spell, condition] of [[ranger, "Hunter's Mark", "hunter's mark"], [warlock, "Hex", "hexing"]]) {
@@ -961,6 +962,44 @@ await test("Hunter's Mark and Hex cards ask for an enemy, and the engine marks t
     assert.ok(after.conditions.includes(condition), `${spell} holds: ${JSON.stringify(results(model.requests[0]))}`);
     assert.equal(after.conditionMeta[condition].quarry, foes[1].id, `${spell} marks the creature picked`);
   }
+});
+
+// A live table, 2026-12-30: with a target to pick, the mark could no longer be
+// cast before its caster had settled on one.
+await test("A mark can be cast on whoever is attacked next: nobody is marked until the attack, and its target is.", async () => {
+  const { deriveHand } = await import("../src/lib/battlemap/hand.ts");
+  const { handReady, intentBody, composeSentence, nextAttackAim } = await import("../src/lib/battlemap/hand-play.ts");
+  world.patch(ranger.id, { conditions: [], conditionMeta: {}, concentratingOn: null });
+  await kit.endFight();
+  await kit.fight(2);
+  const enemies = world.enemies();
+  kit.place(ranger.id, 5, 5);
+  enemies.forEach((enemy, index) => { kit.setEnemy(enemy.id, { maxHp: 200 }); kit.place(enemy.id, 5 + index, 9); });
+  kit.giveTurn(ranger.id);
+  const hand = deriveHand(world.sheet(ranger.id), { myTurn: true, actionUsed: false, bonusUsed: false, reactionUsed: false, attacksMade: 0 });
+  assert.equal(nextAttackAim(hand.find((entry) => entry.name === "Cure Wounds")), null, "only a mark offers it");
+  const card = hand.find((entry) => entry.name === "Hunter's Mark");
+  const next = nextAttackAim(card);
+  assert.match(card.rules, /\+1d6 weapon damage against the marked quarry/, "the card says what the mark does, not how the GM writes it");
+  assert.equal(handReady(card, next), true);
+  assert.match(composeSentence(card, next), /^I cast Hunter's Mark on whoever I attack next as a bonus action/);
+  const intent = intentBody(card, next);
+  assert.equal(intent.nextAttack, true);
+  assert.equal(intent.targetId, undefined);
+  model.script([reply({ text: "Rana narrows his eyes." })]);
+  await model.turn(world, "Rana casts Hunter's Mark.", ranger.id, ranger.userId, { intent });
+  const first = firstCall(model.requests[0]);
+  assert.equal(first?.name, "cast_buff");
+  assert.equal(first.args.targetEnemyId, undefined);
+  const said = model.requests[0].messages.map((message) => (typeof message.content === "string" ? message.content : "")).join("\n");
+  assert.match(said, /on whoever they attack next: nobody is marked yet/, "the narrator is told nobody is marked");
+  let held = world.sheet(ranger.id);
+  assert.ok(held.conditions.includes("hunter's mark"), JSON.stringify(results(model.requests[0])));
+  assert.equal(held.conditionMeta["hunter's mark"]?.quarry, undefined, "nobody is marked yet");
+  model.script([reply({ text: "The arrow flies." })]);
+  await model.turn(world, "Rana shoots the second dummy.", ranger.id, ranger.userId, { intent: { card: "attack", weapon: "Shortbow", targetKind: "enemy", targetId: enemies[1].id, targetName: enemies[1].displayName } });
+  held = world.sheet(ranger.id);
+  assert.equal(held.conditionMeta["hunter's mark"]?.quarry, enemies[1].id, `the attack placed the mark: ${JSON.stringify(results(model.requests[0]))}`);
 });
 
 model.close();

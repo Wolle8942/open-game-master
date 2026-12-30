@@ -171,6 +171,9 @@ export type HandCard = {
   // Hand of Ultimate Mercy: src/lib/srd/dead-targets.ts): the aim bar offers
   // the dead allies' chips and no others.
   takesTheDead?: boolean;
+  // A card that marks one creature (Hunter's Mark, Hex): beside the enemies,
+  // the aim bar offers whoever its holder attacks next (nextAttackAim).
+  marks?: boolean;
   // A card that takes "a creature you can see" (its spend's sight flag, the
   // one use_resource gates on): the aim bar leaves out the chip of a creature
   // the board says the holder cannot see, or, for "seesHolder", one that
