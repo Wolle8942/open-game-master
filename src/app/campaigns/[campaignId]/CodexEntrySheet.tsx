@@ -63,6 +63,7 @@ export function CodexEntrySheet({
   onRenamed,
   onOpenWorld,
   onMerge,
+  onMergePlace,
 }: {
   campaignId: string;
   steersStory: boolean;
@@ -79,6 +80,8 @@ export function CodexEntrySheet({
   // this person. Offered behind the spoiler shield too, since it shows only
   // what this Codex already lists.
   onMerge?: (id: string) => void;
+  // The same for a place, on a host that merges those too.
+  onMergePlace?: (id: string) => void;
 }) {
   const t = useT();
   const words = useSpanWords();
@@ -175,6 +178,7 @@ export function CodexEntrySheet({
     : [];
   const followLore = (target: LoreLinkTarget) => openLink({ kind: target.kind === "npc" ? "person" : "place", id: target.id, name: target.name });
 
+  const mergeFrom = shown?.kind === "place" ? onMergePlace : onMerge;
   const seen = shown?.seen ?? null;
   const placeOf = (placeId: string | null) => (placeId ? shown?.places.find((place) => place.id === placeId)?.name : undefined) ?? "";
 
@@ -315,7 +319,7 @@ export function CodexEntrySheet({
               </Section>
             ) : null}
 
-            {shown.kind === "person" && onMerge ? (
+            {mergeFrom ? (
               <div className="space-y-1.5">
                 {merged ? (
                   <p className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
@@ -325,8 +329,13 @@ export function CodexEntrySheet({
                     </KitButton>
                   </p>
                 ) : null}
-                <KitButton className="min-h-10" onClick={() => onMerge(shown.id)} disabled={busy !== ""} title={t("When the story lists one person twice under two names")}>
-                  <Merge className="size-3.5" aria-hidden="true" /> {t("Same person as...")}
+                <KitButton
+                  className="min-h-10"
+                  onClick={() => mergeFrom(shown.id)}
+                  disabled={busy !== ""}
+                  title={shown.kind === "place" ? t("When the story lists one place twice under two names") : t("When the story lists one person twice under two names")}
+                >
+                  <Merge className="size-3.5" aria-hidden="true" /> {shown.kind === "place" ? t("Same place as...") : t("Same person as...")}
                 </KitButton>
                 {actionError && !shown.gm ? <PanelError>{actionError}</PanelError> : null}
               </div>

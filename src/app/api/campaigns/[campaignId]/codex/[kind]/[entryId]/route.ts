@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ camp
     parsedKind.data,
     entryId,
   );
-  const merged = entry?.kind === "person" && runsTable(context) ? latestMerge(campaignId, entry.id) : null;
+  const merged = entry && runsTable(context) ? latestMerge(campaignId, entry.id) : null;
   return entry ? Response.json({ entry, ...(merged ? { merged } : {}) }) : Response.json({ error: "There is no such entry." }, { status: 404 });
 }
 

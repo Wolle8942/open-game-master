@@ -300,7 +300,9 @@ export function handleLocationCall(
       // The walk takes its time (scene-time.ts): not a step below decks of a
       // vessel under way, whose hours are the journey's.
       if (args.aboard !== true) {
-        noteMove(campaign, { from: previous, to: location, partOf, distance, byPerson });
+        // The bigger place under the name it is on record by: "Waterdeep" said
+        // of a part of Tiefwasser is a walk inside one city.
+        noteMove(campaign, { from: previous, to: location, partOf: partOf && (getLocationByName(campaign.id, partOf)?.name ?? partOf), distance, byPerson });
       }
     }
   } else {

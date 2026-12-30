@@ -15,7 +15,8 @@ import { KitButton, PanelError } from "./PanelKit";
 // Two Codex entries that are one person ("Theo" and "Theodoric Lamb"):
 // who the other one is, then the name and the portrait that stay. Everything
 // else of both is kept, and the merge can be undone. It names only people the
-// reader's own Codex lists.
+// reader's own Codex lists. Two places ("Tiefwasser" and "Waterdeep") are
+// folded the same way, with the name alone to choose.
 
 type Person = Pick<CodexEntry, "id" | "name" | "picture">;
 
@@ -24,6 +25,7 @@ export function CodexMergeDialog({
   person,
   other: suggested,
   people,
+  place = false,
   onClose,
   onDone,
 }: {
@@ -32,6 +34,8 @@ export function CodexMergeDialog({
   // The other half of a suggested pair; absent, the reader picks them.
   other?: Person;
   people: readonly Person[];
+  // The entries are places.
+  place?: boolean;
   onClose: () => void;
   onDone: (merge: MergeRecord) => void;
 }) {
@@ -63,7 +67,7 @@ export function CodexMergeDialog({
       fetch(`/api/campaigns/${campaignId}/codex/merge`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "merge", keepId: keep.id, mergeId: gone.id, picture: pictured === gone ? "merge" : "keep" }),
+        body: JSON.stringify({ action: "merge", ...(place ? { kind: "place" } : {}), keepId: keep.id, mergeId: gone.id, picture: pictured === gone ? "merge" : "keep" }),
       }),
       t("The two could not be merged, and nothing was changed. Try again."),
     );
@@ -76,10 +80,10 @@ export function CodexMergeDialog({
   }
 
   return (
-    <Sheet open onOpenChange={(next) => (next ? null : onClose())} title={t("Merge two people")}>
+    <Sheet open onOpenChange={(next) => (next ? null : onClose())} title={place ? t("Merge two places") : t("Merge two people")}>
       {!keep || !gone ? (
         <div className="reveal space-y-2.5">
-          <p className="text-xs leading-5 text-stone-300">{t("Who is the same person as {name}?", { name: person.name })}</p>
+          <p className="text-xs leading-5 text-stone-300">{place ? t("Which is the same place as {name}?", { name: person.name }) : t("Who is the same person as {name}?", { name: person.name })}</p>
           <input
             type="search"
             value={query}
@@ -89,19 +93,19 @@ export function CodexMergeDialog({
             className={cn(ui.input, "h-10 text-sm")}
           />
           {choices.length ? (
-            <ul className="max-h-[50vh] space-y-1 overflow-y-auto" aria-label={t("People")}>
+            <ul className="max-h-[50vh] space-y-1 overflow-y-auto" aria-label={place ? t("Places") : t("People")}>
               {choices.map((one) => (
                 <li key={one.id}>
                   <button type="button" onClick={() => setOther(one)} className={cn(ui.cardHover, "motion-press flex min-h-12 w-full items-center gap-3 p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/40")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={one.picture} alt="" loading="lazy" className="size-9 shrink-0 rounded-full border border-amber-500/30 object-cover" />
+                    <img src={one.picture} alt="" loading="lazy" className={cn("size-9 shrink-0 border border-amber-500/30 object-cover", place ? "rounded-lg" : "rounded-full")} />
                     <span className="min-w-0 truncate text-sm text-amber-100">{one.name}</span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-stone-400">{t("Nobody by that name.")}</p>
+            <p className="text-xs text-stone-400">{place ? t("No place by that name.") : t("Nobody by that name.")}</p>
           )}
         </div>
       ) : (
@@ -113,16 +117,20 @@ export function CodexMergeDialog({
               </Option>
             ))}
           </Choice>
-          <Choice legend={t("Which portrait stays?")}>
-            {pair.map((one) => (
-              <Option key={one.id} group="codex-merge-face" checked={pictured === one} onPick={() => setFace(one.id)}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={one.picture} alt={t("Portrait of {name}", { name: one.name })} className="mx-auto size-24 rounded-full border border-amber-500/30 object-cover" />
-              </Option>
-            ))}
-          </Choice>
+          {place ? null : (
+            <Choice legend={t("Which portrait stays?")}>
+              {pair.map((one) => (
+                <Option key={one.id} group="codex-merge-face" checked={pictured === one} onPick={() => setFace(one.id)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={one.picture} alt={t("Portrait of {name}", { name: one.name })} className="mx-auto size-24 rounded-full border border-amber-500/30 object-cover" />
+                </Option>
+              ))}
+            </Choice>
+          )}
           <p className="text-xs leading-5 text-stone-400">
-            {t("Bonds, facts, spoken lines and voice are kept, and the story may go on using both names. You can undo this from the entry.")}
+            {place
+              ? t("Everything inside both places, their maps and who is there are kept, and the story may go on using both names. You can undo this from the entry.")
+              : t("Bonds, facts, spoken lines and voice are kept, and the story may go on using both names. You can undo this from the entry.")}
           </p>
           {error ? <PanelError>{error}</PanelError> : null}
           <div className="flex justify-end gap-1.5">
