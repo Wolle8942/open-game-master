@@ -48,7 +48,7 @@ export default {
     const box = await picture.boundingBox();
     check(box && box.width >= (viewport === "phone" ? 350 : 800), `shown large (${box?.width})`);
     await t.shot("large");
-    // Whoever runs the table may have an NPC's face painted again. Refused,
+    // Every seat may have an NPC's face painted again. Refused,
     // the button says so and can be pressed again.
     const again = dialog.getByTestId("repaint-face");
     check((await again.count()) === 1, "an NPC's face offers a new portrait");

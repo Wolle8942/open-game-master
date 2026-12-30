@@ -1,4 +1,4 @@
-import { isErrorResponse, requireTableAuthority } from "@/lib/campaign-api";
+import { isErrorResponse, requireMember } from "@/lib/campaign-api";
 import { imagesAvailable } from "@/lib/capabilities";
 import { getNpcById } from "@/lib/db/npcs";
 import { repaintKnown } from "@/lib/dm/known-portraits";
@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 
 // POST paints a known NPC's face again, from what the story has told the
 // table and never the GM's notes (src/lib/dm/known-portraits.ts). It answers
-// with nothing about them, so whoever runs the table may ask with their
-// spoiler shield up. The face stays until the new one takes its place.
+// with nothing about them and paints only what the party has read, so every
+// seat may ask: at a table the AI narrates, the one who sees that a face is
+// wrong is a player on a phone. The face stays until the new one takes its place.
 export async function POST(request: Request, { params }: { params: Promise<{ campaignId: string; npcId: string }> }) {
   const { campaignId, npcId } = await params;
-  const context = await requireTableAuthority(campaignId, request);
+  const context = await requireMember(campaignId, request);
   if (isErrorResponse(context)) {
     return context;
   }

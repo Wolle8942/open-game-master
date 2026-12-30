@@ -196,6 +196,7 @@ export function CodexEntrySheet({
               <FacePortrait
                 src={shown.picture}
                 name={shown.name}
+                npcId={shown.kind === "person" ? shown.id : undefined}
                 width={1024}
                 label={shown.kind === "person" ? undefined : t("Enlarge the picture of {name}", { name: shown.name })}
                 className={cn("shrink-0 border border-amber-500/30", shown.kind === "person" ? "size-20 rounded-full" : "h-20 w-32 rounded-lg")}

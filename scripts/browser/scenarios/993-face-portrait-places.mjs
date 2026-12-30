@@ -26,6 +26,13 @@ export default {
       await eventually(async () => (await large.count()) === 0, { label: "the portrait closes" });
     };
 
+    // This server paints nothing; said to have a painter, it offers the
+    // button for a new face.
+    await page.route("**/api/capabilities", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, images: { ...body.images, configured: true } } });
+    });
     await t.open(`/campaigns/${ids.facePortraitTables[viewport]}`);
 
     // The codex entry.
@@ -42,6 +49,7 @@ export default {
     await t.shot("codex");
     await t.tap(face("Marla Venn", entry));
     await opened("Marla Venn");
+    check((await large.getByTestId("repaint-face").count()) === 1, "her face can be painted again from here");
     await t.shot("codex-large");
     await beside();
     check(await entry.isVisible(), "the entry stays open under it");

@@ -10,6 +10,7 @@
 // the story's own passages about them, with the people and gender their
 // stand-in already shows. Their role, trait and personality are the
 // storyteller's notes and may hold a secret, so none of them is used.
+import { codexPictureWords } from "@/lib/codex/codex";
 import { getCampaignById, type Campaign } from "@/lib/db/campaigns";
 import { getDatabase } from "@/lib/db/core";
 import { listCastNpcs, type Npc } from "@/lib/db/npcs";
@@ -19,8 +20,9 @@ import { requestUtilityMessage } from "@/lib/dm/model";
 import { normalizeSpokenLines } from "@/lib/dm/speech";
 import { imageProducerReady } from "@/lib/image-generate";
 import { parseImageEnglish } from "@/lib/image-english-logic";
+import { textKey } from "@/lib/language/text-logic";
 import { arcTextTimeoutMs } from "@/lib/model-client";
-import { queueNpcPortrait } from "@/lib/portrait";
+import { queueNpcPortrait, type PaintedLooks } from "@/lib/portrait";
 import { configuredDefaultStorySettings } from "@/lib/runtime-defaults";
 import { stripReasoningArtifacts } from "@/lib/story-prompt";
 
@@ -29,7 +31,10 @@ import { stripReasoningArtifacts } from "@/lib/story-prompt";
 // without filling the queue its scenes and maps share.
 const AT_ONCE = 2;
 
-const PASSAGES = 6;
+// The first passages describe a person; the latest hold what came out since,
+// a neighbour who turns out to be a machine.
+const FIRST_PASSAGES = 4;
+const LATEST_PASSAGES = 8;
 const PASSAGE_CHARS = 700;
 // How far back the words before a first naming are read.
 const BEFORE = 2;
@@ -92,30 +97,33 @@ export function passagesAbout(campaignId: string, npc: Pick<Npc, "id" | "name" |
       .all(campaignId) as Array<{ content: string; speech_json: string | null; created_at: string }>
   ).map((row) => ({ ...row, paragraphs: row.content.split(/\n\s*\n/) }));
   const met = Date.parse(npc.metAt);
+  // "Annas Laden": German owns a thing with a bare s.
+  const names = [{ name: npc.name }, { name: `${npc.name}s` }];
   const about: string[] = [];
   let before: string[] | null = null;
   let sinceMet = false;
   rows.forEach((row, index) => {
     const theirs = linesOf(row.speech_json, npc.id);
-    const at = row.paragraphs.findIndex(
-      (text) => namesHeard([npc], [heardKey(text, [])]).length > 0 || theirs.some((line) => text.includes(line)),
+    const spots = row.paragraphs.flatMap((text, spot) =>
+      namesHeard(names, [heardKey(text, [])]).length > 0 || theirs.some((line) => text.includes(line)) ? [spot] : [],
     );
-    if (at < 0) {
+    if (!spots.length) {
       return;
     }
+    const at = Math.min(...spots);
     sinceMet ||= !Number.isFinite(met) || theirs.length > 0 || Date.parse(row.created_at) >= met;
     if (!before) {
       before = [...rows.slice(Math.max(0, index - BEFORE), index).flatMap((earlier) => earlier.paragraphs), ...row.paragraphs.slice(0, at)]
         .slice(-BEFORE_PARAGRAPHS)
         .map((text) => text.slice(0, PASSAGE_CHARS));
     }
-    // Their paragraph with its neighbours: the look may come a breath before
-    // the name or a breath after it.
-    about.push(row.paragraphs.slice(Math.max(0, at - 1), at + 2).map((text) => text.slice(0, PASSAGE_CHARS)).join("\n"));
+    // Their paragraphs with their neighbours: the look may come a breath
+    // before the name or a breath after it.
+    about.push(row.paragraphs.filter((_, spot) => spots.some((one) => Math.abs(one - spot) <= 1)).map((text) => text.slice(0, PASSAGE_CHARS)).join("\n"));
   });
   return {
     before: before ?? [],
-    about: about.length > PASSAGES ? [...about.slice(0, PASSAGES - 2), ...about.slice(-2)] : about,
+    about: about.length > FIRST_PASSAGES + LATEST_PASSAGES ? [...about.slice(0, FIRST_PASSAGES), ...about.slice(-LATEST_PASSAGES)] : about,
     sinceMet,
   };
 }
@@ -132,25 +140,29 @@ function linesOf(speechJson: string | null, npcId: string): string[] {
 }
 
 export const LOOKS_SYSTEM =
-  'You prepare text for an image generator that paints one person\'s portrait and reads only English. You get a JSON object with a person\'s name, their gender where it is known, "about" (passages of a tabletop RPG story that name them or that they speak in) and "before" (what the table read just before they were first named, where they may appear without a name). Reply with only a JSON object {"looks": "..."}: at most 80 words of plain English on what that person visibly looks like. Begin with their age ("a woman of about seventy"), then what kind of being they are if not human, build, face, skin, hair, clothing, expression. Keep every unflattering thing the story says, in words as strong as its own: wrinkles, scars, dirt, missing teeth, rags, a bent back. Never soften it and never add beauty, youth, armor or finery the story does not give them. Use "before" only for what is clearly this person. Leave out names, other people, events and secrets. Where the passages do not give the age or the clothing, choose what fits how they are spoken of and how they live (someone called old is old); where they say nothing at all, describe a plain, everyday person of middle age in simple clothes.';
+  'You prepare text for an image generator that paints one person\'s portrait and reads only English. You get a JSON object with a person\'s name, their gender where it is known, "about" (passages of a tabletop RPG story that name them or that they speak in) and "before" (what the table read just before they were first named, where they may appear without a name) and "known" (what the party has written down about them). Passages run from first to latest. Reply with only a JSON object {"being": "...", "looks": "..."}. "being" is what kind of being they are, in two to six words: "human", "wood elf", "clockwork construct of brass and wood", "ghost". Where a later passage or "known" reveals that they are not what they first seemed, "being" and "looks" show what they really are; an out-of-character note of the game master that corrects them wins over everything else. "being" is "human" when nothing says otherwise. "looks" is at most 80 words of plain English on what that person visibly looks like. Begin with their age ("a woman of about seventy"), then build, face, skin, hair, clothing, expression. For a construct, creature or spirit describe its own body instead (materials, joints, plates, glow, wear) and give it no human skin, hair or age the story does not mention. Keep every unflattering thing the story says, in words as strong as its own: wrinkles, scars, dirt, missing teeth, rags, a bent back. Never soften it and never add beauty, youth, armor or finery the story does not give them. Use "before" only for what is clearly this person. Leave out names, other people, events and secrets. Where the passages do not give the age or the clothing, choose what fits how they are spoken of and how they live (someone called old is old); where nothing is said of a human at all, describe a plain, everyday person of middle age in simple clothes.';
 
-// Their looks in English, asked for a second time when the first reply cannot
+// What they are and how they look, in English, asked for a second time when the first reply cannot
 // be read. A second failure throws, so the job fails rather than keeping a
 // face that has nothing to do with them.
-async function looksFromStory(campaign: Campaign, npc: Npc): Promise<string> {
+async function looksFromStory(campaign: Campaign, npc: Npc): Promise<PaintedLooks> {
   const { before, about } = passagesAbout(campaign.id, npc);
+  // The party's own page on them, never a secret or a GM's note.
+  const known = codexPictureWords(campaign, "person", npc.id);
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { message, error } = await requestUtilityMessage(
       campaign.settings,
       [
         { role: "system", content: LOOKS_SYSTEM },
-        { role: "user", content: JSON.stringify({ name: npc.name, gender: npc.gender, before, about }) },
+        { role: "user", content: JSON.stringify({ name: npc.name, gender: npc.gender, before, about, known }) },
       ],
       { meta: { task: "npc_looks" }, timeoutMs: arcTextTimeoutMs(), thinking: false },
     );
-    const reply = error ? null : parseImageEnglish(stripReasoningArtifacts(String(message?.content ?? "")), ["looks"]);
+    const text = error ? "" : stripReasoningArtifacts(String(message?.content ?? ""));
+    const reply = parseImageEnglish(text, ["looks"]);
     if (reply) {
-      return reply.looks.slice(0, 700);
+      const being = parseImageEnglish(text, ["being"])?.being.slice(0, 80) ?? "";
+      return { being: textKey(being) === "human" ? "" : being, looks: reply.looks.slice(0, 700) };
     }
   }
   throw new Error("The looks for the portrait could not be read from the story.");
@@ -169,14 +181,25 @@ function paintFromStory(campaign: Campaign, npc: Npc, queue: typeof queueNpcPort
   });
 }
 
-// A new face for one person the table knows, asked for by whoever runs it
-// from the portrait itself. False when the story has not shown them yet, so
+declare global {
+  var __odmFacesRepainted: Map<string, number> | undefined;
+}
+
+// A second press, or a second seat's, this soon asks for the same picture.
+const REPAINT_AGAIN_MS = 60_000;
+
+// A new face for one person the table knows, asked for at the table from the
+// portrait itself. False when the story has not shown them yet, so
 // there is nothing to paint from.
 export function repaintKnown(campaign: Campaign, npc: Npc, queue: typeof queueNpcPortrait = queueNpcPortrait): boolean {
   if ((!npc.metAt && !npc.heardAt) || !passagesAbout(campaign.id, npc).about.length) {
     return false;
   }
-  paintFromStory(campaign, npc, queue);
+  const asked = (globalThis.__odmFacesRepainted ??= new Map());
+  if (Date.now() - (asked.get(npc.id) ?? 0) >= REPAINT_AGAIN_MS) {
+    asked.set(npc.id, Date.now());
+    paintFromStory(campaign, npc, queue);
+  }
   return true;
 }
 

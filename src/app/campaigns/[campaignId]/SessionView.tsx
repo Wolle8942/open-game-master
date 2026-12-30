@@ -1583,7 +1583,7 @@ export function SessionView({
   // Only where a new face can come of it: this host has the route and a
   // painter, and the table has its people painted.
   const canRepaint =
-    runsTable && campaign?.settings.npcPortraits && campaign.settings.imageGenerationEnabled && offersImages(capabilities) && hostOffers(capabilities, "repaintFace");
+    campaign?.settings.npcPortraits && campaign.settings.imageGenerationEnabled && offersImages(capabilities) && hostOffers(capabilities, "repaintFace");
 
   return (
     <ShareCampaignProvider value={shareWhere}>

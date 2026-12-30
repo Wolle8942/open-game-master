@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useT } from "@/lib/locale";
 import { useRepaintCampaign } from "./repaint-context";
 
-// "Paint a new portrait" under an NPC's enlarged face, for whoever runs the
-// table: a face that does not fit the story is painted again from what the
+// "Paint a new portrait" under an NPC's enlarged face, for every seat:
+// a face that does not fit the story is painted again from what the
 // party has read. The new one arrives with the cast and takes this one's
 // place, so the button only waits for the picture above it to change.
 export function RepaintFace({ npcId, src }: { npcId: string; src: string }) {

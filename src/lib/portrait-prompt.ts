@@ -22,6 +22,11 @@ const PICKED_FINISH = "Plain dark background";
 export const TRUE_FACE =
   "A believable individual with exactly the age, build and flaws described, natural uneven features, not idealized, not glamorous, not a fashion model";
 
+// The same for someone who is no human: "believable" and "natural features"
+// would hand a construct a human face.
+const trueBeing = (being: string) =>
+  `Unmistakably a ${being}, not a human and not a human in costume, with exactly the make, wear and flaws described, not humanized, not idealized, not glamorous`;
+
 // The style leads, as a scene's does (art-direction.ts scenePrompt): image
 // models weigh the first words most, and a CLIP encoder cuts a long prompt
 // off at the end, so the backstory is what goes first, never the look.
@@ -83,10 +88,13 @@ export type NpcLook = {
   trait: string;
   // The engine's own English adjectives (describePersonality).
   personality: string;
+  // What they are when the story says they are not human ("clockwork
+  // construct"); it stands in place of the recorded people.
+  being?: string;
 };
 
 export function npcPortraitPrompt(npc: NpcLook, style = "", { picked = false }: StyleOptions = {}): string {
-  return [style.trim(), FRAME, npcIdentity(npc), npc.trait, npc.personality, TRUE_FACE, picked ? PICKED_FINISH : FINISH]
+  return [style.trim(), FRAME, npcIdentity(npc.being ? { ...npc, race: npc.being } : npc), npc.trait, npc.personality, npc.being ? trueBeing(npc.being) : TRUE_FACE, picked ? PICKED_FINISH : FINISH]
     .filter(Boolean)
     .join(". ");
 }

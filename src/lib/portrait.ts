@@ -239,6 +239,10 @@ export function queueCompanionPortrait(
   });
 }
 
+// What the story shows of someone, in English. `being` is what they are when
+// that is not a human ("clockwork construct"), else "".
+export type PaintedLooks = { being: string; looks: string };
+
 // A face for an NPC the DM wrote. Same serial media queue as every other
 // render (one iGPU, shared with the DM model), and the same copy into
 // public/uploads so the stored path is one /api/upload could have written.
@@ -264,16 +268,16 @@ export function queueNpcPortrait(
     personality: string;
     // Their looks in English, found when the job runs, in place of the trait
     // (src/lib/dm/known-portraits.ts).
-    looks?: () => Promise<string>;
+    looks?: () => Promise<PaintedLooks>;
   },
 ): void {
   const direction = faceDirection(campaign);
   void whenImagesAvailable(() =>
     enqueueMediaJob(`npc portrait ${npc.id}`, async () => {
       try {
-        const looks = await npc.looks?.();
+        const seen = await npc.looks?.();
         const { trait, role, look } = await toEnglishForImage(campaign, { trait: npc.trait, role: npcRoleLabel(npc.role), look: lookToRewrite(direction) });
-        const prompt = npcPortraitPrompt({ gender: npc.gender, race: raceWords(npc.race), role, trait: looks ?? trait, personality: npc.personality }, lookFrom(direction, look), direction);
+        const prompt = npcPortraitPrompt({ gender: npc.gender, race: raceWords(npc.race), role, trait: seen?.looks ?? trait, personality: npc.personality, being: seen?.being }, lookFrom(direction, look), direction);
         const settings = configuredDefaultStorySettings();
         const image = await generateStoryImage(settings, {
           prompt,
