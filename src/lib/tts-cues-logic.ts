@@ -22,7 +22,10 @@ function clipCues(request: SpeechRequest, begins: number, seconds: number, lines
   }
   const second = (offset: number) => begins + (seconds * offset) / Math.max(1, request.text.length);
   const cues: SpeechCue[] = [{ at: begins, id: "" }];
-  for (const { start, end, spoken } of quotedLines(request.text, lines)) {
+  // One of several quotes of the same words is counted over the passage,
+  // which a clip is only a part of.
+  const whole = lines.filter((entry) => !entry.nth);
+  for (const { start, end, spoken } of quotedLines(request.text, whole)) {
     const id = idOf(spoken?.speaker);
     if (id) {
       cues.push({ at: second(start), id }, { at: second(end), id: "" });

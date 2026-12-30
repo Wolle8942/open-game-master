@@ -73,7 +73,10 @@ export type SpeechSegment = { kind: "prose"; text: string } | { kind: "speech"; 
 // One attributed line of a message, by its words: the key a variant or an
 // edit keeps for every line it leaves unchanged. `how` is how it is said
 // (delivery-logic.ts), for the narration voices, when the claims reader told.
-export type SpokenLine = { line: string; speaker: Speaker; how?: Delivery };
+// `nth` is set only when two people of one passage say the very same words
+// ("Einverstanden", sagt Pike. "Einverstanden", sagt auch Mara.): which of those
+// quotes this one is, counted from 1. Without it a line stands for them all.
+export type SpokenLine = { line: string; speaker: Speaker; how?: Delivery; nth?: number };
 
 // A sentence that hands the floor straight to the line after it: a known
 // name, a word or two, and the comma or colon before the line ("Pike
@@ -532,12 +535,18 @@ export function segmentsOf(text: string, lines: readonly SpokenLine[]): SpeechSe
 
 // Every quoted line of a passage where it stands, marks included, with the
 // stored line whose words it holds, if any.
-export function quotedLines(text: string, lines: readonly SpokenLine[]): Array<{ start: number; end: number; words: string; spoken: SpokenLine | undefined }> {
-  const byWords = new Map(lines.map((entry) => [entry.line, entry]));
-  const bySound = new Map(lines.map((entry) => [spokenKey(entry.line), entry]));
+export function quotedLines<L extends { line: string; nth?: number }>(text: string, lines: readonly L[]): Array<{ start: number; end: number; words: string; spoken: L | undefined }> {
+  const every = lines.filter((entry) => !entry.nth);
+  const byWords = new Map(every.map((entry) => [entry.line, entry]));
+  const bySound = new Map(every.map((entry) => [spokenKey(entry.line), entry]));
+  const oneOf = new Map(lines.flatMap((entry) => (entry.nth ? [[`${entry.nth} ${spokenKey(entry.line)}`, entry] as const] : [])));
+  const heard = new Map<string, number>();
   return [...text.matchAll(QUOTE)].map((match) => {
     const words = quotedText(match);
-    return { start: match.index, end: match.index + match[0].length, words, spoken: byWords.get(words) ?? bySound.get(spokenKey(words)) };
+    const key = spokenKey(words);
+    const nth = (heard.get(key) ?? 0) + 1;
+    heard.set(key, nth);
+    return { start: match.index, end: match.index + match[0].length, words, spoken: oneOf.get(`${nth} ${key}`) ?? byWords.get(words) ?? bySound.get(key) };
   });
 }
 
@@ -614,8 +623,9 @@ export function unnamedSpeakerLines(text: string, lines: readonly SpokenLine[], 
 // edit or a take switched back to keeps the speakers of the lines it did not
 // change, and the new text's lines that are new.
 export function mergeLines(earlier: readonly SpokenLine[], fresh: readonly SpokenLine[]): SpokenLine[] {
-  const known = new Set(earlier.map((entry) => entry.line));
-  return [...earlier, ...fresh.filter((entry) => !known.has(entry.line))];
+  const keyed = (entry: SpokenLine) => `${entry.nth ?? ""} ${entry.line}`;
+  const known = new Set(earlier.map(keyed));
+  return [...earlier, ...fresh.filter((entry) => !known.has(keyed(entry)))];
 }
 
 // A player's Say (the composer's Say mode) as one quoted line. Words that
@@ -668,6 +678,7 @@ export function normalizeSpokenLines(raw: unknown): SpokenLine[] {
       return [];
     }
     const how = normalizeDelivery(record.how);
-    return [{ line: record.line.slice(0, 600), ...(how ? { how } : {}), speaker: { kind, id: typeof speaker.id === "string" ? speaker.id.slice(0, 64) : "", name } }];
+    const nth = typeof record.nth === "number" && Number.isInteger(record.nth) && record.nth > 0 ? record.nth : undefined;
+    return [{ line: record.line.slice(0, 600), ...(how ? { how } : {}), ...(nth ? { nth } : {}), speaker: { kind, id: typeof speaker.id === "string" ? speaker.id.slice(0, 64) : "", name } }];
   });
 }

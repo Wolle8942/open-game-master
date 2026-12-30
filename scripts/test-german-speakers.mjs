@@ -20,11 +20,12 @@ const previousCwd = process.cwd();
 process.chdir(dir);
 register("./lib/register-alias.mjs", import.meta.url);
 
-const { germanSpeakers, newSpeakerMemory } = await import("../src/lib/dm/german-speakers-logic.ts");
-const { quotedLines } = await import("../src/lib/dm/speech.ts");
+const { germanLines, germanSpeakers, newSpeakerMemory } = await import("../src/lib/dm/german-speakers-logic.ts");
+const { normalizeSpokenLines, quotedLines } = await import("../src/lib/dm/speech.ts");
 const { enqueueNarrationAudio } = await import("../src/lib/tts.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { voiceRoster, setRosterVoice } = await import("../src/lib/tts-roster.ts");
+const { modelTextLines } = await import("../src/lib/dm/speech-lines.ts");
 const { libraryVoice } = await import("../src/lib/voice-library.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign } = await import("../src/lib/db/campaigns.ts");
@@ -46,8 +47,10 @@ const PEOPLE = [
 // Each quoted line's speaker, "-" for the narrator, "*" after a stranger.
 const heard = (text, people = PEOPLE, memory = newSpeakerMemory(), lines = []) => {
   const found = germanSpeakers(text, lines, people, memory);
+  const times = new Map();
   return quotedLines(text, lines).map(({ words }) => {
-    const entry = found.find((candidate) => candidate.line === words);
+    times.set(words, (times.get(words) ?? 0) + 1);
+    const entry = found.find((candidate) => candidate.line === words && (candidate.nth ?? times.get(words)) === times.get(words));
     return entry ? `${entry.heard.speaker.name}${entry.heard.role ? "*" : ""}` : "-";
   });
 };
@@ -93,7 +96,7 @@ await test("a player's character, a thing, a crowd and a bare voice stay the nar
     ["Die Wachen sehen sich an. „Lasst sie durch.“", "-"],
     ["„Wer da?“, fragt eine raue Stimme.", "-"],
     ["„Lauft“, sagst du zum Priester.", "-"],
-    ["„Ja“, sagt der Priester. „Ja“, sagt die Wache.", "-", "-"],
+    ["„Ja“, sagt der Priester. „Ja“, sagt die Wache.", "Priester*", "Wache*"],
   ]);
 });
 
@@ -172,6 +175,33 @@ await test("what is written is the narrator's, whoever spoke before it", () => {
   ]);
 });
 
+const npc = (name) => {
+  const { kind, id, name: known } = CROWD.find((person) => person.name === name);
+  return { kind, id, name: known };
+};
+// The faces of a passage's quotes once the reader's lines are held to it.
+const settled = (text, read) => quotedLines(text, germanLines(text, read.map(([line, name]) => ({ line, speaker: npc(name) })), CROWD)).map(({ spoken }) => spoken?.speaker.name ?? "-");
+
+await test("two people who say the same words are two people", () => {
+  const text = "„Einverstanden“, knurrt Pike.\n\nSilas hat bei „Fass“ kurz zu Venn geschaut, der still dasteht, und fragt lieber nicht nach. „Einverstanden“, sagt auch er. „Ich zahle.“";
+  assert.deepEqual(settled(text, [["Einverstanden", "Pike"], ["Ich zahle.", "Silas"]]), ["Pike", "-", "Silas", "Silas"]);
+  assert.deepEqual(heard(text, CROWD), ["Pike", "-", "Silas", "Silas"], "and so the voices read it on their own");
+  assert.deepEqual(settled("„Ja“, sagt Pike. „Ja“, sagt Mara.", [["Ja", "Mara Holt"]]), ["Pike", "Mara Holt"]);
+  assert.deepEqual(normalizeSpokenLines(JSON.parse(JSON.stringify([{ line: "Ja", nth: 2, speaker: npc("Pike") }]))), [{ line: "Ja", nth: 2, speaker: npc("Pike") }], "kept with the message");
+});
+
+await test("a reader's speaker the paragraph never brings up gives way to who \"er\" can mean", () => {
+  const read = [["Gut", "Pike"]];
+  assert.deepEqual(settled("Silas sieht Venn an und nickt. „Gut“, sagt er.", read), ["Silas"]);
+  assert.deepEqual(settled("Silas sieht Venn an und nickt.\n\n„Gut“, sagt er.", read), ["Silas"]);
+  assert.deepEqual(settled("Ein Wächter tritt vor. „Gut“, sagt er.", read), ["-"], "a stranger has no face");
+  // The reader stands wherever the words do not say otherwise.
+  assert.deepEqual(settled("Pike sieht Silas an. Silas nickt. „Gut“, sagt er.", read), ["Pike"]);
+  assert.deepEqual(settled("Mara nickt. „Gut“, sagt er.", read), ["Pike"]);
+  assert.deepEqual(settled("Silas nickt. „Gut“ – und geht.", read), ["Pike"]);
+  assert.deepEqual(settled("„Gut“, sagt er.", read), ["Pike"]);
+});
+
 await test("somebody with a note in their hand still speaks", () => {
   readsIn([
     ["Mara faltet den Brief auf. „Merkwürdig.“", "Mara Holt"],
@@ -235,6 +265,19 @@ await test("two strangers are heard in two voices that fit, and keep them", asyn
   const priest = voiceRoster(id).find((entry) => entry.name === "Priester");
   setRosterVoice(id, priest, { voiceId: "5KvpaGteYkNayiswuX2h", speed: 1 });
   assert.equal((await tell("„Lebt wohl“, sagt der Priester."))["Lebt wohl"], "5KvpaGteYkNayiswuX2h");
+});
+
+await test("a turn stores both of them, each with their row", () => {
+  const table = createCampaign(owner.id, { title: "Zwei", description: "", theme: "high-fantasy", maxPlayers: 4, startingLevel: 1, difficulty: "normal" });
+  const [pike, silas] = ["Pike", "Silas"].map((name) => upsertNpc({ campaignId: table.id, name, gender: "Male" }));
+  const text = "„Einverstanden“, knurrt Pike.\n\nSilas nickt. „Einverstanden“, sagt auch er.";
+  const read = [{ line: "Einverstanden", speaker: { kind: "npc", id: pike.id, name: "Pike" } }];
+  const stored = (tableLanguage) => modelTextLines({ ...table, gameSettings: { ...table.gameSettings, tableLanguage } }, text, read);
+  assert.deepEqual(stored("german"), [
+    { line: "Einverstanden", nth: 1, speaker: { kind: "npc", id: pike.id, name: "Pike" } },
+    { line: "Einverstanden", nth: 2, speaker: { kind: "npc", id: silas.id, name: "Silas" } },
+  ]);
+  assert.deepEqual(stored("italian"), read, "another language is read as before");
 });
 
 await test("a stranger the cast takes in by name keeps the voice they had", async () => {

@@ -13,7 +13,7 @@
 // players' own words decide, and the last voice is what is left when they
 // name nobody. Pure.
 
-import { QUOTE, quotedText } from "./speech-prose.ts";
+import { quotedLines } from "./speech.ts";
 
 // What this module reads of a message and of its attributed lines
 // (src/lib/db/messages.ts, src/lib/dm/speech.ts).
@@ -76,11 +76,10 @@ export function conversationInFlight(input: {
   // it made the person before it "who spoke last", so a stranger with no row
   // yet had their question answered by the companion they had just spoken over.
   const dm = input.history[lastDm];
-  const speakers = new Map((dm.speech ?? []).map((line) => [line.line, line.speaker]));
   const voiceName = (speaker: TalkSpeaker | undefined) =>
     speaker && (speaker.kind === "npc" || (speaker.kind === "pc" && input.companionIds.has(speaker.id))) ? speaker.name : "";
-  const said = [...dm.content.matchAll(QUOTE)]
-    .map((match) => speakers.get(quotedText(match)))
+  const said = quotedLines(dm.content, dm.speech ?? [])
+    .map(({ spoken }) => spoken?.speaker)
     // A player's own character is no other side of the talk.
     .filter((speaker) => speaker?.kind !== "pc" || input.companionIds.has(speaker.id));
   if (!said.some(voiceName)) {
