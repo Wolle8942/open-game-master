@@ -926,6 +926,10 @@ export const SERVER_FEATURES = {
   // `reward` and `pay` on a quest's POST and PATCH (quest-reward-logic.ts). An
   // older host drops both unread, so the log offers neither there.
   questPay: true,
+  // The quest log read against the whole story on request (POST
+  // /quests/match, src/lib/dm/quest-check.ts). An older host has no such
+  // route, so the log leaves the button out there.
+  questMatch: true,
   // A pet or a steed named by its player (PATCH /sheet/pet,
   // src/lib/dm/pet-name.ts). An older host has no such route, so a party
   // card's menu leaves "Rename" out there.

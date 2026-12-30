@@ -279,17 +279,17 @@ function finale(ticked = false) {
   assert.deepEqual(steps.map((step) => `${step.quest}/${step.objectiveId}`), ["The Ferry Job/goal", "The Missing Daughter/o2", "A favour owed/"], "open steps of open quests; a quest with no step is its own");
   assert.equal(renderQuestSteps(steps), "Quest: The Ferry Job\n1. Investigate the nightly disappearances at Harrowmere and find out what is pulling people into the water\nQuest: The Missing Daughter\n2. Do it before the drowned bell rings again\nQuest: A favour owed\n3. A favour owed");
 
-  assert.deepEqual(parseQuestCheck('{"done": [{"step": 1, "quote": "a"}, {"step": 9, "quote": "b"}, {"step": 1, "quote": "c"}], "taken": null}', 3), { done: [{ at: 0, quote: "a" }], taken: null, promised: [] }, "a number out of range or said twice is dropped");
-  assert.deepEqual(parseQuestCheck("[2]", 3), { done: [{ at: 1, quote: "" }], taken: null, promised: [] }, "a bare list is claimed with nothing to show for it");
-  assert.deepEqual(parseQuestCheck('```json\n{"done": [], "taken": {"title": "The Alderman\'s Contract", "goal": "Stop the disappearances for Alderman Besskara: 50 gp a head, half paid now"}}\n```', 3).taken, { title: "The Alderman's Contract", goal: "Stop the disappearances for Alderman Besskara: 50 gp a head, half paid now", pay: "" });
-  assert.deepEqual(parseQuestCheck("The party did well.", 3), { done: [], taken: null, promised: [] }, "prose changes no quest");
-  assert.equal(parseQuestCheck('{"done": [], "taken": {"title": "No goal"}}', 3).taken, null);
+  assert.deepEqual(parseQuestCheck('{"done": [{"step": 1, "quote": "a"}, {"step": 9, "quote": "b"}, {"step": 1, "quote": "c"}], "taken": null}', 3), { done: [{ at: 0, quote: "a" }], taken: [], promised: [], told: null, lost: [] }, "a number out of range or said twice is dropped");
+  assert.deepEqual(parseQuestCheck("[2]", 3), { done: [{ at: 1, quote: "" }], taken: [], promised: [], told: null, lost: [] }, "a bare list is claimed with nothing to show for it");
+  assert.deepEqual(parseQuestCheck('```json\n{"done": [], "taken": {"title": "The Alderman\'s Contract", "goal": "Stop the disappearances for Alderman Besskara: 50 gp a head, half paid now"}}\n```', 3).taken[0], { title: "The Alderman's Contract", goal: "Stop the disappearances for Alderman Besskara: 50 gp a head, half paid now", pay: "" });
+  assert.deepEqual(parseQuestCheck("The party did well.", 3), { done: [], taken: [], promised: [], told: null, lost: [] }, "prose changes no quest");
+  assert.deepEqual(parseQuestCheck('{"done": [], "taken": {"title": "No goal"}}', 3).taken, []);
 
   assert.equal(jobAlreadyLogged({ title: "the ferry job", goal: "x" }, log, "english"), true, "the same title");
   assert.equal(jobAlreadyLogged({ title: "The Disappearances", goal: "Investigate the nightly disappearances at Harrowmere" }, log, "english"), true, "the same job under another title");
   assert.equal(jobAlreadyLogged({ title: "The Alderman's Contract", goal: "Stop the disappearances for Alderman Besskara: 50 gp a head, half paid now" }, log, "english"), false, "a contract with its price is a job of its own");
   assert.equal(jobAlreadyLogged({ title: "", goal: "" }, log, "english"), true, "a job with no words is never added");
-  assert.deepEqual(parseQuestCheck('{"done": [2], "taken": null}', 3), { done: [{ at: 1, quote: "" }], taken: null, promised: [] });
+  assert.deepEqual(parseQuestCheck('{"done": [2], "taken": null}', 3), { done: [{ at: 1, quote: "" }], taken: [], promised: [], told: null, lost: [] });
   ok("the quest check lists the open steps, reads its answer strictly, and never adds a job the log already holds");
 }
 

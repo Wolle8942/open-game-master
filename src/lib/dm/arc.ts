@@ -5,6 +5,7 @@ import { getOpenChapter, listChapters, setChapterAct } from "@/lib/db/chapters";
 import { slainFoeNames } from "@/lib/db/encounters";
 import { awardActMilestone } from "@/lib/dm/story-xp";
 import { leaveActHoard } from "@/lib/dm/hoard";
+import { setPlannedArc } from "@/lib/db/quest-arc";
 import { listQuests, retireArcQuests } from "@/lib/db/quests";
 import { hasHumanDm, narratorIsAi } from "@/lib/dm/viewer";
 import { getLatestDmMessage, listMessagesInSeqRange } from "@/lib/db/messages";
@@ -411,7 +412,12 @@ function storeArc(campaignId: string, arc: StoryArc, base: StoryArc | null = nul
   if (!arcExhausted(arc)) {
     notePlanningDone(campaignId);
   }
-  const changed = setStoryArc(campaignId, arc, base);
+  const campaign = getCampaignById(campaignId);
+  // Before the first scene the first thread is the job the premise gives them.
+  const changed =
+    campaign && narratorIsAi(campaign.gameSettings.dmMode) && !hasHumanDm(campaignSeats(campaign))
+      ? setPlannedArc(campaignId, arc, base, !getLatestDmMessage(campaignId))
+      : setStoryArc(campaignId, arc, base);
   if (changed) {
     publishEphemeral(campaignId, "quests_updated", { at: Date.now() });
   }

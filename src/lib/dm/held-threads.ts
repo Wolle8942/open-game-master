@@ -1,8 +1,10 @@
 // The threads the plan keeps off the party's quest log (arc-logic.ts
 // holdSpoilerThreads), opened by the story itself: once a narration has said
 // the name a thread was held for, the quest that names it tells the table
-// nothing new, and it goes on the log.
-import { getCampaignById, setStoryArc } from "@/lib/db/campaigns";
+// nothing new. It becomes a planned quest like the others, which goes on the
+// party's log once they know of it (quest-check.ts).
+import { getCampaignById } from "@/lib/db/campaigns";
+import { setPlannedArc } from "@/lib/db/quest-arc";
 import { releaseThreadsNamedIn, threadHeld } from "@/lib/dm/arc-logic";
 import { publishEphemeral } from "@/lib/events";
 
@@ -16,7 +18,7 @@ export function releaseHeldThreads(campaignId: string, told: string): boolean {
   if (!next) {
     return false;
   }
-  setStoryArc(campaignId, next, arc);
+  setPlannedArc(campaignId, next, arc, false);
   publishEphemeral(campaignId, "quests_updated", { at: Date.now() });
   return true;
 }

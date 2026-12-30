@@ -842,7 +842,7 @@ export function SidePanelRouter({
           ) : storySection === "sessions" ? (
             <SessionsPanel campaignId={campaignId} steersStory={steersStory} />
           ) : storySection === "quests" ? (
-            <QuestsPanel campaignId={campaignId} steersStory={seesGmSide} refreshKey={questsVersion} storyVersion={storyVersion} />
+            <QuestsPanel campaignId={campaignId} steersStory={runsTable} seesGmSide={seesGmSide} aiTable={!humanDmTable} refreshKey={questsVersion} storyVersion={storyVersion} />
           ) : storySection === "timeline" ? (
             <TimelinePanel campaignId={campaignId} refreshKey={`${chapters.length}:${facts.length}:${questsVersion}`} />
           ) : storySection === "transcript" ? (
