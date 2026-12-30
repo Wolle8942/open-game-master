@@ -2,10 +2,13 @@ import { announce } from "@/lib/codex/rename";
 import { codexMarks, markKey, setCodexMark } from "@/lib/db/codex";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { getNpcById, listDismissedMerges, listNpcs, mayBeAbsorbed, mergeNpcs, renameNpc, type Npc } from "@/lib/db/npcs";
+import { getLocation, listLocations } from "@/lib/db/locations";
 import { getWorldDoc, hasWorldDoc, saveWorldDoc } from "@/lib/db/world-forge";
 import { normalizeName } from "@/lib/dm/entity-logic";
 import { closePairs, isReviewError, pairKey, planMerge } from "@/lib/dm/entity-review-logic";
 import { reviveRow, serializeRow, type SnapshotRow } from "@/lib/dm/rollback-logic";
+import { publishEphemeral } from "@/lib/events";
+import { textKey } from "@/lib/language/text-logic";
 import { foldRef } from "@/lib/worldforge/fold-ref";
 import { refOf } from "@/lib/worldforge/model";
 
@@ -19,7 +22,7 @@ import { refOf } from "@/lib/worldforge/model";
 
 // Logs of what happened, and copies kept to put back: their ids stay as
 // written. The marks and the World document are folded by their own rules.
-const NOT_MOVED = new Set([
+export const NOT_MOVED: ReadonlySet<string> = new Set([
   "agent_activity",
   "campaign_events",
   "chapter_snapshots",
@@ -39,11 +42,11 @@ const NOT_MOVED = new Set([
   "world_forge",
 ]);
 
-type Table = { name: string; key: string[]; text: string[] };
+export type Table = { name: string; key: string[]; text: string[] };
 
 // Every table that belongs to a campaign and holds text, read from the
 // database itself, so a table added later is covered the day it is.
-function campaignTables(): Table[] {
+export function campaignTables(): Table[] {
   const db = getDatabase();
   const names = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all() as Array<{ name: string }>;
   return names.flatMap(({ name }) => {
@@ -54,15 +57,15 @@ function campaignTables(): Table[] {
   });
 }
 
-const quoted = (columns: string[]) => columns.map((column) => `"${column}"`);
+export const quoted = (columns: string[]) => columns.map((column) => `"${column}"`);
 
-function rowsWhere(table: string, where: string, ...args: unknown[]): SnapshotRow[] {
+export function rowsWhere(table: string, where: string, ...args: unknown[]): SnapshotRow[] {
   return (getDatabase().prepare(`SELECT * FROM "${table}" WHERE ${where}`).all(...args) as SnapshotRow[]).map(serializeRow);
 }
 
 // ---- what a merge changed ----
 
-type RowChange = {
+export type RowChange = {
   table: string;
   key: Record<string, unknown>;
   // The columns it changed, as they were and as it left them; `after` null
@@ -74,13 +77,13 @@ type RowChange = {
 
 const whereKey = (key: Record<string, unknown>) => quoted(Object.keys(key)).map((column) => `${column} = ?`).join(" AND ");
 
-function readRow(table: string, key: Record<string, unknown>): SnapshotRow | null {
+export function readRow(table: string, key: Record<string, unknown>): SnapshotRow | null {
   return rowsWhere(table, whereKey(key), ...Object.values(key))[0] ?? null;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function changeOf(table: string, key: Record<string, unknown>, before: SnapshotRow | null, after: SnapshotRow | null): RowChange[] {
+export function changeOf(table: string, key: Record<string, unknown>, before: SnapshotRow | null, after: SnapshotRow | null): RowChange[] {
   if (!before || !after) {
     return before || after ? [{ table, key, before, after }] : [];
   }
@@ -209,13 +212,16 @@ export function undoMerge(campaignId: string, mergeId: string): { kept: number; 
     return { error: "That merge was already undone." };
   }
   if (latestMerge(campaignId, row.keep_id)?.id !== row.id) {
-    return { error: "Undo the later merge into this person first." };
+    return { error: "Undo the later merge into this entry first." };
+  }
+  const changes = parseJson<RowChange[]>(row.rows_json, []);
+  if (changes.some((change) => change.table === "locations" && !change.after)) {
+    return undoPlaceMerge(row, changes);
   }
   const keep = getNpcById(row.keep_id);
   if (!keep) {
     return { error: "That entry is gone, so the merge cannot be undone." };
   }
-  const changes = parseJson<RowChange[]>(row.rows_json, []);
   const back = changes.find((change) => change.table === "npcs" && !change.after);
   const taken = listNpcs(campaignId).some((npc) => npc.id === back?.key.id || (npc.id !== keep.id && normalizeName(npc.name) === normalizeName(row.merge_name)));
   if (!back || taken) {
@@ -244,6 +250,47 @@ export function undoMerge(campaignId: string, mergeId: string): { kept: number; 
     return { error: "The undo could not be written, and nothing was changed. Try again." };
   }
   announce(campaignId, [], true);
+  return { kept, keepName: row.keep_name, mergeName: row.merge_name };
+}
+
+// Two places again (merge-places.ts made them one).
+function undoPlaceMerge(row: MergeRow, changes: RowChange[]): { kept: number; keepName: string; mergeName: string } | { error: string } {
+  const db = getDatabase();
+  const campaignId = row.campaign_id;
+  const back = changes.find((change) => change.table === "locations" && !change.after)!;
+  const goneId = String(back.key.id);
+  const places = listLocations(campaignId);
+  if (!places.some((place) => place.id === row.keep_id)) {
+    return { error: "That entry is gone, so the merge cannot be undone." };
+  }
+  if (places.some((place) => place.id === goneId || (place.id !== row.keep_id && textKey(place.name) === textKey(row.merge_name)))) {
+    return { error: `${row.merge_name} is in the campaign again, so the merge cannot be undone.` };
+  }
+  let kept = 0;
+  try {
+    db.transaction(() => {
+      for (const change of [...changes].sort((a, b) => Number(!a.after) - Number(!b.after))) {
+        kept += restore(change) ? 0 : 1;
+      }
+      const now = getLocation(row.keep_id)!;
+      const others = now.aliases.filter((alias) => textKey(alias) !== textKey(row.merge_name));
+      if (others.length !== now.aliases.length) {
+        db.prepare(`UPDATE locations SET aliases_json = ? WHERE id = ?`).run(JSON.stringify(others), now.id);
+      }
+      // The party stands in one place. Where it walked on since the merge, that
+      // is where it stays, whatever the two rows said then.
+      const standing = listLocations(campaignId).filter((place) => place.isCurrent);
+      if (standing.length > 1) {
+        db.prepare(`UPDATE locations SET is_current = 0 WHERE id = ?`).run(goneId);
+      }
+      db.prepare(`UPDATE codex_merges SET undone_at = ?, rows_json = '[]' WHERE id = ?`).run(nowIso(), row.id);
+    })();
+  } catch (error) {
+    console.error(`[codex] ${campaignId}: undoing a merge of places failed (${error instanceof Error ? error.message : "error"})`);
+    return { error: "The undo could not be written, and nothing was changed. Try again." };
+  }
+  announce(campaignId, [], true);
+  publishEphemeral(campaignId, "region_updated", {});
   return { kept, keepName: row.keep_name, mergeName: row.merge_name };
 }
 

@@ -56,12 +56,14 @@ export function CodexPanel({
   const [undoNote, setUndoNote] = useState("");
   // Pairs that may be one person; null for a seat that may not merge them.
   const [suggestions, setSuggestions] = useState<MergeSuggestion[] | null>(null);
-  const [merging, setMerging] = useState<{ id: string; otherId?: string } | null>(null);
+  // The same for places; null from a host that merges only people, too.
+  const [placeSuggestions, setPlaceSuggestions] = useState<MergeSuggestion[] | null>(null);
+  const [merging, setMerging] = useState<{ kind: CodexKind; id: string; otherId?: string } | null>(null);
   const [dismissing, setDismissing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    readLoad<{ entries?: CodexEntry[]; unit?: CodexUnit; mergeSuggestions?: MergeSuggestion[] }>(t, fetch(`/api/campaigns/${campaignId}/codex`), t("The codex")).then((outcome) => {
+    readLoad<{ entries?: CodexEntry[]; unit?: CodexUnit; mergeSuggestions?: MergeSuggestion[]; placeMergeSuggestions?: MergeSuggestion[] }>(t, fetch(`/api/campaigns/${campaignId}/codex`), t("The codex")).then((outcome) => {
       if (cancelled) {
         return;
       }
@@ -69,6 +71,7 @@ export function CodexPanel({
       if (outcome.payload && Array.isArray(outcome.payload.entries)) {
         setEntries(outcome.payload.entries);
         setSuggestions(outcome.payload.mergeSuggestions ?? null);
+        setPlaceSuggestions(outcome.payload.placeMergeSuggestions ?? null);
         setUnit(outcome.payload.unit === "session" ? "session" : "chapter");
       }
     });
@@ -104,14 +107,14 @@ export function CodexPanel({
     setReload((current) => current + 1);
   }
 
-  async function dismiss(pair: MergeSuggestion) {
+  async function dismiss(kind: CodexKind, pair: MergeSuggestion) {
     setDismissing(true);
     const sent = await readWrite(
       t,
       fetch(`/api/campaigns/${campaignId}/codex/merge`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "dismiss", keepId: pair.a.id, mergeId: pair.b.id }),
+        body: JSON.stringify({ action: "dismiss", ...(kind === "place" ? { kind } : {}), keepId: pair.a.id, mergeId: pair.b.id }),
       }),
       t("That did not go through."),
     );
@@ -120,9 +123,10 @@ export function CodexPanel({
     setReload((current) => current + 1);
   }
 
-  const personOf = (id: string | undefined) => entries.find((entry) => entry.kind === "person" && entry.id === id);
-  const mergingPerson = personOf(merging?.id);
-  const pair = suggestions?.[0];
+  const mergeable = (id: string | undefined) => entries.find((entry) => entry.kind === merging?.kind && entry.id === id);
+  const mergingEntry = mergeable(merging?.id);
+  const pair = suggestions?.[0] ?? placeSuggestions?.[0];
+  const pairKind: CodexKind = suggestions?.length ? "person" : "place";
 
   if (loadError) {
     return <LoadFailed error={loadError} onRetry={() => setReload((current) => current + 1)} />;
@@ -152,13 +156,17 @@ export function CodexPanel({
       ) : null}
       {pair ? (
         <div className="reveal panel space-y-2 rounded-lg border-amber-500/40 p-2.5 text-xs leading-5 text-stone-300" data-codex-suggestion="">
-          <p>{t("Are {first} and {second} the same person?", { first: pair.a.name, second: pair.b.name })}</p>
+          <p>
+            {pairKind === "place"
+              ? t("Are {first} and {second} the same place?", { first: pair.a.name, second: pair.b.name })
+              : t("Are {first} and {second} the same person?", { first: pair.a.name, second: pair.b.name })}
+          </p>
           <div className="flex flex-wrap gap-1.5">
-            <KitButton className="min-h-10" onClick={() => setMerging({ id: pair.a.id, otherId: pair.b.id })} disabled={dismissing}>
+            <KitButton className="min-h-10" onClick={() => setMerging({ kind: pairKind, id: pair.a.id, otherId: pair.b.id })} disabled={dismissing}>
               <Merge className="size-3.5" aria-hidden="true" /> {t("Yes, merge them")}
             </KitButton>
-            <KitButton className="min-h-10" onClick={() => void dismiss(pair)} disabled={dismissing} busy={dismissing}>
-              {t("Different people")}
+            <KitButton className="min-h-10" onClick={() => void dismiss(pairKind, pair)} disabled={dismissing} busy={dismissing}>
+              {pairKind === "place" ? t("Different places") : t("Different people")}
             </KitButton>
           </div>
         </div>
@@ -226,7 +234,8 @@ export function CodexPanel({
         steersStory={steersStory}
         picturesOn={picturesOn}
         onOpenWorld={onOpenWorld}
-        onMerge={suggestions ? (id) => setMerging({ id }) : undefined}
+        onMerge={suggestions ? (id) => setMerging({ kind: "person", id }) : undefined}
+        onMergePlace={placeSuggestions ? (id) => setMerging({ kind: "place", id }) : undefined}
         open={open}
         onOpen={setOpen}
         refreshKey={`${refreshKey}:${reload}`}
@@ -237,17 +246,18 @@ export function CodexPanel({
           setReload((current) => current + 1);
         }}
       />
-      {mergingPerson ? (
+      {merging && mergingEntry ? (
         <CodexMergeDialog
-          key={`${merging?.id}:${merging?.otherId ?? ""}`}
+          key={`${merging.id}:${merging.otherId ?? ""}`}
           campaignId={campaignId}
-          person={mergingPerson}
-          other={personOf(merging?.otherId)}
-          people={entries.filter((entry) => entry.kind === "person")}
+          person={mergingEntry}
+          place={merging.kind === "place"}
+          other={mergeable(merging.otherId)}
+          people={entries.filter((entry) => entry.kind === merging.kind)}
           onClose={() => setMerging(null)}
           onDone={(merge) => {
             setMerging(null);
-            setOpen({ kind: "person", id: merge.keepId });
+            setOpen({ kind: merging.kind, id: merge.keepId });
             setReload((current) => current + 1);
           }}
         />

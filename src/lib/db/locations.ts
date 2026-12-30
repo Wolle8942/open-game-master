@@ -3,6 +3,7 @@ import { textKey } from "@/lib/language/text-logic";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { parseNpcState, partyFollowers } from "@/lib/dm/npc-state-logic";
 import { samePlaceName } from "@/lib/overworld/place-name-logic";
+import { translatedPlaceName } from "@/lib/overworld/place-name-pairs";
 import { placeTree } from "@/lib/overworld/places";
 import type { GeneratedImage } from "@/lib/types";
 import type { Scenery } from "@/lib/scene/scenery-logic";
@@ -137,8 +138,10 @@ export function getLocationByName(campaignId: string, name: string): CampaignLoc
   }
   // Then by a name that only leaves out, or adds, what kind of place it is
   // (place-name-logic.ts): "the third lamp" is the "Tower of the Third Lamp" on
-  // record. One place only.
-  const loose = [...new Set(names.filter((entry) => samePlaceName(entry.name, name)).map((entry) => entry.location))];
+  // record; or by the name another language's books give it
+  // (place-name-pairs.ts): "Waterdeep" is the "Tiefwasser" on record. One
+  // place only.
+  const loose = [...new Set(names.filter((entry) => samePlaceName(entry.name, name) || translatedPlaceName(entry.name, name)).map((entry) => entry.location))];
   return loose.length === 1 ? loose[0] : null;
 }
 
