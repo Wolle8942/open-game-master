@@ -4,7 +4,8 @@
 // fights on few of them, and every read costs it model calls. The first fight
 // there opens at once on a generated board and moves onto the painted one when
 // it is read (laterPlaceBoard); a later fight finds it kept with the picture
-// and opens on it. A picture nothing can be read from, or a model that takes
+// and opens on it. A map painted over a ground plan brings its board along and
+// is not read at all (place-plan.ts). A picture nothing can be read from, or a model that takes
 // no pictures, leaves the fight the generated board it always had.
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -242,7 +243,7 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
   }
 }
 
-async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
+export async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
   const cut = cutToBoard(await decodePicture(await readFile(pictureFile(url))), grid, reading);
   const saved = `/uploads/place-${crypto.randomUUID()}.png`;
   await writeFile(pictureFile(saved), await encodePng(cut));

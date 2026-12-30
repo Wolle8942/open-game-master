@@ -1,11 +1,12 @@
 import { editStoryImage, generateStoryImage, imageEditsReady } from "@/lib/image-generate";
-import { getLocation, getLocationPeople, replaceMapPicture, setLocationMap, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
+import { getLocation, getLocationPeople, replaceMapPicture, setLocationMap, setMapBoard, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
 import { presetFor } from "@/lib/worlds/preset";
 // The realm the party is in may carry its own world pack and look (issue 1352).
 import { settingHere } from "@/lib/realms/realm-here";
 import { publishPersisted } from "@/lib/events";
 import { pictureFailureReason, publishMediaStatus } from "@/lib/dm/images";
 import { mapPeopleOn } from "@/lib/dm/map-people";
+import { paintFromPlan } from "@/lib/dm/place-plan";
 import { readPlaceScenery } from "@/lib/dm/place-scenery";
 import { mapChangePrompt, plannedWith, withChanges, type MapOrder, type MapPlan } from "@/lib/dm/map-read-logic";
 import { patchedPicture } from "@/lib/picture-patch";
@@ -148,8 +149,13 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
       const place = layout
         ? { ...(await toEnglishForImage(campaign, { name: location.name, style: typed })), layout, people: inSight }
         : await toEnglishForImage(campaign, { name: location.name, layout: location.layoutDescription, style: typed, people: inSight });
-      const image = await generateStoryImage(current.settings, {
-        prompt: locationMapPrompt(typed ? place.style : look.map, { ...place, layout: [place.layout, ...changes].filter(Boolean).join(" "), margin: plan?.inside && mapEditsReady(current.settings) }),
+      const drawable = mapEditsReady(current.settings);
+      const margin = Boolean(plan?.inside && drawable);
+      const shows = [place.layout, ...changes].filter(Boolean).join(" ");
+      const words = locationMapPrompt(typed ? place.style : look.map, { ...place, layout: shows, margin });
+      const planned = drawable ? await paintFromPlan(current, { name: place.name, layout: shows, margin, people: Boolean(inSight) }, words) : null;
+      const image = planned?.image ?? await generateStoryImage(current.settings, {
+        prompt: words,
         mode: current.settings.imageMode,
         aspect: "landscape",
         negative: MAP_NEGATIVE,
@@ -158,6 +164,9 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
       // there to be rid of it.
       if (!setLocationMap(location.id, image, { keepOld: Boolean(layout) })) {
         return;
+      }
+      if (planned?.board) {
+        setMapBoard(campaign.id, image.url, planned.board);
       }
       publishPersisted(campaign.id, "location_map_ready", {
         locationId: location.id,

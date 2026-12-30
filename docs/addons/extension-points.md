@@ -216,7 +216,9 @@ A view that builds the room in 3D may declare `"readsFurniture": true` (default
 `false`). When a fight stands on a place's painted map, the host then asks the
 storyteller's model once per map where the painted furniture is, and hands it
 over as the snapshot's `furniture` when the answer is in, which can be after
-the view was opened. Leave it out when the view does not draw furniture: each
+the view was opened. A map painted over a ground plan brings its furniture
+along and is not asked about; there a piece may carry `lean`, the degrees it
+stands turned clockwise from its rectangle (-45 to 45). Leave it out when the view does not draw furniture: each
 read costs the table a model call.
 
 A view may declare `"combatOnly": true` (default `false`). The host offers and
