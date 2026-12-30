@@ -1798,11 +1798,13 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
   // the DM's hand-written quests and the objectives ticked under both.
   const quests = listQuests(campaign.id);
   const inArcRender = new Set(campaign.storyArc ? renderedOpenSubArcs(campaign.storyArc).map((subArc) => subArc.id) : []);
+  const goals = new Set(campaign.storyArc?.subArcs.map((subArc) => subArc.goal.slice(0, 240)) ?? []);
   const questBlock = renderQuestsForPrompt(
     // An arc quest whose thread left the arc, or one past the arc render's
     // few open threads, is in no arc render, so it is listed like the GM's
-    // own.
-    quests.filter((quest) => quest.source === "dm" || !inArcRender.has(quest.sourceRef) || quest.objectives.some((objective) => objective.done) || Boolean(quest.reward?.copper)),
+    // own. So is one the party has not heard of, or whose words the story
+    // changed since the plan wrote them: the arc render knows neither.
+    quests.filter((quest) => quest.source === "dm" || quest.visibility === "dm" || quest.objectives.some((objective) => objective.id === "goal" && !goals.has(objective.text)) || !inArcRender.has(quest.sourceRef) || quest.objectives.some((objective) => objective.done) || Boolean(quest.reward?.copper)),
     undefined,
     state.sheets.filter((sheet) => !sheet.summon && !sheet.isCompanion).map((sheet) => sheet.id),
   );

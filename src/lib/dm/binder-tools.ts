@@ -5,7 +5,8 @@ import { getLoreEntry, listLoreEntries } from "@/lib/db/lore";
 import { getQuest, insertQuest, listQuests } from "@/lib/db/quests";
 import { rewardNote } from "@/lib/dm/quest-reward";
 import { promisedAgain, readReward } from "@/lib/dm/quest-reward-logic";
-import { editQuest } from "@/lib/db/quest-arc";
+import { editQuest, plannedQuests } from "@/lib/db/quest-arc";
+import { questsFollowStory } from "@/lib/dm/quest-check";
 import { publishEphemeral } from "@/lib/events";
 import { DM_ONLY_MARK, garbledObjectives, normalizeObjectives, tickObjective, type Quest, type QuestObjective, type QuestStatus } from "@/lib/dm/quest-logic";
 import { dismissHandout, publishHandout } from "@/lib/dm/scene-state";
@@ -283,8 +284,12 @@ export function handleSetQuest(campaign: Campaign, rawArguments: string): ToolRe
   const unread = (quest: Quest) => garbled && quest.objectives.length > 0;
   // A quest marked done reads with its steps done wherever it is read
   // (db/quests.ts mapQuest), so nothing is ticked here.
+  // Named while it is open, a quest of the plan's the party had not heard of
+  // is one they have taken on now, whether or not the call says so.
+  const heard = (quest: Quest) => quest.visibility === "dm" && !args.visibility && (!args.status || args.status === "active") && questsFollowStory(campaign) && plannedQuests(campaign.id, [quest]).has(quest.id);
   const update = (quest: Quest, retitle: boolean) =>
     editQuest(quest.id, {
+      ...(heard(quest) ? { visibility: "party" as const } : {}),
       ...(args.title && retitle ? { title: args.title } : {}),
       // The steps already ticked stay ticked when the list is restated.
       ...(args.objectives && !unread(quest) ? { objectives: normalizeObjectives(args.objectives, quest.objectives) } : {}),

@@ -3,7 +3,7 @@
 import { AttachedClocks, useStoryClocks } from "./AttachedClocks";
 import { readLoad, useLoadStatus } from "@/lib/load-state";
 import { EmptyState } from "@/components/EmptyState";
-import { Check, EyeOff, Plus, Trash2, X } from "lucide-react";
+import { BookOpenCheck, Check, EyeOff, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { appConfirm } from "@/components/ui/ConfirmDialog";
@@ -41,11 +41,29 @@ const statusOptionsOf = (t: (key: string, vars?: Record<string, string | number>
     icon: { kind: "glyph" as const, key: STATUS_GLYPH[status] },
   }));
 
-export function QuestsPanel({ campaignId, steersStory, refreshKey, storyVersion = 0 }: { campaignId: string; steersStory: boolean; refreshKey: number; storyVersion?: number }) {
+export function QuestsPanel({
+  campaignId,
+  steersStory,
+  seesGmSide = steersStory,
+  aiTable = false,
+  refreshKey,
+  storyVersion = 0,
+}: {
+  campaignId: string;
+  // Who may tick, settle and write quests, their spoiler shield up or down:
+  // the route sends a shielded seat only the party's.
+  steersStory: boolean;
+  // Who reads the GM's side: the clocks behind each quest.
+  seesGmSide?: boolean;
+  // Whether the AI keeps this log, so it can be asked to read it again.
+  aiTable?: boolean;
+  refreshKey: number;
+  storyVersion?: number;
+}) {
   const t = useT();
   // Each quest's progress clocks, for whoever steers the story.
   const [clockReads, setClockReads] = useState(0);
-  const clocks = useStoryClocks(campaignId, storyVersion + clockReads, steersStory);
+  const clocks = useStoryClocks(campaignId, storyVersion + clockReads, seesGmSide);
   const [quests, setQuests] = useState<Quest[] | null>(null);
   // A refused or failed read is shown in the server's words with a way to
   // ask again, never as "nothing here yet" (issue 140).
@@ -58,6 +76,9 @@ export function QuestsPanel({ campaignId, steersStory, refreshKey, storyVersion 
   const [addError, setAddError] = useState("");
   const offersPay = hostOffers(useCapabilities(), "questPay");
   const [busy, setBusy] = useState(false);
+  const matches = hostOffers(useCapabilities(), "questMatch") && steersStory && aiTable;
+  const [matching, setMatching] = useState(false);
+  const [matched, setMatched] = useState<{ text: string; failed: boolean } | null>(null);
 
   const [reload, setReload] = useState(0);
   const load = useCallback(() => setReload((current) => current + 1), []);
@@ -116,6 +137,32 @@ export function QuestsPanel({ campaignId, steersStory, refreshKey, storyVersion 
     }
   }
 
+  async function match() {
+    setMatching(true);
+    setMatched(null);
+    try {
+      const response = await fetch(`/api/campaigns/${campaignId}/quests/match`, { method: "POST" });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; changed?: boolean; withdrawn?: number };
+      if (!response.ok) {
+        setMatched({ text: data.error ?? t("The storyteller could not read the quests just now. Nothing was changed."), failed: true });
+        return;
+      }
+      setMatched({
+        text: !data.changed
+          ? t("The quests already match the story.")
+          : data.withdrawn
+            ? t("The quests match the story now. Those the party has not heard of yet were put away until the story brings them up.")
+            : t("The quests match the story now."),
+        failed: false,
+      });
+      load();
+    } catch {
+      setMatched({ text: t("The storyteller could not read the quests just now. Nothing was changed."), failed: true });
+    } finally {
+      setMatching(false);
+    }
+  }
+
   async function remove(quest: Quest) {
     if (!(await appConfirm(t("Take \"{title}\" off the log?", { title: quest.title }), { actionLabel: t("Take it off"), tone: "danger" }))) {
       return;
@@ -150,6 +197,18 @@ export function QuestsPanel({ campaignId, steersStory, refreshKey, storyVersion 
           ) : null
         }
       />
+      {matches ? (
+        <div className="space-y-1">
+          <KitButton disabled={matching} busy={matching} onClick={() => void match()} title={t("The storyteller reads the whole story again and puts the quests right.")}>
+            {matching ? null : <BookOpenCheck className="size-3.5" />} {matching ? t("Reading the story...") : t("Match quests to the story")}
+          </KitButton>
+          {matched ? (
+            <p role={matched.failed ? "alert" : "status"} className={cn("text-xs", matched.failed ? "text-rose-300" : "text-stone-400")}>
+              {matched.text}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {adding ? (
         <div className="panel reveal space-y-1.5 rounded-lg p-2.5">
           <input

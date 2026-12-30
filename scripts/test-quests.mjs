@@ -483,12 +483,16 @@ test("a thread that names what the plan is keeping stays off the party's log unt
   assert.equal(log().length, 2);
   // The elder speaks the wizard's name: that thread opens, the other stays.
   assert.equal(releaseHeldThreads(mill.id, "“It was Malin who cut those runes,” the elder says at last."), true);
-  assert.deepEqual(log().map((line) => line.split(":")[0]), ["The Missing Miller", "The Crystal Mystery", "The River Spirit"]);
+  // Named is not known: it joins the plan's other quests on the GM's side,
+  // until the story puts it to the party (quest-check.ts).
+  const waiting = () => listQuests(mill.id).filter((quest) => quest.visibility === "dm").map((quest) => quest.title);
+  assert.equal(log().length, 2);
+  assert.deepEqual(waiting(), ["The River Spirit"]);
   assert.equal(getCampaignById(mill.id).storyArc.subArcs.find((subArc) => subArc.id === "sa4").status, "active");
   assert.equal(releaseHeldThreads(mill.id, "Malin again."), false, "an open thread is not opened twice");
-  // The party finds the hatch: the hidden tower is said, and its quest is on the log.
+  // The party finds the hatch: the hidden tower is said, and its quest waits too.
   assert.equal(releaseHeldThreads(mill.id, "Beneath the hatch a stair winds down into a hidden tower."), true);
-  assert.equal(log().length, 4);
+  assert.equal(waiting().length, 2);
   // The arc's own refresh opening a held thread puts it on the log too.
   const again = createCampaign(dm.id, { title: "The Drowned Mill II", description: "", theme: "", maxPlayers: 4, startingLevel: 1, difficulty: "normal" });
   setStoryArc(again.id, held);

@@ -346,6 +346,7 @@ const STEERS_ONLY = {
     "session-recaps", "session-recaps/[number]", "session-recaps/[number]/discord",
   ],
   "the lead's own words to the storyteller": ["director", "lead-note", "notes", "notes/[noteId]"],
+  "answers with how many quests changed, never which": ["quests/match"],
   "writes what was sent and answers with that alone": ["factions", "quests", "locations/[locationId]/map"],
   "reads through seesGmSide or finds nothing for a seat without it": ["facts", "quests/[questId]", "voices", "arc", "arc/ending", "export/sections"],
   "a copy the lead makes out of the campaign on purpose, as turning the switch off is": ["import"],

@@ -39,6 +39,16 @@ const scenario = {
     await eventually(() => log.count(), { timeoutMs: 15_000, label: "the Quests section after the tap" });
     await t.shot("quests");
 
+    // The log can be read against the story again (test-quests-follow-story
+    // has what that does; here the answer is given, and the words shown).
+    const match = page.getByRole("button", { name: "Match quests to the story" }).locator("visible=true").first();
+    await eventually(() => match.count(), { timeoutMs: 15_000, label: "the button that matches the quests to the story" });
+    await page.route("**/quests/match", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ changed: true, withdrawn: 1 }) }));
+    await t.tap(match);
+    await eventually(() => page.getByRole("status").filter({ hasText: "were put away until the story brings them up" }).count(), { timeoutMs: 15_000, label: "what the match changed, with no title in it" });
+    await untilStill(page);
+    await t.shot("matched");
+
     // Finished, the next quest takes its place; with none left the card goes.
     await settle(table.light);
     await eventually(async () => /The Ferryman's Toll/.test(await text()), { timeoutMs: 20_000, label: "the next quest on the card" });

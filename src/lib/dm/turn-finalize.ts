@@ -30,6 +30,7 @@ import { fightBegan, judgeTurnScare } from "@/lib/dm/scare-judge";
 import type { ImageRequest } from "@/lib/types";
 import { fulfillAutoImage } from "@/lib/dm/images";
 import { settleTurnMap } from "@/lib/dm/map-read";
+import { followQuests } from "@/lib/dm/quest-check";
 import { imageProducerReady } from "@/lib/image-generate";
 import { enqueueNarrationAudio } from "@/lib/tts";
 import { oocAnswer } from "@/lib/dm/ooc-question";
@@ -377,6 +378,8 @@ export function finalize(context: TurnContext, turn: DmTurn, failed: string, spo
 
   // The place's map follows what was just told, never the other way round.
   void settleTurnMap(context.campaign, turn, message.content);
+  // And so does the quest log, every few exchanges.
+  void followQuests(context.campaign);
   if (judging) {
     void judgeTurnScare(context.campaign, message.id, message.content, pictureRequest ?? null, fightBegan(turnCalls(turn.conversation, [])));
   } else if (message.imageRequest && imageProducerReady(context.campaign.settings)) {
