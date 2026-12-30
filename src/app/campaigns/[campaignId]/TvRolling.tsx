@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronsUp, Dices } from "lucide-react";
+import { ChevronsUp, Dices, Swords } from "lucide-react";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
+import { describeCall, type UtilityCall } from "@/lib/dm/call-tracker-logic";
 import { useT } from "@/lib/locale";
 import { speakerFaces } from "@/lib/speaker-faces";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -25,6 +26,22 @@ export function TvLevelUpTag() {
       <ChevronsUp className="size-[1.2em] shrink-0" aria-hidden="true" />
       {t("Level up")}
     </span>
+  );
+}
+
+// The first fight at a place opens on a plain board: said here, so nobody is
+// startled when the painted map takes its place.
+export function TvMapComing({ calls }: { calls: readonly UtilityCall[] }) {
+  const t = useT();
+  return (
+    <p className="tv-setting-up" role="status">
+      {calls.some((call) => call.kind === "board") ? (
+        <span>
+          <Swords className="size-[1.1em] shrink-0" aria-hidden="true" />
+          {t(describeCall("board"))}
+        </span>
+      ) : null}
+    </p>
   );
 }
 

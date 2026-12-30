@@ -1,6 +1,6 @@
 // Reads off a place's painted map what the TV lets flicker and glitter (the
-// why and the pure half are in src/lib/scene/scenery-logic.ts). Like the
-// battle board (place-board.ts) it runs behind the turn, once per picture; a
+// why and the pure half are in src/lib/scene/scenery-logic.ts). Unlike the
+// battle board (place-board.ts), which waits for a fight, it runs behind the turn, once per picture; a
 // map nothing can be read from simply stands still.
 import { readFile } from "node:fs/promises";
 import { SHOWN_WIDTH, withRuler } from "@/lib/battlemap/place-board-logic";

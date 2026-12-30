@@ -18,7 +18,7 @@ export type OfferedGenerator = Owner & Pick<MapGenerator, "id" | "title" | "desc
 // lets its frame be cross-origin isolated (AddonBoardView.tsx).
 // `parts`: the addon's chosen parts that this server can fetch, handed to
 // the view in its snapshot.
-export type OfferedBoardView = Owner & Pick<BoardView, "id" | "title" | "description" | "needsViewData" | "combatOnly" | "sessionLayout" | "sessionTheme"> & { url: string; options: OptionField[]; threads?: boolean; parts?: string[] };
+export type OfferedBoardView = Owner & Pick<BoardView, "id" | "title" | "description" | "needsViewData" | "combatOnly" | "readsFurniture" | "sessionLayout" | "sessionTheme"> & { url: string; options: OptionField[]; threads?: boolean; parts?: string[] };
 
 export type OfferedContributions = {
   supported: boolean;
@@ -77,6 +77,7 @@ export function offeredContributions(): OfferedContributions {
         description: view.description,
         needsViewData: view.needsViewData,
         combatOnly: view.combatOnly,
+        readsFurniture: view.readsFurniture,
         sessionLayout: view.sessionLayout,
         sessionTheme: view.sessionTheme,
         url: boardViewUrl(addon.id, addon.manifest.version, view.entry),

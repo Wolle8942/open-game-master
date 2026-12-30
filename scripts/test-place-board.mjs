@@ -40,6 +40,12 @@ const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
 const { createBattleMapForEncounter } = await import("../src/lib/dm/map-tools.ts");
 const { startFightAgainst } = await import("../src/lib/dm/encounter-tools.ts");
 const { readPlaceBoard } = await import("../src/lib/dm/place-board.ts");
+const { listUtilityCalls } = await import("../src/lib/dm/call-tracker.ts");
+const { createDmTurn } = await import("../src/lib/db/dm-turns.ts");
+const { dispatchAdjudication } = await import("../src/lib/dm/invoke-dispatch.ts");
+const { enqueueDmJob } = await import("../src/lib/dm/queue.ts");
+const { moveToken } = await import("../src/lib/db/battle-maps.ts");
+const { settleTurnMap } = await import("../src/lib/dm/map-read.ts");
 const { enqueueMediaJob } = await import("../src/lib/media-queue.ts");
 
 let passed = 0;
@@ -212,6 +218,7 @@ try {
     const { id: fightId } = getActiveEncounter(id);
     return () => getBattleMapForEncounter(fightId);
   };
+  const breath = () => new Promise((resolve) => setTimeout(resolve, 20));
   const board = () => getCurrentLocation(id).mapImage.board;
 
   await test("a map is read once and the fight is fought on it", async () => {
@@ -310,6 +317,7 @@ try {
     console.error = () => {};
     paints = false;
     const crowded = start();
+    await breath();
     await enqueueMediaJob("drain", async () => {});
     console.error = error;
     assert.equal(await blue(crowded().backdrop.path), true, "a paint that fails leaves the fight on the map as it is");
@@ -317,14 +325,103 @@ try {
     painted.length = 0;
     const map = start();
     assert.equal(await blue(map().backdrop.path), true, "the fight does not wait");
+    await breath();
     await enqueueMediaJob("drain", async () => {});
     assert.deepEqual(painted, ["/v1/images/edits"]);
     assert.equal(await blue(map().backdrop.path), false);
     assert.equal(getCurrentLocation(id).mapImage.url, url);
     assert.equal(await blue(url), true);
     assert.equal(await blue(start()().backdrop.path), false, "the next fight starts on the empty map");
+    await breath();
     await enqueueMediaJob("drain", async () => {});
     assert.equal(painted.length, 1, "and nothing is painted for it");
+  });
+
+  // Opened through the door every fight a storyteller or a person starts takes.
+  const open = (scene) => dispatchAdjudication("start_encounter", JSON.stringify({ enemies: [{ monster: "bandit" }], summary: "A brawl", ...(scene ? { scene } : {}) }), {
+    campaign: campaign(), turn: createDmTurn(id, null, "human_dm"), sheets: [mira], sheetsById: new Map([[mira.id, mira]]), realDiceUserIds: new Set(),
+  });
+  const closeFight = () => {
+    const current = getActiveEncounter(id);
+    if (current) endEncounter(current.id, "won");
+  };
+  const asked = () => log("prompt").filter((entry) => entry.detail.includes("battle grid"));
+
+  const fought = () => getBattleMapForEncounter(getActiveEncounter(id).id);
+  const settled = async () => {
+    for (let look = 0; look < 200 && (look < 2 || listUtilityCalls(id).length); look += 1) await breath();
+    assert.deepEqual(listUtilityCalls(id), []);
+  };
+  const slow = (ms, people = false) => fs.writeFileSync(scriptFile, JSON.stringify([[{ wait: ms }, { text: JSON.stringify({ ...frame, ...blocks, people }) }]]));
+
+  await test("a fight opens at once and moves onto its painted map when that is read, once per map", async () => {
+    closeFight();
+    await hang("five");
+    slow(150);
+    await settleTurnMap(campaign(), { id: "t", conversation: [] }, "They sit down.");
+    await open("forest");
+    await breath();
+    assert.equal(asked().length, 0, "neither a turn at the place nor a fight on other ground reads a board");
+    closeFight();
+    const result = await open();
+    assert.ok(!result.error, JSON.stringify(result));
+    assert.ok(!fought().backdrop && board() === undefined, "the fight does not wait");
+    await breath();
+    assert.deepEqual(listUtilityCalls(id).map((call) => call.kind), ["board"], "the table is told a map is coming");
+    await settled();
+    const map = fought();
+    assert.equal(map.backdrop.path, board().path);
+    assert.equal(map.terrain, board().terrain);
+    const tokens = listTokens(map.id);
+    assert.equal(tokens.length, 2);
+    assert.equal(new Set(tokens.map((token) => `${token.x},${token.y}`)).size, 2);
+    for (const token of tokens) assert.equal(map.terrain[token.y * map.width + token.x], ".", token.name);
+    assert.equal(getExplored(map.id, mira.id, map.width * map.height).size, map.width * map.height);
+    assert.ok(asked().at(-1).detail.includes("<<<a taproom>>>"), "the reader is told what the map was painted from");
+    const before = asked().length;
+    closeFight();
+    await open();
+    assert.ok(fought().backdrop, "a second fight there opens on the kept board");
+    await settled();
+    assert.equal(asked().length, before);
+    closeFight();
+  });
+
+  await test("once somebody acted the ground stays, and the next fight has the painted map", async () => {
+    await hang("six");
+    slow(150);
+    await open();
+    await breath();
+    const { terrain, id: mapId } = fought();
+    const [token] = listTokens(mapId);
+    moveToken(token.id, token.x, token.y + 1, 1);
+    await settled();
+    assert.equal(fought().terrain, terrain);
+    assert.ok(!fought().backdrop && board());
+    closeFight();
+    await open();
+    assert.ok(fought().backdrop);
+    closeFight();
+  });
+
+  await test("the ground does not change under a storyteller at work", async () => {
+    await hang("seven");
+    slow(20);
+    let done;
+    enqueueDmJob(id, () => new Promise((resolve) => (done = resolve)));
+    await open();
+    for (let look = 0; look < 100 && board() === undefined; look += 1) await breath();
+    await breath();
+    assert.ok(board() && !fought().backdrop);
+    done();
+    await settled();
+    assert.ok(fought().backdrop);
+    closeFight();
+  });
+
+  await test("a question says nothing of a description a map does not have", () => {
+    assert.equal(logic.asPainted("What?", ""), "What?");
+    assert.equal(logic.asPainted("What?", undefined), "What?");
   });
 
   console.log(`test-place-board: ${passed} passed`);

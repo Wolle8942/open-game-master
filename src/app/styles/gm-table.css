@@ -135,6 +135,8 @@
 /* Down the left edge: across the foot they stood on the figures they were rolling for. */
 .tv-rollers { pointer-events: none; position: absolute; inset: clamp(3.25rem, 8vh, 6rem) auto auto clamp(1rem, 1.6vw, 2rem); z-index: 30; display: flex; flex-flow: column wrap; max-height: 70%; gap: clamp(0.5rem, 1vw, 1rem); }
 .tv-roller { display: flex; width: clamp(4.5rem, 6.5vw, 8rem); flex-direction: column; align-items: center; gap: 0.35rem; color: #f1e3b8; text-shadow: 0 1px 4px #000; }
+.tv-setting-up { pointer-events: none; position: absolute; inset: auto 0 clamp(1.5rem, 6vh, 4rem); z-index: 40; display: flex; justify-content: center; }
+.tv-setting-up > span { display: flex; align-items: center; gap: 0.6em; padding: 0.5em 1.2em; border: 1px solid rgba(244, 215, 116, 0.4); border-radius: 9999px; background: rgba(8, 6, 18, 0.88); color: #f4d774; font-size: clamp(1rem, 2.6vh, 2rem); font-weight: 600; }
 /* The seats' own roll toast, sized for the room. */
 .tv-roll .cine-roll { max-width: 80vw; gap: 0.6em; padding: 0.4em 1em 0.4em 0.5em; font-size: clamp(1rem, 3vh, 2.2rem); }
 .tv-roll .cine-roll-die { width: 1.8em; height: 1.8em; }

@@ -179,6 +179,8 @@ await test("combat-only board views are opt-in and require a boolean", () => {
   assert.equal(parse({}).data.contributes.boardViews[0].combatOnly, false);
   assert.equal(parse({ combatOnly: true }).data.contributes.boardViews[0].combatOnly, true);
   assert.equal(parse({ combatOnly: "true" }).success, false);
+  assert.equal(parse({}).data.contributes.boardViews[0].readsFurniture, false);
+  assert.equal(parse({ readsFurniture: true }).data.contributes.boardViews[0].readsFurniture, true);
 });
 
 await test("session colors are bounded data and require a session layout", () => {

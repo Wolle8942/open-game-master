@@ -65,7 +65,7 @@ import { keptDeed, keptForGm, keptForTable } from "@/lib/dm/kept-deeds";
 import { alliesFieldedNote, alliesHandedLine, allyHoldsLine, foeEndTurnRefusal } from "@/lib/dm/ally-turn-logic";
 import { getNpcById } from "@/lib/db/npcs";
 import { closeStandInTurn, getDmTurn, listOpenPendingRolls, listPendingForTurn, openStandInTurn, saveDmTurn, setPendingAttack, type DmTurn } from "@/lib/db/dm-turns";
-import { currentTurnId, runInTurnScope } from "@/lib/dm/job-control";
+import { currentTurnId, detachFromTurn, runInTurnScope } from "@/lib/dm/job-control";
 import { endTurnToolLine, endTurnWaitsLine, attackRollWithPlayer } from "@/lib/dm/open-roll-logic";
 import { rollExpression } from "@/lib/dice";
 import { publishPersisted, publishWithSeq } from "@/lib/events";
@@ -116,6 +116,7 @@ import { characterInitiativeExpression } from "@/lib/dm/contest-roll";
 import { followCombatAmbience } from "@/lib/dm/ambience-tools";
 import {
   createBattleMapForEncounter,
+  type FightOpening,
   handleMoveToken,
   handleSetMovement,
   handleTeleportToken,
@@ -177,7 +178,7 @@ import { isHeldPark, registerNamedHeldRunner, runHeld } from "@/lib/dm/held-call
 import { BACKSTOP_CALL, backstopWaiting } from "@/lib/dm/backstop-calls";
 import { beginFirstTurns, beginTurnsOf, carryStoredSaves, costLostTurns } from "@/lib/dm/turns-begin";
 import { castingTurnBudget } from "@/lib/dm/long-casting";
-import { emptyPlaceBoard } from "@/lib/dm/place-board";
+import { laterPlaceBoard } from "@/lib/dm/place-board";
 import { endEncounterTool, endTurnTool, enemyAttackTool, startEncounterTool, type ToolDef } from "@/lib/dm/encounter-tool-defs";
 import { RUN_PREPARED_ENCOUNTER, runPreparedEncounter } from "@/lib/dm/prepared-encounter-tool";
 import { asEventTurn, fireFightEvents } from "@/lib/dm/fight-events";
@@ -581,12 +582,14 @@ function handleStartEncounter(
   // A board that could not be written ends the fight it was for: an open fight
   // with no board has nobody to move and no way to go on (issue 741).
   let placed: ReturnType<typeof createBattleMapForEncounter>;
+  let openedAs: FightOpening;
   try {
     // Whoever carries a rider stands on the rider's token (mount-link.ts onFoot).
     // Those asked for unseen go down hidden (encounter-spawn.ts hidden).
     const unseen = new Set(made.flatMap((enemy, index) => (rows[index].hidden ? [enemy.id] : [])));
     enterHidden(enemies, unseen);
-    placed = createBattleMapForEncounter(campaign, encounter, onOwnToken(enemies), onFoot(campaign.id, sheets), args.distanceFeet, args.scene, args.from, caughtUnawares, args.building, allies, unseen);
+    openedAs = { sheets: onFoot(campaign.id, sheets), enemies: onOwnToken(enemies), allies, distanceFeet: args.distanceFeet, scene: args.scene, from: args.from ?? "ahead", ambush: caughtUnawares, building: args.building };
+    placed = createBattleMapForEncounter(campaign, encounter, openedAs.enemies, openedAs.sheets, args.distanceFeet, args.scene, args.from, caughtUnawares, args.building, allies, unseen);
   } catch (error) {
     endEncounter(encounter.id, "the board could not be set");
     throw error;
@@ -605,7 +608,8 @@ function handleStartEncounter(
   // A mercenary wary of the party asks its share first (party-conduct.ts).
   const shares = askShares(campaign);
   publishEncounter(campaign.id);
-  void emptyPlaceBoard(campaign, encounter.id);
+  // Outside the turn that opens it: it goes on after that turn is over.
+  detachFromTurn(() => void laterPlaceBoard(campaign, encounter.id, openedAs).catch((error: unknown) => console.error("[place-board] the fight keeps its generated board", error)));
   // The fight's card: the opening line in ember, "Ambush" when the party
   // was caught, with the combat sting (SceneTitle.tsx).
   const enemiesSurprised = enemies.some((enemy) => encounter.surprisedIds.includes(enemy.id));

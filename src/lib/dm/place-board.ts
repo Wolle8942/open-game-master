@@ -1,14 +1,17 @@
 // Reads the battle board off a place's painted map (the why and the pure
-// half are in src/lib/battlemap/place-board-logic.ts). It runs behind the
-// turn, once per picture, so the board is there when a fight starts
-// (map-tools.ts createBattleMapForEncounter) and no fight waits for it. A
-// picture nothing can be read from, or a model that takes no pictures,
-// leaves the place with the generated board it always had.
+// half are in src/lib/battlemap/place-board-logic.ts). It is read when a fight
+// starts on the map, not when the map is painted: a table paints many maps and
+// fights on few of them, and every read costs it model calls. The first fight
+// there opens at once on a generated board and moves onto the painted one when
+// it is read (laterPlaceBoard); a later fight finds it kept with the picture
+// and opens on it. A picture nothing can be read from, or a model that takes
+// no pictures, leaves the fight the generated board it always had.
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   FRAME_PROMPT,
   SHOWN_WIDTH,
+  asPainted,
   boardPrompt,
   cutToBoard,
   gridFor,
@@ -24,10 +27,15 @@ import {
 } from "@/lib/battlemap/place-board-logic";
 import { MAP_NEGATIVE } from "@/lib/art-direction";
 import type { Campaign } from "@/lib/db/campaigns";
-import { getBattleMapForEncounter, setBattleMapBackdrop } from "@/lib/db/battle-maps";
+import { getBattleMapForEncounter, listTokens, setBattleMapBackdrop } from "@/lib/db/battle-maps";
+import { getActiveEncounter, listEnemies } from "@/lib/db/encounters";
 import { getCurrentLocation, getLocation, setMapBoard } from "@/lib/db/locations";
+import { listSheets } from "@/lib/db/sheets";
+import { trackUtilityCall } from "@/lib/dm/call-tracker";
 import { readFurniture, wantsFurniture } from "@/lib/dm/place-furniture";
+import { moveOntoPlaceBoard, onPlacesGround, type FightOpening } from "@/lib/dm/map-tools";
 import { requestDmMessage } from "@/lib/dm/model";
+import { runningDmJob } from "@/lib/dm/queue";
 import { publishEphemeral } from "@/lib/events";
 import { editStoryImage, imageEditsReady } from "@/lib/image-generate";
 import { imageSize } from "@/lib/image-format";
@@ -44,29 +52,121 @@ declare global {
 }
 
 // A read that failed on the way (the model was busy, the program signed out)
-// is tried again on a later turn, this often.
+// is tried again at a later fight, this often.
 const TRIES_MAX = 3;
 // More of the picture than this is not a few people taken out of it.
 const PEOPLE_SHARE = 0.35;
+
+// How long the table is told that a map is on its way to a fight that opened.
+const ANNOUNCED_MS = 180_000;
+const LOOK_AGAIN_MS = 500;
 
 export function pictureFile(url: string): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "public", url);
 }
 
+// Called as a fight opens on the place's own ground. Nobody waits: it opens
+// on a generated board, and the painted one takes that board's place when it
+// is read, as long as nobody has acted. Once somebody has, squares and walls
+// stay what they were, and the reading serves the next fight there.
+export async function laterPlaceBoard(campaign: Campaign, encounterId: string, opening: FightOpening): Promise<void> {
+  const place = getCurrentLocation(campaign.id);
+  if (!place?.mapImage || !onPlacesGround(campaign.id, opening)) {
+    return;
+  }
+  const opened = fightAsItStands(campaign.id, encounterId);
+  // A prepared fight lays its own board in this same breath.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const start = fightAsItStands(campaign.id, encounterId);
+  if (!opened || !start || start.ground !== opened.ground) {
+    return;
+  }
+  if (place.mapImage.board === undefined) {
+    // As long as the map still can come: longer than that it is not announced.
+    await trackUtilityCall(campaign.id, "board", () => withinTime(readPlaceBoard(campaign, place.id).then(() => untilSwapped(campaign, encounterId, opening, start)), ANNOUNCED_MS));
+  }
+  await emptyPlaceBoard(campaign, encounterId);
+  const board = parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board);
+  if (board && getBattleMapForEncounter(encounterId)?.backdrop?.path === board.path) {
+    await readPlaceFurniture(campaign, place.id);
+  }
+}
+
+type Standing = { ground: string; places: Map<string, string>; bodies: string; turn: string | null; spent: string; clear: boolean };
+
+// What an action in the fight would change.
+function fightAsItStands(campaignId: string, encounterId: string): Standing | null {
+  const encounter = getActiveEncounter(campaignId);
+  const map = encounter?.id === encounterId ? getBattleMapForEncounter(encounterId) : null;
+  if (!encounter || !map) {
+    return null;
+  }
+  return {
+    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""}`,
+    places: new Map(listTokens(map.id).map((token) => [token.refId, `${token.x},${token.y}`])),
+    bodies: JSON.stringify([listEnemies(encounterId).map((enemy) => [enemy.id, enemy.currentHp, enemy.status, enemy.conditions]), listSheets(campaignId).map((sheet) => [sheet.id, sheet.currentHp, sheet.conditions])]),
+    turn: encounter.orderReady ? `${encounter.round} ${encounter.turnIndex}` : null,
+    spent: JSON.stringify([encounter.turnBudget, encounter.targets.pairs]),
+    clear: !map.zones.length && !map.spellZones.length,
+  };
+}
+
+// Waits out a storyteller at work, who is told where everyone stands as its
+// turn begins, then lays the painted map. Ends without it once somebody acted.
+async function untilSwapped(campaign: Campaign, encounterId: string, opening: FightOpening, start: Standing): Promise<void> {
+  if (!parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board)) {
+    return;
+  }
+  let turn = start.turn;
+  for (const until = Date.now() + ANNOUNCED_MS; Date.now() < until; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))) {
+    const now = fightAsItStands(campaign.id, encounterId);
+    turn ??= now?.turn ?? null;
+    if (!now?.clear || now.ground !== start.ground || now.bodies !== start.bodies || now.turn !== turn || now.spent !== start.spent || [...start.places].some(([who, at]) => now.places.get(who) !== at)) {
+      console.log("[place-board] the fight went on before its map was read; it stays on the generated board");
+      return;
+    }
+    if (!runningDmJob(campaign.id)) {
+      const encounter = getActiveEncounter(campaign.id);
+      if (encounter && moveOntoPlaceBoard(campaign, encounter, opening)) {
+        console.log("[place-board] the fight moved onto the painted map");
+      }
+      return;
+    }
+  }
+}
+
+async function withinTime(work: Promise<void>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([work, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
+  clearTimeout(timer);
+}
+
+async function readPlaceFurniture(campaign: Campaign, locationId: string): Promise<void> {
+  if (!wantsFurniture(locationId)) {
+    return;
+  }
+  const url = getLocation(locationId)?.mapImage?.url ?? "";
+  await readOnce(`furniture ${url}`, () => readFurniture(campaign, locationId));
+}
+
 export function readPlaceBoard(campaign: Campaign, locationId: string): Promise<void> {
   const image = getLocation(locationId)?.mapImage;
-  if (!campaign.gameSettings.mapsEnabled || !image || (image.board !== undefined && !wantsFurniture(locationId)) || !(isGeneratedImagePath(image.url) || isUploadedImagePath(image.url))) {
+  if (!campaign.gameSettings.mapsEnabled || !image || image.board !== undefined || !(isGeneratedImagePath(image.url) || isUploadedImagePath(image.url))) {
     return Promise.resolve();
   }
+  return readOnce(image.url, () => readBoard(campaign, image));
+}
+
+// One read of a kind at a time, and no more tries than TRIES_MAX.
+function readOnce(key: string, work: () => Promise<void>): Promise<void> {
   const reads = (globalThis.__odmBoardReads ??= new Map());
-  const read = reads.get(image.url) ?? { tries: 0, running: null };
+  const read = reads.get(key) ?? { tries: 0, running: null };
   if (read.running || read.tries >= TRIES_MAX) {
     return read.running ?? Promise.resolve();
   }
-  reads.set(image.url, read);
+  reads.set(key, read);
   read.tries += 1;
-  read.running = (image.board === undefined ? readBoard(campaign, image) : Promise.resolve())
-    .then(() => (wantsFurniture(locationId) ? readFurniture(campaign, locationId) : undefined))
+  read.running = work()
     .catch((error: unknown) => console.error("[place-board] the map was not read", error))
     .finally(() => {
       read.running = null;
@@ -80,7 +180,7 @@ async function readBoard(campaign: Campaign, image: GeneratedImage): Promise<voi
   const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
   const framed = await askOfPicture(campaign, FRAME_PROMPT, await encodePng(withRuler(shown)), parseFrame);
   const grid = framed && gridFor(framed, shown.width, shown.height);
-  const reading = grid && (await askOfPicture(campaign, boardPrompt(grid), await encodePng(withGrid(shown, grid)), (reply) => parseBoard(reply, grid)));
+  const reading = grid && (await askOfPicture(campaign, asPainted(boardPrompt(grid), image.prompt), await encodePng(withGrid(shown, grid)), (reply) => parseBoard(reply, grid)));
   if (!grid || !reading) {
     console.warn("[place-board] no board could be read off a map; its fights get a generated one");
     setMapBoard(campaign.id, image.url, null);
@@ -154,7 +254,7 @@ async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "peo
 
 // Asked of the storyteller, the model a table picked for being good, and
 // once more when the answer cannot be read. Throws when no answer came, so
-// the picture is read on a later turn; null when it holds nothing.
+// the picture is read another time; null when it holds nothing.
 export async function askOfPicture<T>(campaign: Campaign, prompt: string, png: Uint8Array, parse: (reply: string) => T | null): Promise<T | null> {
   const url = `data:image/png;base64,${Buffer.from(png).toString("base64")}`;
   for (let tries = 0; tries < 2; tries += 1) {
