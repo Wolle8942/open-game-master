@@ -95,7 +95,6 @@ import { heldRollUserIds } from "@/lib/dice/held-rolls";
 import { listMembers } from "@/lib/db/campaigns";
 import { listSheets } from "@/lib/db/sheets";
 import { landWaits } from "@/lib/dm/retort-wait";
-import { readyPlaceBoard } from "@/lib/dm/place-board";
 import { settleBoard } from "@/lib/dm/board-settle";
 import { adoptPetName } from "@/lib/dm/pet-name";
 
@@ -210,7 +209,6 @@ async function dispatchCall(
   if (unable) {
     return unable;
   }
-  await readyPlaceBoard(campaign, name, rawArguments);
   // Held so a roll inside it may wait on its player (src/lib/dm/held-call.ts).
   return runHeld(campaign, turn, { name, rawArguments, toolCallId: context.toolCallId ?? null }, () => engineCall(name, rawArguments, context, casting));
 }

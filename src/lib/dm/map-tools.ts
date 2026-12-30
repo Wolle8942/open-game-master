@@ -32,6 +32,7 @@ import type { CombatSide } from "@/lib/dm/combat-sides-logic";
 import { sideOf, standingFoesLine } from "@/lib/dm/combatant";
 import {
   addFound,
+  clearExplored,
   createBattleMap,
   getBattleMapForEncounter,
   getTokenByRef,
@@ -39,7 +40,9 @@ import {
   mergeExplored,
   moveToken,
   placeTokens,
+  replaceBattleMapTerrain,
   resetTurnBudgets,
+  setBattleMapBackdrop,
   setTokenMovement,
   type BattleMap,
 } from "@/lib/db/battle-maps";
@@ -64,6 +67,7 @@ import {
 } from "@/lib/battlemap/generate";
 import { DEFAULT_BACKDROP_TRANSFORM } from "@/lib/battlemap/backdrop";
 import { parsePlaceBoard, type PlaceBoard } from "@/lib/battlemap/place-board-logic";
+import { nearestOpenTile } from "@/lib/battlemap/paint";
 import { findPath, squeezedAt, walkPathWithBudget } from "@/lib/battlemap/movement";
 import { coverBetweenSpaces, hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { footprintLookup, occupiedTiles } from "@/lib/battlemap/view";
@@ -174,6 +178,117 @@ function placeBoardMap(place: PlaceBoard, scene: string | null, input: Omit<Gene
   return spawns && { ...ground, ambient, lights: ambient === "bright" ? [] : place.lights, ...spawns };
 }
 
+// Who a fight opens with and how, as createBattleMapForEncounter takes it.
+export type FightOpening = {
+  sheets: CharacterSheet[];
+  enemies: EncounterEnemy[];
+  allies: EncounterEnemy[];
+  distanceFeet?: number;
+  scene?: string;
+  from: "ahead" | "behind";
+  ambush: boolean;
+  building?: BuildingPlan;
+};
+
+function askedDistance(distanceFeet: number | undefined): number | undefined {
+  return distanceFeet ? Math.max(1, Math.round(distanceFeet / TILE_FEET)) : undefined;
+}
+
+// Whether a fight opens on the place's own ground. One on other ground, or
+// around a building it stands in, is not on the place's painted map.
+export function onPlacesGround(campaignId: string, opening: Pick<FightOpening, "scene" | "building">): boolean {
+  return !opening.building && (!opening.scene || opening.scene === getCurrentLocation(campaignId)?.ambience?.bed);
+}
+
+function openingGround(campaign: Campaign, encounter: Encounter, opening: FightOpening) {
+  const { scene, building, sheets, allies, enemies } = opening;
+  const location = getCurrentLocation(campaign.id);
+  const own = scene ?? location?.ambience?.bed ?? null;
+  // An inn's yard, and a street nobody gave a kind, lie in the town around
+  // them (ground-around.ts), not on a meadow.
+  const ground = own === null || (building && !holdsBuilding(own)) ? groundAround(campaign.id, Boolean(building)) : own;
+  // The place's own painted map, where one is read (place-board.ts).
+  const place = onPlacesGround(campaign.id, opening) ? parsePlaceBoard(location?.mapImage?.board) : null;
+  const painted = place ? placeGround(place, ground) : ground;
+  const onPlace = place
+    ? placeBoardMap(place, painted, {
+        seed: fnv1a(encounter.id),
+        pcCount: sheets.length + allies.length,
+        enemyCount: enemies.length,
+        enemyDistanceTiles: askedDistance(opening.distanceFeet),
+        ambush: opening.ambush,
+      })
+    : null;
+  return { ground, place, painted, onPlace };
+}
+
+function standSides(campaign: Campaign, encounter: Encounter, generated: GeneratedMap, opening: FightOpening, walled: boolean) {
+  const { sheets, allies, enemies } = opening;
+  const taken = new Set<number>();
+  const partySpots = spotsForTokens(generated, generated.pcSpawns, sheets.length + allies.length, taken);
+  // The side's leader stands in front of its own or behind them, by its
+  // kind (leader-stand.ts): a trade of squares within the side.
+  const enemySpots = leaderStoodSpots(encounter, enemies, spotsForTokens(generated, generated.enemySpawns, enemies.length, taken), partySpots, walled);
+  // The party stands by its travel formation: the front of it nearest the
+  // enemy, or the rear when they came from behind (formation-logic.ts).
+  const formation = placeByFormation(sheets, partySpots, enemySpots, getParty(campaign.id).marchingOrder, opening.from);
+  const heroSpots = new Set([...formation.spots.values()].map((spot) => `${spot.x},${spot.y}`));
+  const leftOver = partySpots.filter((spot) => !heroSpots.has(`${spot.x},${spot.y}`));
+  // The allies stand beside the heroes (generate.ts spotsBesideParty), not on
+  // the spawn spots the heroes left over, which can lie across the board.
+  for (const spot of leftOver) {
+    taken.delete(tileIndex(generated.width, spot.x, spot.y));
+  }
+  const beside = spotsBesideParty(generated, [...formation.spots.values()], allies.map((ally) => enemyFootprint(ally)), taken);
+  return { partySpots, enemySpots, formation, allySpots: beside.length ? beside : leftOver };
+}
+
+// The table has had the place's map in front of it: none of it is news. Who
+// stands on it still has to be seen.
+function knowWholeBoard(map: Pick<BattleMap, "id" | "width" | "height">, sheets: readonly CharacterSheet[]) {
+  const all = new Set(Array.from({ length: map.width * map.height }, (_, index) => index));
+  for (const sheet of sheets) {
+    mergeExplored(map.id, sheet.id, all, all.size);
+  }
+}
+
+// The place's painted map under a fight that opened before it was read
+// (place-board.ts laterPlaceBoard, which makes sure nobody has acted yet):
+// everyone stands where the fight would have opened on it. False when it
+// cannot hold them, and the fight keeps the ground it has.
+export function moveOntoPlaceBoard(campaign: Campaign, encounter: Encounter, opening: FightOpening): boolean {
+  const map = getBattleMapForEncounter(encounter.id);
+  const { place, painted, onPlace } = openingGround(campaign, encounter, opening);
+  if (!map || !place || !onPlace) {
+    return false;
+  }
+  const { partySpots, enemySpots, formation, allySpots } = standSides(campaign, encounter, onPlace, opening, false);
+  const spots = new Map<string, { x: number; y: number }>(formation.spots);
+  opening.enemies.forEach((enemy, index) => spots.set(enemy.id, enemySpots[index]));
+  opening.allies.forEach((ally, index) => spots.set(ally.id, allySpots[index] ?? partySpots[partySpots.length - 1]));
+  const taken = new Set([...spots.values()].map((spot) => tileIndex(onPlace.width, spot.x, spot.y)));
+  getDatabase().transaction(() => {
+    const skin = sceneSkin(campaign.gameSettings.genre, painted);
+    replaceBattleMapTerrain(map.id, { ...onPlace, seed: map.seed, skin });
+    setBattleMapBackdrop(map.id, place.path, DEFAULT_BACKDROP_TRANSFORM);
+    clearExplored(map.id);
+    knowWholeBoard({ ...onPlace, id: map.id }, opening.sheets);
+    for (const token of listTokens(map.id)) {
+      // A pet stands with the party, a character fighting as a foe with the foes.
+      const near = token.kind === "pc" ? (enemySpots[0] ?? onPlace.enemySpawns[0]) : partySpots[0];
+      const spot = spots.get(token.refId) ?? nearestOpenTile(onPlace.terrain, onPlace.width, onPlace.height, near, taken);
+      taken.add(tileIndex(onPlace.width, spot.x, spot.y));
+      moveToken(token.id, spot.x, spot.y, 0);
+    }
+  })();
+  seatMountedParty(map.id);
+  if (seatBigFoes(map.id)) {
+    restandLeader(encounter, getBattleMapForEncounter(encounter.id) ?? map, new Set());
+  }
+  publishBattleMapUpdate(campaign.id);
+  return true;
+}
+
 export function createBattleMapForEncounter(
   campaign: Campaign,
   encounter: Encounter,
@@ -200,25 +315,9 @@ export function createBattleMapForEncounter(
   hiddenIds: ReadonlySet<string> = new Set(),
 ): { map: BattleMap; formation: string; distance?: string; building?: string; features?: string; positions?: string } | null {
   const location = getCurrentLocation(campaign.id);
-  const askedTiles = distanceFeet ? Math.max(1, Math.round(distanceFeet / TILE_FEET)) : undefined;
-  const own = scene ?? location?.ambience?.bed ?? null;
-  // An inn's yard, and a street nobody gave a kind, lie in the town around
-  // them (ground-around.ts), not on a meadow.
-  const ground = own === null || (building && !holdsBuilding(own)) ? groundAround(campaign.id, Boolean(building)) : own;
-  // The place's own painted map, where one is read (place-board.ts). A fight
-  // on other ground than the place's, or around a building it stands in, is
-  // not on that map.
-  const place = building || (scene && scene !== location?.ambience?.bed) ? null : parsePlaceBoard(location?.mapImage?.board);
-  const painted = place ? placeGround(place, ground) : ground;
-  const onPlace = place
-    ? placeBoardMap(place, painted, {
-        seed: fnv1a(encounter.id),
-        pcCount: sheets.length + allies.length,
-        enemyCount: enemies.length,
-        enemyDistanceTiles: askedTiles,
-        ambush,
-      })
-    : null;
+  const opening: FightOpening = { sheets, enemies, allies, distanceFeet, scene, from, ambush, building };
+  const askedTiles = askedDistance(distanceFeet);
+  const { ground, place, painted, onPlace } = openingGround(campaign, encounter, opening);
   const drawn = onPlace ?? generateBattleMap({
     seed: fnv1a(encounter.id),
     scene: ground,
@@ -248,23 +347,7 @@ export function createBattleMapForEncounter(
   // Every token's tile is settled before anything is written, and the map and
   // its tokens are written together: a failure leaves no board without its
   // tokens (issue 741).
-  const taken = new Set<number>();
-  const partySpots = spotsForTokens(generated, generated.pcSpawns, sheets.length + allies.length, taken);
-  // The side's leader stands in front of its own or behind them, by its
-  // kind (leader-stand.ts): a trade of squares within the side.
-  const enemySpots = leaderStoodSpots(encounter, enemies, spotsForTokens(generated, generated.enemySpawns, enemies.length, taken), partySpots, house !== null);
-  // The party stands by its travel formation: the front of it nearest the
-  // enemy, or the rear when they came from behind (formation-logic.ts).
-  const formation = placeByFormation(sheets, partySpots, enemySpots, getParty(campaign.id).marchingOrder, from);
-  const heroSpots = new Set([...formation.spots.values()].map((spot) => `${spot.x},${spot.y}`));
-  const leftOver = partySpots.filter((spot) => !heroSpots.has(`${spot.x},${spot.y}`));
-  // The allies stand beside the heroes (generate.ts spotsBesideParty), not on
-  // the spawn spots the heroes left over, which can lie across the board.
-  for (const spot of leftOver) {
-    taken.delete(tileIndex(generated.width, spot.x, spot.y));
-  }
-  const beside = spotsBesideParty(generated, [...formation.spots.values()], allies.map((ally) => enemyFootprint(ally)), taken);
-  const allySpots = beside.length ? beside : leftOver;
+  const { partySpots, enemySpots, formation, allySpots } = standSides(campaign, encounter, generated, opening, house !== null);
   // Where each said they stand, on a board that now holds the thing they
   // named (battlemap/declared-positions-logic.ts): "behind the desk".
   const stood = new Map<string, { x: number; y: number }>();
@@ -298,12 +381,7 @@ export function createBattleMapForEncounter(
       ...(dressed?.labels.length ? { scene: { labels: dressed.labels.map((label) => ({ ...label, dmOnly: false })) } } : {}),
     });
     if (onPlace) {
-      // The table has had this map in front of it: none of it is news. Who
-      // stands on it still has to be seen.
-      const all = new Set(Array.from({ length: created.width * created.height }, (_, index) => index));
-      for (const sheet of sheets) {
-        mergeExplored(created.id, sheet.id, all, all.size);
-      }
+      knowWholeBoard(created, sheets);
     }
     placeTokens(created.id, campaign.id, [
       ...sheets.map((sheet) => ({

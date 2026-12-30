@@ -2,10 +2,10 @@
 // half are in src/lib/battlemap/place-board-logic.ts). It is read when a fight
 // starts on the map, not when the map is painted: a table paints many maps and
 // fights on few of them, and every read costs it model calls. The first fight
-// there waits for it (readyPlaceBoard), a later one finds it kept with the
-// picture. A picture nothing can be read from, a model that takes no pictures
-// or one that takes too long leaves the fight the generated board it always
-// had.
+// there opens at once on a generated board and moves onto the painted one when
+// it is read (laterPlaceBoard); a later fight finds it kept with the picture
+// and opens on it. A picture nothing can be read from, or a model that takes
+// no pictures, leaves the fight the generated board it always had.
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -27,23 +27,21 @@ import {
 } from "@/lib/battlemap/place-board-logic";
 import { MAP_NEGATIVE } from "@/lib/art-direction";
 import type { Campaign } from "@/lib/db/campaigns";
-import { getBattleMapForEncounter, setBattleMapBackdrop } from "@/lib/db/battle-maps";
-import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
+import { getBattleMapForEncounter, listTokens, setBattleMapBackdrop } from "@/lib/db/battle-maps";
+import { getActiveEncounter, listEnemies } from "@/lib/db/encounters";
 import { getCurrentLocation, getLocation, setMapBoard } from "@/lib/db/locations";
-import { sceneIds } from "@/lib/ambience/catalog";
+import { listSheets } from "@/lib/db/sheets";
 import { trackUtilityCall } from "@/lib/dm/call-tracker";
-import { assertJobLive, detachFromTurn, raceJobStop, withJobStage } from "@/lib/dm/job-control";
 import { readFurniture, wantsFurniture } from "@/lib/dm/place-furniture";
+import { moveOntoPlaceBoard, onPlacesGround, type FightOpening } from "@/lib/dm/map-tools";
 import { requestDmMessage } from "@/lib/dm/model";
-import { RUN_PREPARED_ENCOUNTER, preparedGround } from "@/lib/dm/prepared-encounter-tool";
-import { sceneFromWord } from "@/lib/dm/scene-word-logic";
+import { runningDmJob } from "@/lib/dm/queue";
 import { publishEphemeral } from "@/lib/events";
 import { editStoryImage, imageEditsReady } from "@/lib/image-generate";
 import { imageSize } from "@/lib/image-format";
 import { decodePicture, encodePng, scheduleImageVariants } from "@/lib/image-variants";
 import { recordMediaFile } from "@/lib/media-access";
 import { enqueueMediaJob } from "@/lib/media-queue";
-import { parseJson } from "@/lib/db/core";
 import { patchedPicture } from "@/lib/picture-patch";
 import { replyJsonObject } from "@/lib/reply-json-logic";
 import type { GeneratedImage } from "@/lib/types";
@@ -59,55 +57,87 @@ const TRIES_MAX = 3;
 // More of the picture than this is not a few people taken out of it.
 const PEOPLE_SHARE = 0.35;
 
-// How long the opening of a fight waits for its board. The read goes on past
-// it, for the next fight there.
-export const BOARD_WAIT_MS = 90_000;
-const WAIT_GRACE_MS = 15_000;
+// How long the table is told that a map is on its way to a fight that opened.
+const ANNOUNCED_MS = 180_000;
+const LOOK_AGAIN_MS = 500;
 
 export function pictureFile(url: string): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "public", url);
 }
 
-// Called with every tool call that may open a fight, before the call runs.
-// Where the fight will stand on the place's painted map it waits until that
-// map is read, and the table is told why nothing happens. The furniture is
-// looks alone, so nobody waits for it.
-export async function readyPlaceBoard(campaign: Campaign, toolName: string, rawArguments: string, waitMs = BOARD_WAIT_MS): Promise<void> {
-  if (toolName !== "start_encounter" && toolName !== RUN_PREPARED_ENCOUNTER) {
-    return;
-  }
+// Called as a fight opens on the place's own ground. Nobody waits: it opens
+// on a generated board, and the painted one takes that board's place when it
+// is read, as long as nobody has acted. Once somebody has, squares and walls
+// stay what they were, and the reading serves the next fight there.
+export async function laterPlaceBoard(campaign: Campaign, encounterId: string, opening: FightOpening): Promise<void> {
   const place = getCurrentLocation(campaign.id);
-  if (!place?.mapImage || getActiveEncounter(campaign.id) || getWaitingFight(campaign.id)) {
+  if (!place?.mapImage || !onPlacesGround(campaign.id, opening)) {
     return;
   }
-  const ground = toolName === RUN_PREPARED_ENCOUNTER ? preparedGround(campaign.id, rawArguments) : parseJson<{ scene?: unknown; building?: unknown } | null>(rawArguments, null);
-  const scene = typeof ground?.scene === "string" ? sceneFromWord(ground.scene, sceneIds()).scene : undefined;
-  // The grounds createBattleMapForEncounter (map-tools.ts) takes the map for.
-  if (!ground || ground.building || (scene && scene !== place.ambience?.bed)) {
+  const opened = fightAsItStands(campaign.id, encounterId);
+  // A prepared fight lays its own board in this same breath.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const start = fightAsItStands(campaign.id, encounterId);
+  if (!opened || !start || start.ground !== opened.ground) {
     return;
   }
   if (place.mapImage.board === undefined) {
-    // Outside the turn: a read the fight gave up on goes on without it.
-    const read = detachFromTurn(() => readPlaceBoard(campaign, place.id));
-    await trackUtilityCall(campaign.id, "board", () =>
-      withJobStage("waiting_model", waitMs + WAIT_GRACE_MS, () => raceJobStop(withinTime(read, waitMs), () => undefined)),
-    );
-    assertJobLive();
+    // As long as the map still can come: longer than that it is not announced.
+    await trackUtilityCall(campaign.id, "board", () => withinTime(readPlaceBoard(campaign, place.id).then(() => untilSwapped(campaign, encounterId, opening, start)), ANNOUNCED_MS));
   }
-  void detachFromTurn(() => readPlaceFurniture(campaign, place.id));
+  await emptyPlaceBoard(campaign, encounterId);
+  const board = parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board);
+  if (board && getBattleMapForEncounter(encounterId)?.backdrop?.path === board.path) {
+    await readPlaceFurniture(campaign, place.id);
+  }
+}
+
+type Standing = { ground: string; places: Map<string, string>; bodies: string; turn: string | null; spent: string; clear: boolean };
+
+// What an action in the fight would change.
+function fightAsItStands(campaignId: string, encounterId: string): Standing | null {
+  const encounter = getActiveEncounter(campaignId);
+  const map = encounter?.id === encounterId ? getBattleMapForEncounter(encounterId) : null;
+  if (!encounter || !map) {
+    return null;
+  }
+  return {
+    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""}`,
+    places: new Map(listTokens(map.id).map((token) => [token.refId, `${token.x},${token.y}`])),
+    bodies: JSON.stringify([listEnemies(encounterId).map((enemy) => [enemy.id, enemy.currentHp, enemy.status, enemy.conditions]), listSheets(campaignId).map((sheet) => [sheet.id, sheet.currentHp, sheet.conditions])]),
+    turn: encounter.orderReady ? `${encounter.round} ${encounter.turnIndex}` : null,
+    spent: JSON.stringify([encounter.turnBudget, encounter.targets.pairs]),
+    clear: !map.zones.length && !map.spellZones.length,
+  };
+}
+
+// Waits out a storyteller at work, who is told where everyone stands as its
+// turn begins, then lays the painted map. Ends without it once somebody acted.
+async function untilSwapped(campaign: Campaign, encounterId: string, opening: FightOpening, start: Standing): Promise<void> {
+  if (!parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board)) {
+    return;
+  }
+  let turn = start.turn;
+  for (const until = Date.now() + ANNOUNCED_MS; Date.now() < until; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))) {
+    const now = fightAsItStands(campaign.id, encounterId);
+    turn ??= now?.turn ?? null;
+    if (!now?.clear || now.ground !== start.ground || now.bodies !== start.bodies || now.turn !== turn || now.spent !== start.spent || [...start.places].some(([who, at]) => now.places.get(who) !== at)) {
+      console.log("[place-board] the fight went on before its map was read; it stays on the generated board");
+      return;
+    }
+    if (!runningDmJob(campaign.id)) {
+      const encounter = getActiveEncounter(campaign.id);
+      if (encounter && moveOntoPlaceBoard(campaign, encounter, opening)) {
+        console.log("[place-board] the fight moved onto the painted map");
+      }
+      return;
+    }
+  }
 }
 
 async function withinTime(work: Promise<void>, ms: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    work,
-    new Promise<void>((resolve) => {
-      timer = setTimeout(() => {
-        console.warn("[place-board] the map was not read in time; this fight gets a generated board");
-        resolve();
-      }, ms);
-    }),
-  ]);
+  await Promise.race([work, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
   clearTimeout(timer);
 }
 

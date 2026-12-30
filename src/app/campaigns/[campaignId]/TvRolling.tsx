@@ -29,9 +29,9 @@ export function TvLevelUpTag() {
   );
 }
 
-// The first fight on a painted map waits a while for its board: without a word
-// the TV would just stand still.
-export function TvSettingUp({ calls }: { calls: readonly UtilityCall[] }) {
+// The first fight at a place opens on a plain board: said here, so nobody is
+// startled when the painted map takes its place.
+export function TvMapComing({ calls }: { calls: readonly UtilityCall[] }) {
   const t = useT();
   return (
     <p className="tv-setting-up" role="status">

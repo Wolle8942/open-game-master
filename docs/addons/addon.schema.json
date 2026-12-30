@@ -1388,6 +1388,10 @@
                 "default": false,
                 "type": "boolean"
               },
+              "readsFurniture": {
+                "default": false,
+                "type": "boolean"
+              },
               "sessionLayout": {
                 "type": "string",
                 "const": "stage"

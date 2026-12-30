@@ -21,7 +21,7 @@ import { useCoversBackdrop } from "@/lib/backdrop-cover";
 import { tableEncounter, tableFx, tableTokens } from "@/lib/battlemap/tv-projection";
 import { DiceOverlay } from "@/app/campaigns/[campaignId]/DiceOverlay";
 import { RollToast } from "@/app/campaigns/[campaignId]/CinematicParts";
-import { TvRollers, TvSettingUp } from "@/app/campaigns/[campaignId]/TvRolling";
+import { TvMapComing, TvRollers } from "@/app/campaigns/[campaignId]/TvRolling";
 import { useTvDice } from "@/app/campaigns/[campaignId]/useTvDice";
 import { TvLevelUp } from "@/app/campaigns/[campaignId]/TvLevelUp";
 import { TvInitiative } from "@/app/campaigns/[campaignId]/TvInitiative";
@@ -121,7 +121,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
           setting's own clock in the corner. */}
       <TvInitiative encounter={encounter} sheets={state.sheets} genre={state.campaign.gameSettings?.genre ?? null} rolling={rolling} aside={ribbon ? timer : null} />
       <DiceOverlay rolls={thrown} enabled onStage={setStaged} />
-      <TvSettingUp calls={state.utilityCalls} />
+      <TvMapComing calls={state.utilityCalls} />
       <div className="tv-roll">
         <RollToast staged={staged} sheets={state.sheets} />
       </div>

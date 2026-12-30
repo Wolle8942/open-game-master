@@ -183,6 +183,9 @@ export const boardViewSchema = z.object({
   needsViewData: z.boolean().default(false),
   // Keep this view and its session presentation inside active encounters.
   combatOnly: z.boolean().default(false),
+  // Builds the furniture painted on a place's map: the host then has it read
+  // off the picture, a model call for each map fought on.
+  readsFurniture: z.boolean().default(false),
   // A host-owned layout of native regions, never addon CSS or React code.
   sessionLayout: z.literal("stage").optional(),
   // Opaque dark surfaces keep native light text readable; accent is decorative.

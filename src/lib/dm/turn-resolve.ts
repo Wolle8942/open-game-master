@@ -1,6 +1,5 @@
 // One of the model's calls carried out: its arguments read, the gates asked,
 // the handler run, and the turn parked where a player's dice are owed.
-import { readyPlaceBoard } from "@/lib/dm/place-board";
 import { settleBoard } from "@/lib/dm/board-settle";
 import { adoptPetName } from "@/lib/dm/pet-name";
 import { saidAloud } from "@/lib/dm/ooc-question";
@@ -203,7 +202,6 @@ export async function resolveModelCall(
     // at the console's own door (src/lib/dm/legendary-play.ts): the spend and
     // what it buys in one call, given back if the engine refuses the rest.
     // Fling and Swallow have no other call to make them (issue 685).
-    await readyPlaceBoard(campaign, name, gated.args);
     const fightBefore = getActiveEncounter(campaign.id)?.id ?? null;
     // Held so a roll inside it may wait on its player (src/lib/dm/held-call.ts).
     const applied =

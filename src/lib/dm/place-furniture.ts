@@ -1,8 +1,8 @@
 // Reads off a place's painted board where its furniture stands, for addon
 // board views that build the room in 3D (the pure half is in
 // src/lib/battlemap/place-furniture-logic.ts). Asked behind a fight that has started, after
-// the board itself was read (place-board.ts), and only on a server where such
-// a view is switched on: nobody else would see the answer.
+// the board itself was read (place-board.ts), and only on a server where a
+// view that asks for it (addon.json readsFurniture) is switched on: nobody else would see the answer.
 import { readFile } from "node:fs/promises";
 import { offeredContributions } from "@/lib/addons/offered";
 import { FURNITURE_PROMPT, parseFurniture } from "@/lib/battlemap/place-furniture-logic";
@@ -16,7 +16,7 @@ import { decodePicture, encodePng } from "@/lib/image-variants";
 
 export function wantsFurniture(locationId: string): boolean {
   const board = parsePlaceBoard(getLocation(locationId)?.mapImage?.board);
-  return Boolean(board && board.furniture === undefined) && offeredContributions().boardViews.length > 0;
+  return Boolean(board && board.furniture === undefined) && offeredContributions().boardViews.some((view) => view.readsFurniture);
 }
 
 export async function readFurniture(campaign: Campaign, locationId: string): Promise<void> {
