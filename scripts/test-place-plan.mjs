@@ -236,4 +236,3 @@ try {
   process.chdir(home);
   removeTempDir(dir);
 }
-process.exit(0);
