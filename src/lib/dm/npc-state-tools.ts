@@ -35,7 +35,7 @@ export const npcStateTools = [
     function: {
       name: "npc_state",
       description:
-        "When a tracked NPC is taken prisoner, tied, freed, wounded, knocked out or killed on screen, or sets out with the party or leaves it, record it here; their roster line then says it every turn. Give only what changed.",
+        "When a tracked NPC is taken prisoner, tied, freed, wounded, knocked out or killed on screen, or sets out with or leaves the party, record it. Give only what changed.",
       parameters: {
         type: "object",
         additionalProperties: false,
@@ -45,11 +45,11 @@ export const npcStateTools = [
           heldBy: { type: "string", description: "with captive: who holds them" },
           restraint: { type: "string", enum: [...NPC_RESTRAINTS] },
           condition: { type: "string", enum: [...NPC_CONDITIONS] },
-          withParty: { type: "boolean", description: "goes and fights where the party goes; false once they part" },
-          presence: { type: "string", enum: [...NPC_PRESENCE], description: "voice: only heard, not here in body" },
+          withParty: { type: "boolean", description: "goes and fights with the party; false once they part" },
+          presence: { type: "string", enum: [...NPC_PRESENCE], description: "voice: not here in body" },
           disarmed: { type: "boolean" },
-          revealedName: { type: "string", description: "the name the story just revealed; the old one stays an alias" },
-          carries: { type: "array", items: { type: "string" }, description: "replaces the list: only what matters to the story (proof, a key)" },
+          revealedName: { type: "string", description: "the revealed name; the old one stays an alias" },
+          carries: { type: "array", items: { type: "string" }, description: "the whole list: story things only (proof, a key)" },
         },
         required: ["name"],
       },

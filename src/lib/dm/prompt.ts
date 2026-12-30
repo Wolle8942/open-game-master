@@ -2387,7 +2387,7 @@ export const movePartyTool = {
       additionalProperties: false,
       properties: {
         ...waypointProperty,
-        name: { type: "string", description: "Short name of the area, not of a spot in it." },
+        name: { type: "string", description: "Short area name, not a spot." },
         ...layoutProperties,
         scene: sceneProperty,
         partOf: {
