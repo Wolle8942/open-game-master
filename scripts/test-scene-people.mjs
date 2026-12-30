@@ -13,6 +13,7 @@ const { insertCampaignMessage } = await import("../src/lib/db/messages.ts");
 const locations = await import("../src/lib/db/locations.ts");
 const npcs = await import("../src/lib/db/npcs.ts");
 const { DEFAULT_NPC_STATE } = await import("../src/lib/dm/npc-state-logic.ts");
+const { onlyHeard } = await import("../src/lib/dm/distant-voice-logic.ts");
 const { showsExit } = await import("../src/lib/dm/scene-exit-logic.ts");
 const { publishPersisted } = await import("../src/lib/events.ts");
 const { QUIET, QUIET_CAPTIVE, strayFollowers } = await import("../src/lib/dm/stray-followers.ts");
@@ -331,6 +332,50 @@ await test("a going is read only of the one who goes", () => {
     "Kes fährt fort.", "Kes verlässt euch nicht.", "Ihr verlasst die Schenke, Kes folgt euch.", "Tamsin verlässt die Schenke, Kes bleibt.", "Kes winkt, als Tamsin die Schenke verlässt.",
     "Kes lacht. Orla Fenn verlässt den Raum.", "Er verlässt die Schenke.", "You leave the tavern with Kes.", "Kes geht zum Tresen.",
   ]) assert.equal(goes(text), false, text);
+});
+
+await test("one only heard from next door is not in the room, nor put down as being there", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  const pell = t.person("Pell Marrow");
+  const ysmere = t.person("Ysmere");
+  const kes = t.person("Kes", { location: "The Salt Lantern" });
+  const wail = "Kes lehnt am Türpfosten. Drüben hört Tamsin, wie jemand sucht: Ein Schrank kippt um. „Hier ist nichts!“, jammert Pell Marrow. „Hier war nie etwas!“ Eine Antwort bekommt er nicht. Dann kracht tief unten Holz. „Jetzt der Keller“, sagt Ysmere.";
+  t.say(wail, [pell, "Hier ist nichts!"], [pell, "Hier war nie etwas!"], [ysmere, "Jetzt der Keller"]);
+  assert.deepEqual((await t.names()).sort(), ["Kes", "Ysmere"]);
+  assert.equal(npcs.getNpcById(pell.id).location, "");
+  assert.equal(npcs.getNpcById(ysmere.id).location, "The Salt Lantern");
+  t.say("„Kommt heraus!“, dringt die Stimme von Kes durch die schwere Tür.", [kes, "Kommt heraus!"]);
+  t.say("Pell Marrow kommt herein. „Guten Abend“, sagt er.", [pell, "Guten Abend"]);
+  assert.ok((await t.names()).includes("Pell Marrow"), "come over, he is there");
+  t.world.close();
+});
+
+await test("a prisoner kept elsewhere is not brought here by one stray line", async () => {
+  const t = await table();
+  t.go("The Salt Lantern");
+  const thug = t.person("Schläger der Asche", { location: "The Old Mill", state: { custody: "captive", heldBy: "Marrek und seine Leute" } });
+  t.say("Ein Mann taumelt heran. „Lasst mich rein“, krächzt er.", [thug, "Lasst mich rein"]);
+  assert.deepEqual(await t.names(), []);
+  t.say("„Bitte“, sagt er.", [thug, "Bitte"]);
+  assert.deepEqual(await t.names(), ["Schläger der Asche"], "the story means it");
+  t.go("The Old Mill");
+  t.say("Der Schläger der Asche hockt in der Ecke.");
+  assert.deepEqual(await t.names(), ["Schläger der Asche"], "and where he is kept he shows");
+  t.world.close();
+});
+
+await test("a voice from elsewhere is told by where it is heard from", () => {
+  const heard = (content, line = "Hallo") => onlyHeard(content, line, ["Kes"]);
+  for (const text of [
+    "Von draußen dringt eine Stimme herein. „Hallo“, ruft jemand.", "„Hallo“, hörst du die fröhliche Stimme von Kes.", "„Hallo“, klingt es dumpf durch die Wand.",
+    'From across the street you hear Kes. "Hallo," she calls.', "Drüben hört ihr Lärm. „Weg da!“, schreit Kes. „Hallo“, ruft er.",
+  ]) assert.equal(heard(text), true, text);
+  for (const text of [
+    "Drüben am Fenster sitzt Kes. „Hallo“, sagt er.", "Drüben hört ihr Lärm. Kes tritt ein. „Hallo“, sagt er.", "„Hallo“, sagt Kes mit leiser Stimme.",
+    "„Weg da!“, dringt es durch die schwere Tür. „Los.“ Kes schluckt. „Hallo“, flüstert er.",
+    "Von draußen dringt Lärm herein.\n\n„Hallo“, sagt Kes.", "„Hört ihr das nebenan?“, fragt Kes. „Hallo“, sagt er.",
+  ]) assert.equal(heard(text), false, text);
 });
 
 await test("a name the table has not heard is not written under the face", async () => {

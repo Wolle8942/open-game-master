@@ -36,6 +36,8 @@
     "lib/roll-parts.ts": [7,"the one reader: a roll that has no parts is read by the sentence the engine wrote for it"]
   },
   "sites": {
+    "lib/dm/distant-voice-logic.ts#str-list": [["table-language", 2, "English and German words for a voice heard from elsewhere in the narrator's prose, only for a face beside the TV's map and the note of where a speaker is: a miss is as before, one too many keeps the face away until their next line"]],
+    "lib/dm/distant-voice-logic.ts#RegExp i": [["table-language", 1, "English and German words for a voice heard from elsewhere in the narrator's prose, only for a face beside the TV's map and the note of where a speaker is: a miss is as before, one too many keeps the face away until their next line"]],
     "lib/scene-bridge-logic.ts#str-list": [["english-extra", 1, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],
     "lib/scene-bridge-logic.ts#str-eq": [["english-extra", 2, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],
     "lib/scene-bridge-logic.ts#re-word": [["english-extra", 2, "the server's own English line about a cut, read back by its fixed shape to translate it, and the openings by which a passage has already said it: a miss only says it twice"]],

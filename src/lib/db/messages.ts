@@ -7,6 +7,7 @@ import { parseMessageIntent, type MessageIntent } from "@/lib/dm/intent-logic";
 import { isSystemGlyph, type SystemGlyph } from "@/lib/system-glyphs";
 import { noteNamesHeard } from "@/lib/dm/cast";
 import { noteFactionsHeard } from "@/lib/dm/factions-heard";
+import { onlyHeard } from "@/lib/dm/distant-voice-logic";
 import { noteWhereabouts } from "@/lib/dm/whereabouts";
 import { isHaltedTurnNotice } from "@/lib/campaign-types";
 import { isLocale, type Locale } from "@/lib/i18n/translate";
@@ -237,7 +238,7 @@ export function insertCampaignMessage(
   }
   namesHeardIn(message);
   if (message.authorType === "dm") {
-    noteWhereabouts(message.campaignId, message.speech.filter((spoken) => message.content.includes(spoken.line)), message.locationId ?? null);
+    noteWhereabouts(message.campaignId, message.speech.filter((spoken) => message.content.includes(spoken.line) && !onlyHeard(message.content, spoken.line, [spoken.speaker.name])), message.locationId ?? null);
   }
   return message;
 }
