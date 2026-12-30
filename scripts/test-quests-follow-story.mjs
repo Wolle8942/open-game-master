@@ -99,7 +99,7 @@ try {
     setPlannedArc(game.id, arc(), null, true);
     assert.deepEqual(game.party(), ["Die stumme Glocke"], "only the job the premise opens on is on the party's log");
     assert.equal(listQuests(game.id).length, 3, "the storyteller has them all");
-    assert.match(renderQuestsForPrompt(listQuests(game.id)), /a \[GM only\] one they have not heard of[\s\S]*\[GM only\] Das Erbe der Müllerin/);
+    assert.match(renderQuestsForPrompt(listQuests(game.id)), /\[GM only\]: unheard of[\s\S]*\[GM only\] Das Erbe der Müllerin/);
     const later = table("Später");
     setPlannedArc(later.id, arc(), null, false);
     assert.deepEqual(later.party(), [], "planned in the middle of play, none is known yet");

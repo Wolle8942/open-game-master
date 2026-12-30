@@ -174,7 +174,7 @@ export function renderQuestsForPrompt(quests: Quest[], budget = 1_200, heroIds: 
     used += line.length;
     unheard ||= quest.visibility === "dm";
   }
-  return lines.length ? `Quests (the party's log; a ticked objective is done${unheard ? "; a [GM only] one they have not heard of: set_quest it, visibility party, when they take it on" : ""}):\n${lines.join("\n")}` : "";
+  return lines.length ? `Quests (the party's log; a ticked objective is done${unheard ? "; [GM only]: unheard of, set_quest it when they take it on" : ""}):\n${lines.join("\n")}` : "";
 }
 
 // The open list is not the whole log. A settled quest named in the current
