@@ -8,6 +8,7 @@ import {
 } from "@/lib/battlemap/types";
 import { nearestOpenTile } from "@/lib/battlemap/paint";
 import { largestGround, type PlaceBoard } from "@/lib/battlemap/place-board-logic";
+import { doorsOf } from "@/lib/battlemap/stand-logic";
 
 // Seeded procedural battle-map generation. Deterministic under the seed so
 // a map can always be regenerated from its encounter. The place's scene kind
@@ -556,7 +557,10 @@ export function spawnsOnGround(
   if (open.length < input.pcCount + input.enemyCount) {
     return null;
   }
-  const doors = [...terrain].flatMap((ch, index) => (ch === TERRAIN.door && reached.has(index) ? [{ x: index % width, y: Math.floor(index / width) }] : []));
+  // The way in from outside, where there is one: not the cellar's door.
+  const all = doorsOf(ground).filter((door) => reached.has(tileIndex(width, door.tiles[0].x, door.tiles[0].y)));
+  const outer = all.filter((door) => door.outer);
+  const doors = (outer.length ? outer : all).flatMap((door) => door.tiles);
   const middle = { x: width / 2, y: height / 2 };
   const far = (spot: XY) => Math.max(Math.abs(spot.x - middle.x), Math.abs(spot.y - middle.y));
   const edge = [...open].sort((a, b) => far(b) - far(a)).slice(0, Math.max(1, Math.floor(open.length / 6)));

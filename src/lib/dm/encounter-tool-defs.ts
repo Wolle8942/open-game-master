@@ -80,6 +80,11 @@ export const startEncounterTool: ToolDef = {
           description:
             "The map's ground, if not the place's own. Such as the road outside town for an ambush. Omit it and the map follows the place.",
         },
+        stands: {
+          type: "array",
+          items: { type: "string" },
+          description: "Where the story has them: 'Mira behind counter', 'enemies at entrance'. Fill it whenever the story says.",
+        },
         distanceFeet: {
           type: "integer",
           minimum: 5,

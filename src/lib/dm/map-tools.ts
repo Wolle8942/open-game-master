@@ -138,6 +138,7 @@ import { pushedOnto } from "@/lib/battlemap/drop-logic";
 import { settleDrops } from "@/lib/dm/drops";
 import { dressBoard, placedFeaturesLine, readPlaceFeatures } from "@/lib/battlemap/place-features-logic";
 import { placeDeclared, readDeclaredPositions } from "@/lib/battlemap/declared-positions-logic";
+import { landmarksLine, landmarksOf, standAsTold, withWayBehind, type Landmark, type Stander } from "@/lib/battlemap/stand-logic";
 import { listRecentMessages } from "@/lib/db/messages";
 import { isNarration } from "@/lib/dm/ooc-question";
 import { landPush } from "@/lib/dm/push-landing";
@@ -172,7 +173,7 @@ export function carriedLightFields(campaignId: string, sheet: CharacterSheet, bo
 // The board a place's painted map is, with both sides stood on it.
 function placeBoardMap(place: PlaceBoard, scene: string | null, input: Omit<GenerateInput, "scene">): GeneratedMap | null {
   const theme = sceneTheme(scene);
-  const ground = { width: place.width, height: place.height, terrain: place.terrain, theme };
+  const ground = withWayBehind({ width: place.width, height: place.height, terrain: place.terrain, theme });
   const spawns = spawnsOnGround(ground, input);
   const ambient = defaultAmbient(theme);
   return spawns && { ...ground, ambient, lights: ambient === "bright" ? [] : place.lights, ...spawns };
@@ -188,6 +189,8 @@ export type FightOpening = {
   from: "ahead" | "behind";
   ambush: boolean;
   building?: BuildingPlan;
+  // Where the story has them, in the storyteller's words (stand-logic.ts).
+  stands?: string[];
 };
 
 function askedDistance(distanceFeet: number | undefined): number | undefined {
@@ -222,7 +225,7 @@ function openingGround(campaign: Campaign, encounter: Encounter, opening: FightO
   return { ground, place, painted, onPlace };
 }
 
-function standSides(campaign: Campaign, encounter: Encounter, generated: GeneratedMap, opening: FightOpening, walled: boolean) {
+function standSides(campaign: Campaign, encounter: Encounter, generated: GeneratedMap, opening: FightOpening, walled: boolean, marks: Landmark[]) {
   const { sheets, allies, enemies } = opening;
   const taken = new Set<number>();
   const partySpots = spotsForTokens(generated, generated.pcSpawns, sheets.length + allies.length, taken);
@@ -240,7 +243,34 @@ function standSides(campaign: Campaign, encounter: Encounter, generated: Generat
     taken.delete(tileIndex(generated.width, spot.x, spot.y));
   }
   const beside = spotsBesideParty(generated, [...formation.spots.values()], allies.map((ally) => enemyFootprint(ally)), taken);
-  return { partySpots, enemySpots, formation, allySpots: beside.length ? beside : leftOver };
+  const allySpots = beside.length ? beside : leftOver;
+  if (walled || !opening.stands?.length) {
+    return { partySpots, enemySpots, formation, allySpots, told: null };
+  }
+  const allyAt = (index: number) => allySpots[index] ?? partySpots[partySpots.length - 1];
+  const people: Stander[] = [
+    ...sheets.map((sheet) => ({ id: sheet.id, name: sheet.name, side: "party" as const, at: formation.spots.get(sheet.id) ?? partySpots[0] })),
+    ...allies.map((ally, index) => ({ id: ally.id, name: ally.displayName, side: "party" as const, at: allyAt(index) })),
+    ...enemies.map((enemy, index) => ({ id: enemy.id, name: enemy.displayName, side: "enemies" as const, at: enemySpots[index] })),
+  ];
+  const told = standAsTold(opening.stands, generated, marks, people, askedDistance(opening.distanceFeet) ?? TOLD_APART);
+  const at = (id: string, otherwise: { x: number; y: number }) => told.spots.get(id) ?? otherwise;
+  return {
+    partySpots: told.spots.size ? people.filter((person) => person.side === "party").map((person) => at(person.id, person.at)) : partySpots,
+    enemySpots: enemies.map((enemy, index) => at(enemy.id, enemySpots[index])),
+    formation: { ...formation, spots: new Map([...formation.spots].map(([id, spot]) => [id, at(id, spot)])) },
+    allySpots: allies.map((ally, index) => at(ally.id, allyAt(index))),
+    told,
+  };
+}
+// Squares between the sides where the story placed one of them only.
+const TOLD_APART = 6;
+
+// What stands on the board: the painted map's own, or what its layout laid.
+function boardMarks(place: PlaceBoard | null, generated: GeneratedMap, laid: ReadonlyArray<{ label: string; tiles: Array<{ x: number; y: number }> }>): Landmark[] {
+  const kept = place?.marks ?? place?.furniture?.things.map(({ kind, x, y, w, h }) => ({ label: kind, x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) })) ?? [];
+  const blocks = kept.map(({ label, x, y, w, h }) => ({ label, tiles: Array.from({ length: w * h }, (_, index) => ({ x: x + (index % w), y: y + Math.floor(index / w) })) }));
+  return landmarksOf(generated, place ? blocks : laid, place ? (place.setting ?? "indoors") === "indoors" : generated.theme === "interior");
 }
 
 // The table has had the place's map in front of it: none of it is news. Who
@@ -262,7 +292,7 @@ export function moveOntoPlaceBoard(campaign: Campaign, encounter: Encounter, ope
   if (!map || !place || !onPlace) {
     return false;
   }
-  const { partySpots, enemySpots, formation, allySpots } = standSides(campaign, encounter, onPlace, opening, false);
+  const { partySpots, enemySpots, formation, allySpots } = standSides(campaign, encounter, onPlace, opening, false, boardMarks(place, onPlace, []));
   const spots = new Map<string, { x: number; y: number }>(formation.spots);
   opening.enemies.forEach((enemy, index) => spots.set(enemy.id, enemySpots[index]));
   opening.allies.forEach((ally, index) => spots.set(ally.id, allySpots[index] ?? partySpots[partySpots.length - 1]));
@@ -313,9 +343,11 @@ export function createBattleMapForEncounter(
   // Enemies whose tokens go down hidden from the players, written with the
   // board so no seat is shown them first (start_encounter's hidden).
   hiddenIds: ReadonlySet<string> = new Set(),
+  // Where the story has them (stand-logic.ts).
+  stands?: string[],
 ): { map: BattleMap; formation: string; distance?: string; building?: string; features?: string; positions?: string } | null {
   const location = getCurrentLocation(campaign.id);
-  const opening: FightOpening = { sheets, enemies, allies, distanceFeet, scene, from, ambush, building };
+  const opening: FightOpening = { sheets, enemies, allies, distanceFeet, scene, from, ambush, building, stands };
   const askedTiles = askedDistance(distanceFeet);
   const { ground, place, painted, onPlace } = openingGround(campaign, encounter, opening);
   const drawn = onPlace ?? generateBattleMap({
@@ -347,7 +379,8 @@ export function createBattleMapForEncounter(
   // Every token's tile is settled before anything is written, and the map and
   // its tokens are written together: a failure leaves no board without its
   // tokens (issue 741).
-  const { partySpots, enemySpots, formation, allySpots } = standSides(campaign, encounter, generated, opening, house !== null);
+  const marks = house ? [] : boardMarks(onPlace ? place : null, generated, dressed?.placed ?? []);
+  const { partySpots, enemySpots, formation, allySpots, told } = standSides(campaign, encounter, generated, opening, house !== null, marks);
   // Where each said they stand, on a board that now holds the thing they
   // named (battlemap/declared-positions-logic.ts): "behind the desk".
   const stood = new Map<string, { x: number; y: number }>();
@@ -363,7 +396,7 @@ export function createBattleMapForEncounter(
       stood.set(ally.displayName, spot);
     }
   });
-  const declared = dressed ? declaredOpening(campaign.id, sheets, [...stood.keys()], dressed.placed.map((feature) => feature.label)) : [];
+  const declared = dressed && !told?.spots.size ? declaredOpening(campaign.id, sheets, [...stood.keys()], dressed.placed.map((feature) => feature.label)) : [];
   const declaredAt = dressed && declared.length ? placeDeclared(declared, generated, dressed.placed, stood, enemySpots) : new Map<string, { x: number; y: number }>();
   const map = getDatabase().transaction(() => {
     const created = createBattleMap({
@@ -428,13 +461,21 @@ export function createBattleMapForEncounter(
     const said = declared.find((entry) => entry.who === name);
     return `${name} ${said?.relation === "behind" ? "behind" : said?.relation === "front" ? "in front of" : "at"} ${said?.person ? said.target : `the ${said?.target ?? "place they named"}`} (${spot.x},${spot.y})`;
   });
+  // A storyteller who did not say where anyone stands, or named what is not
+  // here, is told what is, and how to put it right before anybody acts.
+  const holds = marks.length && !house && (!told?.lines.length || told.unknown.length) ? landmarksLine(marks, generated) : "";
+  const standing = [
+    ...(told?.lines.length ? [`Standing as told: ${told.lines.join("; ")}.`] : []),
+    ...(told?.unknown.length ? [`Not on this board: ${told.unknown.join("; ")}.`] : []),
+    ...(holds ? [`The board holds: ${holds}. If the story has anyone elsewhere than GAME STATE says, put them there before the first turn with move_token teleport:true cause:"hazard".`] : []),
+  ].join(" ");
   return {
     map,
     formation: formation.line,
     ...(distance ? { distance } : {}),
     ...(house ? { building: house.building.line } : {}),
     ...(featuresLine ? { features: featuresLine } : {}),
-    ...(positions.length ? { positions: `Standing where they said: ${positions.join("; ")}.` } : {}),
+    ...(positions.length || standing ? { positions: [...(positions.length ? [`Standing where they said: ${positions.join("; ")}.`] : []), standing].filter(Boolean).join(" ") } : {}),
   };
 }
 

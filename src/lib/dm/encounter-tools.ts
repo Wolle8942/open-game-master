@@ -312,6 +312,9 @@ const startArgsSchema = z.object({
   // a weak caller sends reads as ahead.
   from: z.preprocess((value) => (value === "behind" || value === "ahead" ? value : undefined), z.enum(["ahead", "behind"]).optional()),
   building: buildingArgSchema,
+  // Where the story has them (stand-logic.ts). One line, or none that
+  // reads, never refuses the fight.
+  stands: z.preprocess((value) => (typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((entry) => typeof entry === "string").slice(0, 16) : undefined), z.array(z.string().max(200)).optional().catch(undefined)),
 });
 
 // Accepts the documented {enemies:[...]} shape, or flat monster/name/count
@@ -588,8 +591,8 @@ function handleStartEncounter(
     // Those asked for unseen go down hidden (encounter-spawn.ts hidden).
     const unseen = new Set(made.flatMap((enemy, index) => (rows[index].hidden ? [enemy.id] : [])));
     enterHidden(enemies, unseen);
-    openedAs = { sheets: onFoot(campaign.id, sheets), enemies: onOwnToken(enemies), allies, distanceFeet: args.distanceFeet, scene: args.scene, from: args.from ?? "ahead", ambush: caughtUnawares, building: args.building };
-    placed = createBattleMapForEncounter(campaign, encounter, openedAs.enemies, openedAs.sheets, args.distanceFeet, args.scene, args.from, caughtUnawares, args.building, allies, unseen);
+    openedAs = { sheets: onFoot(campaign.id, sheets), enemies: onOwnToken(enemies), allies, distanceFeet: args.distanceFeet, scene: args.scene, from: args.from ?? "ahead", ambush: caughtUnawares, building: args.building, stands: args.stands };
+    placed = createBattleMapForEncounter(campaign, encounter, openedAs.enemies, openedAs.sheets, args.distanceFeet, args.scene, args.from, caughtUnawares, args.building, allies, unseen, args.stands);
   } catch (error) {
     endEncounter(encounter.id, "the board could not be set");
     throw error;

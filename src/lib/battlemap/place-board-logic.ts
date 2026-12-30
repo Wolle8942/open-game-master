@@ -41,7 +41,12 @@ export type PlaceBoard = {
   // Where the furniture stands (src/lib/dm/place-furniture.ts), or null when
   // nothing could be read, so it is not asked again.
   furniture?: PlaceFurniture | null;
+  // What a figure can stand at or behind (stand-logic.ts), as blocks of
+  // squares. Missing on a board made before it was kept.
+  marks?: BoardMark[];
 };
+export type BoardMark = { label: string; x: number; y: number; w: number; h: number };
+const MARKS_MAX = 40;
 
 // The picture's width in pixels as a model is shown it. Small enough for
 // every provider's limit, large enough to tell a stool from a barrel.
@@ -72,6 +77,11 @@ const boardSchema = z.object({
     .optional(),
   // Looks alone: one that no longer reads must not cost the fight its board.
   furniture: placeFurnitureSchema.nullable().optional().catch(null),
+  marks: z
+    .array(z.object({ label: z.string().max(40), x: z.number().int(), y: z.number().int(), w: z.number().int().positive(), h: z.number().int().positive() }))
+    .max(MARKS_MAX)
+    .optional()
+    .catch(undefined),
 });
 
 export function parsePlaceBoard(stored: unknown): PlaceBoard | null {
@@ -167,24 +177,26 @@ const CHARS: Record<Kind, string> = {
 };
 
 export function boardPrompt(grid: Pick<Grid, "columns" | "rows">): string {
-  return `The picture is a top-down map from a tabletop RPG with a battle grid laid over it. The columns are numbered along the top from 0 to ${grid.columns - 1}, the rows along the left from 0 to ${grid.rows - 1}. Say what is on the squares, so that figures can fight on this map. Answer with exactly one JSON object and nothing else: {"floor":[],"wall":[],"low":[],"rough":[],"water":[],"door":[],"lights":[],"people":false,"setting":""}.
-Each list but lights holds blocks of squares, [first column, first row, last column, last row]; one square is [5,3,5,3]. A later list is laid over the ones before it. Whatever is in no list is solid: rock, blank paper, the thick of a wall. A square belongs to what covers more than half of it.
+  return `The picture is a top-down map from a tabletop RPG with a battle grid laid over it. The columns are numbered along the top from 0 to ${grid.columns - 1}, the rows along the left from 0 to ${grid.rows - 1}. Say what is on the squares, so that figures can fight on this map. Answer with exactly one JSON object and nothing else: {"floor":[],"wall":[],"low":[],"rough":[],"water":[],"door":[],"lights":[],"things":[],"people":false,"setting":""}.
+Each list but lights and things holds blocks of squares, [first column, first row, last column, last row]; one square is [5,3,5,3]. A later list is laid over the ones before it. Whatever is in no list is solid: rock, blank paper, the thick of a wall. A square belongs to what covers more than half of it.
 floor: every room, passage, yard, street or clearing a figure can stand in, as large blocks, furniture included. Take each room to its walls on all sides and leave none out.
 wall: what stands inside those blocks and nobody walks through or sees over: inner walls, pillars, fireplaces, tall cupboards, big trees, boulders, houses. A thin inner wall between two rooms fills the one line of squares it mostly runs through, and has no gap but its doors.
-low: what is in the way but only waist-high: a bar counter, a fence, a low wall, a long market stall.
+low: what is in the way but only waist-high: a bar counter, a fence, a low wall, a long market stall. The strip where the keeper stands behind a counter is floor.
 rough: what a figure can climb over or push through slowly: tables with their benches, crates, barrels, beds, rubble, undergrowth, stairs.
 water: water deep enough to slow a wader.
 door: each door or gate, open or closed, on the square of the wall it is set in.
 lights: up to ${PLACE_LIGHTS_MAX} squares [column,row] with the strongest lamps or fires.
+things: up to 12 things a figure may stand at or behind, each [name, first column, first row, last column, last row], such as ["counter",3,2,8,2]: counter, stairs, fireplace, table and the like. Name every counter and every stair.
 people: true when people or animals are painted on the map.
 setting: "indoors" when most of the map is the inside of a building, "street" for a street, square or yard between houses, "cave" for caves and tunnels, "nature" for everything else.
 Rooms joined by a door or an opening on the picture must be joined on the grid too.
 ${NO_PICTURE}`;
 }
 
-export type BoardReading = { width: number; height: number; terrain: string; lights: MapLight[]; people: boolean; setting?: Setting; column: number; row: number };
+export type BoardReading = { width: number; height: number; terrain: string; lights: MapLight[]; people: boolean; setting?: Setting; marks?: BoardMark[]; column: number; row: number };
 
 const block = z.array(z.coerce.number().int()).length(4);
+const markSchema = z.tuple([z.string().min(1).max(40), z.coerce.number().int(), z.coerce.number().int(), z.coerce.number().int(), z.coerce.number().int()]);
 
 // The board an answer draws, cut to the ground in it and one square around;
 // `column` and `row` are where the cut starts. Null when it is nothing to
@@ -234,7 +246,15 @@ export function parseBoard(reply: string, grid: Pick<Grid, "columns" | "rows">):
     const [x, y] = [spot.data[0] - left, spot.data[1] - top];
     return x >= 0 && y >= 0 && x < width && y < height ? [{ x, y, brightRadius: 4, dimRadius: 8 }] : [];
   });
-  return { width, height, terrain, lights: lights.slice(0, PLACE_LIGHTS_MAX), people: raw.people === true, setting: settingSchema.optional().catch(undefined).parse(raw.setting), column: left, row: top };
+  const marks = (Array.isArray(raw.things) ? raw.things : []).slice(0, MARKS_MAX).flatMap((entry) => {
+    const thing = markSchema.safeParse(entry);
+    if (!thing.success) {
+      return [];
+    }
+    const [label, a, b, c, d] = thing.data;
+    return [{ label, x: Math.min(a, c) - left, y: Math.min(b, d) - top, w: Math.abs(c - a) + 1, h: Math.abs(d - b) + 1 }];
+  });
+  return { width, height, terrain, marks, lights: lights.slice(0, PLACE_LIGHTS_MAX), people: raw.people === true, setting: settingSchema.optional().catch(undefined).parse(raw.setting), column: left, row: top };
 }
 
 // The squares of the largest piece of ground that can be walked in one go.

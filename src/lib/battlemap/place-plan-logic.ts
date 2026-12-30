@@ -67,7 +67,7 @@ areas: the ground figures can walk on, each {"floor":"wood","shape":...}. floor 
 houses: on a street, the outline of each building, many of them running off the sheet. Otherwise [].
 water: streams, ponds, pools, the sea.
 doors: the middle of each door as [x,y]: indoors in the middle of the wall between two rooms or of an outer wall, on a street on a house's outline. Each room has one, and all rooms can be reached.
-things: furniture and large objects, each [kind, middle x, middle y, width, height, angle], the size before it is turned, the angle in degrees clockwise. kind is one of ${PLAN_KINDS.join(", ")}. Name each piece by itself: a table with two benches is three things. Sizes are true: a table for four 2 by 1, a bench 2 by 0.4, a stool 0.6, a barrel 0.9, a bed 1.2 by 2, a bar counter 1 deep, a pillar 1, a tree 2 to 3. Things stand on the ground without overlapping, clear of doors, with a square to walk between them. A bridge lies over the water it crosses.
+things: furniture and large objects, each [kind, middle x, middle y, width, height, angle], the size before it is turned, the angle in degrees clockwise. kind is one of ${PLAN_KINDS.join(", ")}. Name each piece by itself: a table with two benches is three things. Sizes are true: a table for four 2 by 1, a bench 2 by 0.4, a stool 0.6, a barrel 0.9, a bed 1.2 by 2, a bar counter 1 deep, a pillar 1, a tree 2 to 3. Things stand on the ground without overlapping, clear of doors, with a square to walk between them. Behind a bar counter lies a strip of free floor at least one square deep, before any shelf, and a gap at one end leads there. A bridge lies over the water it crosses.
 Build what the description says, all of it and where it says, and only what belongs in such a place. Give it the shape a real place has: rooms with bays, corners cut off, rounded ends or a wing at an angle, houses that stand askew and streets that bend and change width, banks and clearings with ten or more uneven corners, tables a little turned and unevenly spaced. Upright rectangles only where the place would truly have them, such as a cellar or a barracks.${
     place.margin ? `\nOnly the rooms the description names, kept to the middle of the sheet: leave three squares or more free on every side for rooms found later.` : ""
   }
@@ -302,8 +302,23 @@ export function planBoard(plan: PlacePlan): Omit<BoardReading, "people"> | null 
     .filter((thing) => thing.kind === "fireplace" || thing.kind === "firepit")
     .slice(0, PLACE_LIGHTS_MAX)
     .map((thing) => ({ x: Math.floor(thing.x) - column, y: Math.floor(thing.y) - row, brightRadius: 4, dimRadius: 8 }));
-  return { width, height, terrain, lights, setting: plan.setting, column, row };
+  // The squares a thing covers, for whoever is said to stand at it.
+  const marks = plan.things
+    .filter((thing) => BULK[thing.kind] !== "flat")
+    .map((thing) => {
+      const across = Math.abs(Math.cos((thing.angle * Math.PI) / 180));
+      const down = Math.abs(Math.sin((thing.angle * Math.PI) / 180));
+      const [w, h] = [thing.w * across + thing.h * down, thing.w * down + thing.h * across];
+      const [x, y] = [Math.round(thing.x - w / 2), Math.round(thing.y - h / 2)];
+      return { label: thing.kind, x: x - column, y: y - row, w: Math.max(1, Math.round(w)), h: Math.max(1, Math.round(h)) };
+    })
+    // Counters and stairs first, should there be more than are kept.
+    .sort((a, b) => Number(MARKED_FIRST.has(b.label)) - Number(MARKED_FIRST.has(a.label)))
+    .slice(0, 40);
+  return { width, height, terrain, lights, marks, setting: plan.setting, column, row };
 }
+
+const MARKED_FIRST = new Set(["counter", "stairs", "fireplace", "altar"]);
 
 // The squares from a door to the nearest ground on one side of it, one step
 // at a time and never corner to corner.

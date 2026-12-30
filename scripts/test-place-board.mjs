@@ -202,10 +202,10 @@ try {
     return url;
   };
   const log = (kind) => globalThis.__odmFakeHarnessLog.filter((entry) => entry.kind === kind);
-  const fight = (scene) => {
+  const fight = (scene, stands) => {
     const encounter = createEncounter(id, "A brawl");
     const enemies = [1, 2].map((n) => ({ id: `e${n}`, displayName: `Bandit ${n}` }));
-    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene);
+    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene, undefined, undefined, undefined, undefined, undefined, stands);
     endEncounter(encounter.id, "won");
     return getBattleMapForEncounter(encounter.id);
   };
@@ -240,6 +240,13 @@ try {
     assert.equal(getExplored(map.id, mira.id, map.width * map.height).size, map.width * map.height);
     assert.equal(listTokens(map.id).length, 3);
     for (const token of listTokens(map.id)) assert.equal(map.terrain[token.y * map.width + token.x], ".", token.name);
+  });
+
+  await test("everyone opens where the story has them, on the painted map", () => {
+    const map = fight(undefined, ["Mira behind counter", "enemies at entrance"]);
+    const at = Object.fromEntries(listTokens(map.id).map((token) => [token.name, token]));
+    assert.ok(at.Mira.y === 1 && at.Mira.x >= 10 && at.Mira.x <= 12, JSON.stringify(at.Mira));
+    for (const name of ["Bandit 1", "Bandit 2"]) assert.ok(Math.hypot(at[name].x - 1, at[name].y - 4) < 2.5, `${name} ${at[name].x},${at[name].y}`);
   });
 
   await test("the furniture is asked for only where a view builds it, and stays with the board", async () => {
@@ -338,7 +345,7 @@ try {
   });
 
   // Opened through the door every fight a storyteller or a person starts takes.
-  const open = (scene) => dispatchAdjudication("start_encounter", JSON.stringify({ enemies: [{ monster: "bandit" }], summary: "A brawl", ...(scene ? { scene } : {}) }), {
+  const open = (scene, stands) => dispatchAdjudication("start_encounter", JSON.stringify({ enemies: [{ monster: "bandit" }], summary: "A brawl", ...(scene ? { scene } : {}), ...(stands ? { stands } : {}) }), {
     campaign: campaign(), turn: createDmTurn(id, null, "human_dm"), sheets: [mira], sheetsById: new Map([[mira.id, mira]]), realDiceUserIds: new Set(),
   });
   const closeFight = () => {
@@ -384,6 +391,23 @@ try {
     assert.ok(fought().backdrop, "a second fight there opens on the kept board");
     await settled();
     assert.equal(asked().length, before);
+    closeFight();
+  });
+
+  await test("the line-up told as the fight opened holds on the painted map too, by what the reader named", async () => {
+    await hang("told");
+    fs.writeFileSync(scriptFile, JSON.stringify([[{ wait: 50 }, { text: JSON.stringify({ ...frame, ...blocks, things: [["stairs", 13, 7, 13, 8], ["throne", "x"]], people: false }) }]]));
+    const told = await open(undefined, ["Mira at stairs", "bandits at the entrance"]);
+    assert.ok(!told.error);
+    await settled();
+    assert.deepEqual(board().marks.map((mark) => mark.label), ["stairs"]);
+    const at = Object.fromEntries(listTokens(fought().id).map((token) => [token.kind, token]));
+    assert.ok(fought().backdrop && at.pc.x >= 12 && at.pc.y >= 6, JSON.stringify(at.pc));
+    assert.ok(at.enemy.x <= 3 && Math.abs(at.enemy.y - 4) <= 1, JSON.stringify(at.enemy));
+    closeFight();
+    const untold = await open();
+    assert.match(JSON.stringify(untold), /The board holds: door \(\d+,\d+\); stairs/, "a storyteller who said nothing is told what is there");
+    await settled();
     closeFight();
   });
 

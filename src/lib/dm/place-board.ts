@@ -249,8 +249,8 @@ export async function boardOf(url: string, grid: Grid, reading: Omit<BoardReadin
   await writeFile(pictureFile(saved), await encodePng(cut));
   scheduleImageVariants(pictureFile(saved));
   recordMediaFile(saved);
-  const { width, height, terrain, lights, setting } = reading;
-  return { path: saved, width, height, terrain, lights, ...(setting ? { setting } : {}) };
+  const { width, height, terrain, lights, setting, marks } = reading;
+  return { path: saved, width, height, terrain, lights, ...(setting ? { setting } : {}), ...(marks?.length ? { marks } : {}) };
 }
 
 // Asked of the storyteller, the model a table picked for being good, and
