@@ -54,7 +54,7 @@ const TAPROOM = {
 };
 const STREET = {
   setting: "street", areas: [], water: [],
-  houses: [[[-1, -1], [12, -1], [11, 5], [-1, 3]], [[14, 11], [25, 12], [25, 17], [13, 17]]],
+  houses: [{ at: [5, 1], size: [13, 6], angle: 5 }, { at: [19.5, 14], size: [12, 6], angle: 4 }],
   doors: [[5, 4]], things: [["cart", 7, 8, 2.4, 1.4, 14], ["crate", 3, 1, 1, 1, 0]],
 };
 const read = (plan) => logic.parsePlan(JSON.stringify(plan));
@@ -91,6 +91,27 @@ try {
     assert.notEqual(at(board, 13, 8), ".", "the counter stands in the way");
     const street = logic.planBoard(read(STREET));
     assert.deepEqual([street.width, street.height, at(street, 3, 1), at(street, 3, 9)], [24, 16, "#", "."]);
+  });
+
+  await test("a house has straight walls and is turned as a whole, with what is built onto it", () => {
+    const outline = (house) => read({ ...STREET, houses: [house], doors: [], things: [] }).houses[0].points;
+    // How far each corner is from a right angle.
+    const bends = (points) => points.map((point, index) => {
+      const [before, after] = [points.at(index - 1), points[(index + 1) % points.length]];
+      const [a, b] = [[before[0] - point[0], before[1] - point[1]], [after[0] - point[0], after[1] - point[1]]];
+      return Math.abs(a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b) || 1);
+    });
+    const plain = outline({ at: [8, 4], size: [10, 6], angle: 7 });
+    assert.equal(plain.length, 4);
+    assert.ok(bends(plain).every((bend) => bend < 1e-6));
+    const winged = outline({ at: [8, 4], size: [10, 6], angle: 0, parts: [["wing", "south", 3, 4, 3], ["wing", "roof", 0, 1, 1]] });
+    const hold = (x, y) => winged.some(([px, py]) => Math.abs(px - x) < 1e-6 && Math.abs(py - y) < 1e-6);
+    assert.ok(hold(9, 10) && hold(13, 10) && hold(3, 7) && !hold(3, 10), JSON.stringify(winged));
+    const west = outline({ at: [8, 4], size: [10, 6], angle: 0, parts: [["tower", "west", 1, 2, 1]] });
+    assert.ok(west.some(([x, y]) => Math.abs(x - 2) < 1e-6 && Math.abs(y - 5) < 1e-6), "a tower down the west side");
+    const kinked = outline([[1, 1], [11, 1], [11, 4], [9, 5], [7, 5.5], [1, 5]]);
+    assert.equal(kinked.length, 4, "an outline with kinks comes to a box");
+    assert.ok(bends(kinked).every((bend) => bend < 1e-6));
   });
 
   await test("a table turned a little keeps its lean for a view that builds it", () => {

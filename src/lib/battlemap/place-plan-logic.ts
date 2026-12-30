@@ -13,7 +13,9 @@
 //
 // Everything is measured in squares of five feet on one sheet. Shapes are
 // polygons and ovals, never only rectangles: a plan of upright boxes made
-// every place look like graph paper (reported from the same try).
+// every place look like graph paper (reported from the same try). Houses alone
+// are boxes, turned as a whole: given free outlines they came out with walls
+// that bend three times (houseSchema).
 
 import { z } from "zod";
 import { replyJsonObject } from "../reply-json-logic.ts";
@@ -64,11 +66,11 @@ export function planQuestion(place: { name: string; layout: string; margin: bool
 setting: "indoors" for rooms, "cave" for caves and tunnels, "street" for a street, square or yard between houses, "nature" for everything else outdoors.
 A shape is a list of at least three corners in order, [[x,y],[x,y],[x,y]], or an oval {"at":[x,y],"size":[width,height],"angle":0}.
 areas: the ground figures can walk on, each {"floor":"wood","shape":...}. floor is one of ${FLOORS.join(", ")}. Indoors every room is one area, and what is in no area is wall or solid rock: leave exactly one square between two rooms for the wall and one square to the sheet's edge. In nature the areas are the clearings, paths and open ground, and the rest is dense wood or rock. On a street leave areas empty: all of the sheet is paved but the houses.
-houses: on a street, the outline of each building, many of them running off the sheet. Otherwise [].
+houses: on a street, each building as {"at":[x,y],"size":[width,height],"angle":0,"parts":[]}: a rectangle by its middle, its size before it is turned and the degrees it is turned clockwise. Many of them run off the sheet. Otherwise []. parts is empty for most; it holds what is built onto a side, each [kind, side, offset, width, depth]: kind is wing (makes the house an L), bay or tower (round), side is north, east, south or west before the house is turned, offset is how far along that side its middle lies from the side's middle, to the right or down. Name one only for a reason.
 water: streams, ponds, pools, the sea.
 doors: the middle of each door as [x,y]: indoors in the middle of the wall between two rooms or of an outer wall, on a street on a house's outline. Each room has one, and all rooms can be reached.
 things: furniture and large objects, each [kind, middle x, middle y, width, height, angle], the size before it is turned, the angle in degrees clockwise. kind is one of ${PLAN_KINDS.join(", ")}. Name each piece by itself: a table with two benches is three things. Sizes are true: a table for four 2 by 1, a bench 2 by 0.4, a stool 0.6, a barrel 0.9, a bed 1.2 by 2, a bar counter 1 deep, a pillar 1, a tree 2 to 3. Things stand on the ground without overlapping, clear of doors, with a square to walk between them. Behind a bar counter lies a strip of free floor at least one square deep, before any shelf, and a gap at one end leads there. A bridge lies over the water it crosses.
-Build what the description says, all of it and where it says, and only what belongs in such a place. Give it the shape a real place has: rooms with bays, corners cut off, rounded ends or a wing at an angle, houses that stand askew and streets that bend and change width, banks and clearings with ten or more uneven corners, tables a little turned and unevenly spaced. Upright rectangles only where the place would truly have them, such as a cellar or a barracks.${
+Build what the description says, all of it and where it says, and only what belongs in such a place. Give it the shape a real place has: rooms with bays, corners cut off, rounded ends or a wing at an angle, banks and clearings with ten or more uneven corners, tables a little turned and unevenly spaced. Upright rectangles only where the place would truly have them, such as a cellar or a barracks. Houses are plain: straight walls, square corners. Next to each other they stand in a row at nearly the same angle, with narrow gaps or none; a street bends or narrows because the houses along it are turned a few degrees as a whole, never because a wall has a kink.${
     place.margin ? `\nOnly the rooms the description names, kept to the middle of the sheet: leave three squares or more free on every side for rooms found later.` : ""
   }
 The place: ${place.name}
@@ -81,6 +83,15 @@ const number = z.coerce.number().finite();
 const corners = z.array(z.tuple([number, number])).min(3).max(60);
 const oval = z.object({ at: z.tuple([number, number]), size: z.tuple([number.pipe(z.number().positive()), number.pipe(z.number().positive())]), angle: number.optional().catch(0) });
 const shapeSchema = z.union([corners.transform((points) => ({ points })), oval.transform((read) => ({ points: ovalPoints(read.at, read.size, read.angle ?? 0) }))]);
+const SIDES = ["north", "east", "south", "west"] as const;
+const partSchema = z.tuple([z.enum(["wing", "bay", "tower"]), z.enum(SIDES), number, number.pipe(z.number().min(0.8)), number.pipe(z.number().min(0.4))]);
+// People build with straight walls. Asked for outlines, the model drew the
+// bends of the street into the walls themselves, so a house is given as a box
+// and what is built onto it; an outline is taken for the box it comes to.
+const houseSchema = z.union([
+  oval.extend({ parts: z.unknown().optional() }).transform((read) => ({ points: housePoints(read.at, read.size, read.angle ?? 0, list(read.parts, partSchema, 4)) })),
+  corners.transform((points) => ({ points: boxed(points) })),
+]);
 const thingSchema = z.tuple([z.string(), number, number, number, number]).rest(z.unknown());
 
 function list<T>(raw: unknown, schema: z.ZodType<T>, max: number): T[] {
@@ -95,6 +106,57 @@ function ovalPoints([x, y]: Point, [w, h]: Point, angle: number): Point[] {
     const turn = (index / 28) * Math.PI * 2;
     return turned([x + (Math.cos(turn) * w) / 2, y + (Math.sin(turn) * h) / 2], [x, y], angle);
   });
+}
+
+// A house's outline: its box, each part set into the side it is built onto,
+// and all of it turned as one.
+function housePoints([x, y]: Point, size: Point, angle: number, parts: Array<z.infer<typeof partSchema>>): Point[] {
+  const points = SIDES.flatMap((side, index) => {
+    const quarter = index * 90;
+    const [long, out] = index % 2 ? [size[1], size[0] / 2] : [size[0], size[1] / 2];
+    // Seen with this side on top: from its left end to its right.
+    const line: Point[] = [[-long / 2, -out]];
+    const onSide = parts
+      .filter((part) => part[1] === side)
+      .map(([kind, , offset, width, depth]) => {
+        const half = Math.min(width, long) / 2;
+        // To the right or down, which on the south and west sides runs back.
+        const middle = Math.min(long / 2 - half, Math.max(half - long / 2, index > 1 ? -offset : offset));
+        return { kind, half, middle, depth };
+      })
+      .sort((a, b) => a.middle - b.middle);
+    let reached = -long / 2;
+    for (const { kind, half, middle, depth } of onSide) {
+      if (middle - half < reached - 0.01) {
+        continue;
+      }
+      reached = middle + half;
+      if (kind === "tower") {
+        for (let step = 0; step <= 12; step += 1) {
+          const turn = (step / 12) * Math.PI;
+          line.push([middle - Math.cos(turn) * half, -out - Math.sin(turn) * depth]);
+        }
+      } else {
+        const cut = kind === "bay" ? Math.min(half, depth) * 0.5 : 0;
+        line.push([middle - half, -out], [middle - half + cut, -out - depth], [middle + half - cut, -out - depth], [middle + half, -out]);
+      }
+    }
+    return line.map((point) => turned(point, [0, 0], quarter));
+  });
+  return points.map(([px, py]) => turned([x + px, y + py], [x, y], angle));
+}
+
+// The box along an outline's longest wall that covers as much ground as it.
+function boxed(points: Point[]): Point[] {
+  const next = (index: number) => points[(index + 1) % points.length];
+  const longest = points.map((from, index) => ({ from, to: next(index), far: Math.hypot(next(index)[0] - from[0], next(index)[1] - from[1]) })).sort((a, b) => b.far - a.far)[0];
+  const angle = (Math.atan2(longest.to[1] - longest.from[1], longest.to[0] - longest.from[0]) * 180) / Math.PI;
+  const upright = points.map((point) => turned(point, [0, 0], -angle));
+  const [xs, ys] = [upright.map((point) => point[0]), upright.map((point) => point[1])];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const ground = Math.abs(points.reduce((sum, from, index) => sum + from[0] * next(index)[1] - next(index)[0] * from[1], 0)) / 2;
+  const share = Math.sqrt(ground / ((right - left) * (bottom - top) || 1));
+  return housePoints(turned([(left + right) / 2, (top + bottom) / 2], [0, 0], angle), [(right - left) * share, (bottom - top) * share], angle, []);
 }
 
 function turned([x, y]: Point, [cx, cy]: Point, angle: number): Point {
@@ -129,7 +191,7 @@ export function parsePlan(reply: string): PlacePlan | null {
   const plan: PlacePlan = {
     setting: setting.data,
     areas,
-    houses: setting.data === "street" ? list(raw.houses, shapeSchema, 20) : [],
+    houses: setting.data === "street" ? list(raw.houses, houseSchema, 20) : [],
     water: list(raw.water, shapeSchema, 8).map((shape) => shaped(shape, setting.data !== "indoors")),
     doors: list(raw.doors, z.tuple([number, number]), 24),
     things: [],
@@ -534,7 +596,7 @@ export function paintedPlanPrompt(plan: PlacePlan, words: string): string {
     counts.set(thing.kind, (counts.get(thing.kind) ?? 0) + 1);
   }
   const things = [...counts].map(([kind, count]) => `${count} ${kind.replace("-", " ")}`).join(", ");
-  const ground = { indoors: "dark grey bands are the walls, the empty color around them is blank paper", street: "red shapes with a dark line are roofs of houses", nature: "the dark green discs are dense trees", cave: "dark brown is solid rock" }[plan.setting];
+  const ground = { indoors: "dark grey bands are the walls, the empty color around them is blank paper", street: "red shapes with a dark line are roofs of houses, their walls straight from corner to corner", nature: "the dark green discs are dense trees", cave: "dark brown is solid rock" }[plan.setting];
   return [
     "Paint this exact ground plan as a finished map. The attached picture is a color-coded construction plan drawn to scale, seen from directly above. Keep its framing and scale to the edge of the sheet: every wall, door, opening and object stays exactly where the plan has it, in the same size, shape and direction, slanted where it is slanted and round where it is round. Add no room, door, wall or large piece of furniture that is not in the plan, and leave none out.",
     "Replace the flat colors with real painted material: worn, irregular edges, uneven stones and boards, light and shadow. Small details such as mugs, papers, cracks, moss and straw may lie on top of what is there.",
