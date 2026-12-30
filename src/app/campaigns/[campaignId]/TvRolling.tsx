@@ -2,7 +2,7 @@
 
 import { ChevronsUp, Dices, Swords } from "lucide-react";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
-import { describeCall, type UtilityCall } from "@/lib/dm/call-tracker-logic";
+import { describeCall, mapComing, type UtilityCall } from "@/lib/dm/call-tracker-logic";
 import { useT } from "@/lib/locale";
 import { speakerFaces } from "@/lib/speaker-faces";
 import type { CharacterSheet } from "@/lib/schemas/sheet";
@@ -35,7 +35,7 @@ export function TvMapComing({ calls }: { calls: readonly UtilityCall[] }) {
   const t = useT();
   return (
     <p className="tv-setting-up" role="status">
-      {calls.some((call) => call.kind === "board") ? (
+      {mapComing(calls) ? (
         <span>
           <Swords className="size-[1.1em] shrink-0" aria-hidden="true" />
           {t(describeCall("board"))}

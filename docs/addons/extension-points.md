@@ -219,6 +219,13 @@ over as the snapshot's `furniture` when the answer is in, which can be after
 the view was opened. Leave it out when the view does not draw furniture: each
 read costs the table a model call.
 
+The first fight at a place opens on plain ground while its painted map is
+read. The snapshot then carries `mapComing: true`. The painted map can take the
+board's place under the same `mapId`, with another size, other walls and
+everyone standing elsewhere. The field goes away when that has happened, when
+somebody acted and the ground stays, or when no map comes. A view may stand
+back until then; the other boards stay playable.
+
 A view may declare `"combatOnly": true` (default `false`). The host offers and
 activates it only while the viewer's encounter status is `active`, including
 any declared session layout and theme. Ending combat, removing the encounter,

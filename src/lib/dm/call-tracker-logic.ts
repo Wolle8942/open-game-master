@@ -45,6 +45,10 @@ export const UTILITY_CALL_LABELS: Record<UtilityCallKind, string> = {
   monster: "Taking the monsters' turn",
 };
 
+export function mapComing(calls: readonly UtilityCall[]): boolean {
+  return calls.some((call) => call.kind === "board");
+}
+
 export type UtilityCall = {
   // Unique per call, not per kind: two chapter seals can overlap after a
   // rewind, and keying by kind would let the first to finish clear both.

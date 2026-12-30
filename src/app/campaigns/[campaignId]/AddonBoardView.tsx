@@ -92,6 +92,7 @@ export function AddonBoardView({
   looks,
   intents = null,
   moveAim = null,
+  mapComing = false,
   ruler = null,
   fx = NO_FX,
   ping = null,
@@ -124,6 +125,8 @@ export function AddonBoardView({
   intents?: TokenIntent[] | null;
   // The square a first tap aimed the walk at (BattleMapPanel.tsx).
   moveAim?: { x: number; y: number } | null;
+  // The place's painted map is being read for this fight (place-board.ts).
+  mapComing?: boolean;
   ruler?: Ruler | null;
   fx?: FxEvent[];
   ping?: MapPing | null;
@@ -256,6 +259,7 @@ export function AddonBoardView({
           looks,
           intents,
           moveAim,
+          mapComing,
           assetsUrl,
           scenery,
           parts: boardView.parts,
@@ -265,7 +269,7 @@ export function AddonBoardView({
         }),
       });
     }
-  }, [readyAt, view, canDirect, genre, appearance, styles, boardView.addonId, boardView.options, boardView.sessionLayout, boardView.parts, looks, intents, moveAim, assetsUrl, viewOptions, nativeActive, scenery, partName]);
+  }, [readyAt, view, canDirect, genre, appearance, styles, boardView.addonId, boardView.options, boardView.sessionLayout, boardView.parts, looks, intents, moveAim, mapComing, assetsUrl, viewOptions, nativeActive, scenery, partName]);
 
 
 

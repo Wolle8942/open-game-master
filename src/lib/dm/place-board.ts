@@ -82,8 +82,9 @@ export async function laterPlaceBoard(campaign: Campaign, encounterId: string, o
     return;
   }
   if (place.mapImage.board === undefined) {
-    // As long as the map still can come: longer than that it is not announced.
-    await trackUtilityCall(campaign.id, "board", () => withinTime(readPlaceBoard(campaign, place.id).then(() => untilSwapped(campaign, encounterId, opening, start)), ANNOUNCED_MS));
+    // As long as the map still can come: once somebody acted, or longer than
+    // that, it is not announced. A view may stand back for it until then.
+    await trackUtilityCall(campaign.id, "board", () => withinTime(Promise.race([readPlaceBoard(campaign, place.id).then(() => untilSwapped(campaign, encounterId, opening, start)), untilActed(campaign.id, encounterId, start)]), ANNOUNCED_MS));
   }
   await emptyPlaceBoard(campaign, encounterId);
   const board = parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board);
@@ -111,17 +112,31 @@ function fightAsItStands(campaignId: string, encounterId: string): Standing | nu
   };
 }
 
+// Tells whether the fight still stands as it opened. The turn order may be
+// rolled in the meantime.
+function untouched(campaignId: string, encounterId: string, start: Standing): () => boolean {
+  let turn = start.turn;
+  return () => {
+    const now = fightAsItStands(campaignId, encounterId);
+    turn ??= now?.turn ?? null;
+    return Boolean(now?.clear) && now?.ground === start.ground && now.bodies === start.bodies && now.turn === turn && now.spent === start.spent && ![...start.places].some(([who, at]) => now.places.get(who) !== at);
+  };
+}
+
+async function untilActed(campaignId: string, encounterId: string, start: Standing): Promise<void> {
+  const still = untouched(campaignId, encounterId, start);
+  for (const until = Date.now() + ANNOUNCED_MS; Date.now() < until && still(); await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS)));
+}
+
 // Waits out a storyteller at work, who is told where everyone stands as its
 // turn begins, then lays the painted map. Ends without it once somebody acted.
 async function untilSwapped(campaign: Campaign, encounterId: string, opening: FightOpening, start: Standing): Promise<void> {
   if (!parsePlaceBoard(getCurrentLocation(campaign.id)?.mapImage?.board)) {
     return;
   }
-  let turn = start.turn;
+  const still = untouched(campaign.id, encounterId, start);
   for (const until = Date.now() + ANNOUNCED_MS; Date.now() < until; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN_MS))) {
-    const now = fightAsItStands(campaign.id, encounterId);
-    turn ??= now?.turn ?? null;
-    if (!now?.clear || now.ground !== start.ground || now.bodies !== start.bodies || now.turn !== turn || now.spent !== start.spent || [...start.places].some(([who, at]) => now.places.get(who) !== at)) {
+    if (!still()) {
       console.log("[place-board] the fight went on before its map was read; it stays on the generated board");
       return;
     }

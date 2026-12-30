@@ -172,6 +172,7 @@ export type SidePanelRouterProps = {
   scene?: SceneState | null;
   // Whether this seat may draw on the live board.
   canDraw?: boolean;
+  mapComing?: boolean;
   // A pinned map label was tapped: open what it points at.
   onOpenLabel?: (label: MapLabel) => void;
   refreshBattleMap: () => Promise<void>;
@@ -295,6 +296,7 @@ export function SidePanelRouter({
   onCompose,
   scene,
   canDraw,
+  mapComing,
   onOpenLabel,
   refreshBattleMap,
   tabletopChronicle,
@@ -718,6 +720,7 @@ export function SidePanelRouter({
         onCompose={onCompose}
         sky={scene ?? null}
         canDraw={canDraw ?? true}
+        mapComing={mapComing}
         onOpenLabel={onOpenLabel}
         encounter={encounter ?? null}
         sheets={sheets}

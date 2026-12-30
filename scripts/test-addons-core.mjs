@@ -629,6 +629,10 @@ await test("the optional cosmetic scenery goes to board views without competing 
   const ordinary = { ...view, backdrop: null };
   assert.deepEqual(boardSnapshot(ordinary, "hello-dungeon", options).scenery, scenery);
   assert.equal(boardSnapshot(view, "hello-dungeon", options).scenery, undefined);
+  const waiting = { ...ordinary, board: "fight" };
+  assert.equal(boardSnapshot(waiting, "hello-dungeon", { ...options, mapComing: true }).mapComing, true);
+  assert.ok(!("mapComing" in boardSnapshot(waiting, "hello-dungeon", options)));
+  assert.ok(!("mapComing" in boardSnapshot({ ...view, board: "fight", backdrop: { path: "/generated/x.png" } }, "hello-dungeon", { ...options, mapComing: true })), "the painted map is there");
   assert.equal(boardSnapshot(ordinary, "hello-dungeon", { ...options, scenery: undefined }).scenery, undefined);
 });
 

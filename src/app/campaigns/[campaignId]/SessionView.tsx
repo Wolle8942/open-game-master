@@ -90,6 +90,7 @@ import { SpoilersShownNotice, useSpoilerShield } from "@/app/campaigns/[campaign
 import { browseWares, type MarketRequest } from "@/lib/dm/table-tabs";
 import { SessionChatColumn } from "@/app/campaigns/[campaignId]/SessionChatColumn";
 import { AddonViewSwitch, boardViewKey, useBoardView, useBoardViewOptions } from "@/app/campaigns/[campaignId]/AddonViewSwitch";
+import { mapComing } from "@/lib/dm/call-tracker-logic";
 import { AddonBoardView } from "@/app/campaigns/[campaignId]/AddonBoardView";
 import { SessionHeader } from "@/app/campaigns/[campaignId]/SessionHeader";
 import { PrepLayer } from "@/app/campaigns/[campaignId]/CampaignPrep";
@@ -1548,6 +1549,7 @@ export function SessionView({
     onCompose: composeFromBoard,
     scene: state.scene,
     canDraw: caps.adjudicates || campaign.gameSettings?.boardDrawing !== false,
+    mapComing: mapComing(state.utilityCalls),
     onOpenLabel: openLabel,
     refreshBattleMap,
     relationshipsVersion: state.relationshipsVersion,
@@ -1707,6 +1709,7 @@ export function SessionView({
                           onCompose={composeFromBoard}
                           sky={state.scene ?? null}
                           canDraw={caps.adjudicates || campaign.gameSettings?.boardDrawing !== false}
+                          mapComing={mapComing(state.utilityCalls)}
                           onOpenLabel={openLabel}
                           encounter={state.encounter ?? null}
                           sheets={sheets}

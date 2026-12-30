@@ -187,6 +187,7 @@ export function BattleMapPanel({
   onCompose,
   sky = null,
   canDraw = true,
+  mapComing = false,
   onOpenLabel,
   genre = null,
   intents = null,
@@ -242,6 +243,8 @@ export function BattleMapPanel({
   sky?: SceneState | null;
   // Whether this seat may draw on the board (the DM always may).
   canDraw?: boolean;
+  // The place's painted map may still take this board's place (place-board.ts).
+  mapComing?: boolean;
   // A pinned label was tapped: open what it points at.
   onOpenLabel?: (label: MapLabel) => void;
   // What the enemies mean to do, as the projection sends it for this seat
@@ -1673,6 +1676,7 @@ export function BattleMapPanel({
               looks={looks}
               intents={intents}
               moveAim={moveAim}
+              mapComing={mapComing}
               ruler={ruler}
               fx={fx}
               ping={ping}

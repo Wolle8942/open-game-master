@@ -396,11 +396,28 @@ try {
     const [token] = listTokens(mapId);
     moveToken(token.id, token.x, token.y + 1, 1);
     await settled();
+    for (let look = 0; look < 200 && board() === undefined; look += 1) await breath();
     assert.equal(fought().terrain, terrain);
     assert.ok(!fought().backdrop && board());
     closeFight();
     await open();
     assert.ok(fought().backdrop);
+    closeFight();
+  });
+
+  await test("the table stops waiting for the map the moment somebody acts, not when it is read", async () => {
+    await hang("acted");
+    slow(4000);
+    await open();
+    await breath();
+    assert.deepEqual(listUtilityCalls(id).map((call) => call.kind), ["board"]);
+    const [token] = listTokens(fought().id);
+    moveToken(token.id, token.x, token.y + 1, 1);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    assert.deepEqual(listUtilityCalls(id), []);
+    assert.equal(board(), undefined, "the read goes on for the next fight");
+    for (let look = 0; look < 600 && board() === undefined; look += 1) await breath();
+    assert.ok(board() && !fought().backdrop);
     closeFight();
   });
 

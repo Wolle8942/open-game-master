@@ -105,6 +105,10 @@ export type BoardSnapshot = {
   moveAim: { x: number; y: number } | null;
   // Whether the map has a picture under it; ask for it as the file "backdrop".
   hasBackdrop: boolean;
+  // The place's painted map is being read and may take this board's place;
+  // until then the fight stands on plain ground. Gone once it is there, or
+  // once somebody acted and it stays away. Absent from older hosts.
+  mapComing?: true;
   scenery?: SceneryPlacement[];
   // Where the furniture painted on that picture stands and what the floors
   // are made of, on squares this viewer has explored; absent when nobody has
@@ -182,6 +186,7 @@ export function boardSnapshot(
     boardView?: StyleView;
     intents?: TokenIntent[] | null;
     moveAim?: { x: number; y: number } | null;
+    mapComing?: boolean;
     scenery?: SceneryPlacement[];
     assetsUrl?: string;
     parts?: string[];
@@ -241,6 +246,7 @@ export function boardSnapshot(
     budgetLeft: view.budgetLeft,
     moveAim: options.moveAim ?? null,
     hasBackdrop: Boolean(view.backdrop),
+    ...(options.mapComing && view.board === "fight" && !view.backdrop ? { mapComing: true as const } : {}),
     ...(!view.backdrop && options.scenery ? { scenery: options.scenery } : {}),
     ...(view.backdrop && view.furniture ? { furniture: view.furniture } : {}),
     view: own ? { data: own.data, files: own.files.map(({ name, type, bytes }) => ({ name, type, bytes })) } : null,

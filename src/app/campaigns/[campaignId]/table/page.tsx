@@ -19,6 +19,7 @@ import { readingKey } from "@/lib/language/understands-logic";
 import { useBoardSoundRelay } from "@/app/campaigns/[campaignId]/boardSounds";
 import { useCoversBackdrop } from "@/lib/backdrop-cover";
 import { tableEncounter, tableFx, tableTokens } from "@/lib/battlemap/tv-projection";
+import { mapComing } from "@/lib/dm/call-tracker-logic";
 import { DiceOverlay } from "@/app/campaigns/[campaignId]/DiceOverlay";
 import { RollToast } from "@/app/campaigns/[campaignId]/CinematicParts";
 import { TvMapComing, TvRollers } from "@/app/campaigns/[campaignId]/TvRolling";
@@ -109,6 +110,7 @@ export default function TablePage({ params }: { params: Promise<{ campaignId: st
               onCameraDone={markCameraDone}
               sky={state.scene ?? null}
               canDraw={false}
+              mapComing={mapComing(state.utilityCalls)}
             />
             {ribbon ? null : <TvRollers rolling={rolling} sheets={state.sheets} />}
           </div>
