@@ -9,6 +9,9 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "lib/db/messages.ts#helper": [["key", 1, "a stored line found again in its own passage"]],
+    "lib/dm/distant-voice-logic.ts#helper": [["search", 1, "whether the narrator's words show the speaker since a noise from elsewhere was told, only for a face beside the TV's map and the note of where they are; a miss leaves the face away until their next line"]],
+    "lib/dm/distant-voice-logic.ts#partial": [["search", 11, "whether the narrator's words show the speaker since a noise from elsewhere was told, only for a face beside the TV's map and the note of where they are; a miss leaves the face away until their next line"]],
     "lib/dm/scene-exit-logic.ts#partial": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"],["search",9,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
     "lib/dm/scene-exit-logic.ts#helper": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
     "lib/dm/stray-followers.ts#whole": [["search",1,"whether the story still has a person with the party: a miss leaves them off the board and out of view, which the GM is told of and can put right"]],
@@ -41,7 +44,7 @@
     "lib/dm/scene-people-logic.ts#fallback": [["search", 1, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
     "lib/tts-cues-logic.ts#first": [["key", 1, "a request's own voice found again among the lines it was planned from, by the very name the plan copied off them"]],
     "lib/dm/scene-people-logic.ts#partial": [["search", 1, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
-    "lib/dm/scene-people-logic.ts#helper": [["search", 5, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
+    "lib/dm/scene-people-logic.ts#helper": [["search", 6, "who the story's passage names and whose stored place is the party's, only to show a face beside the TV's map; a miss shows nobody and no rule reads it"]],
     "lib/dm/map-read.ts#helper": [["key", 1, "the map reader's protocol words and pictures by their stored address; names no record"]],
     "lib/dm/map-read-logic.ts#helper": [["key", 1, "the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],
     "lib/dm/map-read-logic.ts#partial": [["key", 5, "the server's own prompt marks (MAP_NO_TEXT, MAP_MARGIN, ADDED) and roll markers cut out of text for the map reader, and its protocol words; names no record"]],

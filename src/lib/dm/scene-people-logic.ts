@@ -8,6 +8,7 @@
 // scene-people.ts reads the rows; scripts/test-scene-people.mjs drives this.
 
 import { containsPhrase, textKey } from "@/lib/language/text-logic";
+import { onlyHeard } from "@/lib/dm/distant-voice-logic";
 import { showsExit } from "@/lib/dm/scene-exit-logic";
 
 // One GM passage, newest last. `lines` are its quoted lines by the Cast
@@ -34,6 +35,9 @@ export type Candidate = {
   // They go along on the record alone: the story has let them go
   // (stray-followers.ts).
   stray?: boolean;
+  // A prisoner of somebody who does not travel with the party: they are where
+  // the record has them, and one line given to them elsewhere is a slip.
+  held?: boolean;
   // Only a voice to the party (voice-only-logic.ts): there while they speak.
   voice?: boolean;
   // When they last left the party they had joined with a sheet, by the same
@@ -64,7 +68,13 @@ const isNamedIn = (person: Pick<Candidate, "name" | "aliases">, text: string) =>
 // need not be there.
 const narrated = (passage: ToldPassage) => passage.lines.reduce((text, { line }) => text.split(line).join(" "), passage.content);
 
-const speaksIn = (person: Pick<Candidate, "id">, passage: ToldPassage) => passage.lines.some((line) => line.npcId === person.id);
+type Speaker = Pick<Candidate, "id" | "name" | "aliases">;
+
+const linesOf = (person: Speaker, passage: ToldPassage) => passage.lines.filter((line) => line.npcId === person.id);
+
+// A line called over from somewhere else shows nobody here.
+const speaksIn = (person: Speaker, passage: ToldPassage) => linesOf(person, passage).some(({ line }) => !onlyHeard(passage.content, line, [person.name, ...person.aliases]));
+const callsIn = (person: Speaker, passage: ToldPassage) => linesOf(person, passage).length > 0 && !speaksIn(person, passage);
 
 // The passage that showed them going, when they have not spoken in one since.
 function lastExit(passages: readonly ToldPassage[], person: Candidate, names: readonly string[], others: readonly string[]): number | null {
@@ -129,8 +139,11 @@ export function scenePeople({
     const others = [...heroes, ...people.flatMap((other) => (other.id === person.id ? [] : [other.name, ...other.aliases]))].filter((name) => !names.some((own) => textKey(own) === textKey(name)));
     const walked = along ? null : lastExit(here, person, names, others);
     const spoke = told.filter((passage) => passage.seq > since && speaksIn(person, passage) && (!wentHere || (goodbye !== undefined && passage.seq > goodbye.seq)));
-    const shown = (atPlace || along ? told.filter((passage) => passage.seq > since && (speaksIn(person, passage) || isNamedIn(person, passage.narrated))) : spoke)
+    const shown = (atPlace || along ? told.filter((passage) => passage.seq > since && (speaksIn(person, passage) || (isNamedIn(person, passage.narrated) && !callsIn(person, passage)))) : spoke)
       .filter((passage) => walked === null || (passage.seq <= walked && walked === here.at(-1)?.seq));
+    if (person.held && !atPlace && !along && shown.length < 2) {
+      continue;
+    }
     const known = along && before().some((passage) => speaksIn(person, passage) || isNamedIn(person, passage.content));
     if (!known && !(along ? shown.length : shown.some((passage) => (person.voice ? passage.id === newest : lately.has(passage.id))))) {
       continue;

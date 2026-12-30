@@ -113,6 +113,7 @@ export function scenePeopleView(campaign: Campaign, asOf: string | null = null):
         dead: npc.state.condition === "dead",
         follows: following.has(npc.id),
         stray: strays.has(npc.id),
+        held: npc.state.custody === "captive" && !following.has(npc.id) && npc.location.trim() !== "",
         voice: npc.state.presence === "voice",
         leftAt: left.get(npc.id) ?? null,
       })),
