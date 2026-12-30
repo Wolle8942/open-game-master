@@ -503,7 +503,7 @@ export function MarketPanel({
           <section key={shop.id} data-shop-id={shop.id} data-spotlight={spotlight === shop.id ? "" : undefined} className={cn("panel @container space-y-2 rounded-lg p-2.5", spotlight === shop.id && "ring-1 ring-amber-400/60")}>
             <ContextMenu items={shopItems} label={shop.name} className="group flex items-center gap-2">
               {shop.keeperPortrait ? (
-                <FacePortrait src={shop.keeperPortrait} name={shop.keeperName || shop.name} className="size-10 shrink-0 rounded-full border border-amber-500/40 shadow-[0_2px_8px_rgba(4,2,12,0.5)]" />
+                <FacePortrait src={shop.keeperPortrait} name={shop.keeperName || shop.name} npcId={shop.keeperNpcId || undefined} className="size-10 shrink-0 rounded-full border border-amber-500/40 shadow-[0_2px_8px_rgba(4,2,12,0.5)]" />
               ) : (
                 <span className="flex size-10 items-center justify-center rounded-full border border-amber-500/25 bg-stone-900/70">
                   <GameIcon icon={{ kind: "glyph", key: "tab-shop" }} size="size-7" />
