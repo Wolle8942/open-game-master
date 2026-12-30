@@ -3,14 +3,15 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 import type { Fallen } from "@/lib/battlemap/fallen";
-import { hpTone } from "@/lib/dm/gm-tracker-logic";
+import type { hpTone } from "@/lib/dm/gm-tracker-logic";
 import { useT } from "@/lib/locale";
 import { TokenFace } from "@/app/campaigns/[campaignId]/BoardChrome";
+import { TvHpBar } from "@/app/campaigns/[campaignId]/TvHpBar";
 import { TvLevelUpTag, TvRollingTag } from "@/app/campaigns/[campaignId]/TvRolling";
 
 // How somebody of the party is: only they have it, since how hurt anyone else
 // is stays the story's to tell. The conditions are words to show.
-export type TvHealth = { current: number; max: number; conditions: string[] };
+export type TvHealth = { current: number; max: number; temp: number; conditions: string[] };
 export type TvFace = { id: string; name: string; faces: string[]; health?: TvHealth; rolling?: boolean; fallen?: Fallen | null; level?: number; levelUp?: boolean };
 
 const BAR: Record<ReturnType<typeof hpTone>, string> = {
@@ -49,10 +50,11 @@ export function TvFaces({ label, people, speaking = "" }: { label: string; peopl
             {person.name ? <span className="tv-face-name">{person.name}</span> : null}
             {person.health ? (
               <>
-                <span className="tv-face-bar" aria-hidden="true">
-                  <span className={BAR[hpTone(person.health)]} style={{ width: `${Math.max(0, Math.min(100, (person.health.current / Math.max(1, person.health.max)) * 100))}%` }} />
+                <TvHpBar health={person.health} tones={BAR} className="tv-face-bar" />
+                <span className="tv-face-hp">
+                  {person.health.current}
+                  {person.health.temp ? <span className="tv-hp-temp"> +{person.health.temp} </span> : null}/{person.health.max} {t("HP")}
                 </span>
-                <span className="tv-face-hp">{person.health.current}/{person.health.max} {t("HP")}</span>
                 {person.health.conditions.length ? <span className="tv-face-conditions">{person.health.conditions.join(" · ")}</span> : null}
               </>
             ) : null}
