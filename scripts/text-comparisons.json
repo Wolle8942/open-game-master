@@ -4480,7 +4480,7 @@
     "app/campaigns/[campaignId]/TvArrival.tsx#str-key": [["key",1,"the weather's own fixed word, read in the table of its labels"]],
     "app/campaigns/[campaignId]/tv-mood-canvas.ts#str-key": [["key",2,"a painted light's fixed kind and colour, read in the tables of how each is drawn"]],
     "lib/scene/sky-above.ts#str-list": [["key",1,"a place's stored scene, one of the ambience catalog's fixed ids"]],
-    "lib/battlemap/place-plan-logic.ts#str-list": [["key",3,"a plan's own fixed words: a setting or a kind of thing the plan knows"]],
+    "lib/battlemap/place-plan-logic.ts#str-list": [["key",4,"a plan's own fixed words: a setting or a kind of thing the plan knows"]],
     "lib/battlemap/place-plan-logic.ts#str-eq": [["key",12,"a plan's own fixed words: a setting or a kind of thing the plan knows"]],
     "lib/battlemap/place-plan-logic.ts#str-key": [["key",2,"a plan's own fixed words: a setting or a kind of thing the plan knows"]],
     "lib/battlemap/place-board-logic.ts#str-list": [["key",1,"the reader's own protocol words for what is on a square"]],

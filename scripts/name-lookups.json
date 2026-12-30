@@ -4698,7 +4698,7 @@
     "app/campaigns/[campaignId]/MovingPartsPanel.tsx#whole-single": [["key",1,"a part's name as just typed against the one it had: the same is no change"]],
     "lib/battlemap/part-edit-logic.ts#partial": [["key",1,"a square or token taken by its place in a list of squares, never a record a text names"]],
     "lib/battlemap/place-plan-logic.ts#keyed": [["key",6,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
-    "lib/battlemap/place-plan-logic.ts#first": [["key",3,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
+    "lib/battlemap/place-plan-logic.ts#first": [["key",6,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
     "lib/battlemap/place-plan-logic.ts#fallback": [["key",1,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
     "lib/battlemap/place-plan-logic.ts#partial": [["key",2,"a fixed kind of thing the plan knows, found in a list of such kinds; names no record"]],
     "lib/battlemap/place-board-logic.ts#number": [["key",2,"digits drawn on the reader's picture and the columns and rows it answers with; names no record"]],
