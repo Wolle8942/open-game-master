@@ -39,7 +39,11 @@ const { getCurrentLocation, setLocationLinks, setLocationMap } = await import(".
 const { handleLocationCall } = await import("../src/lib/dm/turn-location.ts");
 const { createBattleMapForEncounter } = await import("../src/lib/dm/map-tools.ts");
 const { startFightAgainst } = await import("../src/lib/dm/encounter-tools.ts");
-const { readPlaceBoard } = await import("../src/lib/dm/place-board.ts");
+const { readPlaceBoard, readyPlaceBoard } = await import("../src/lib/dm/place-board.ts");
+const { listUtilityCalls } = await import("../src/lib/dm/call-tracker.ts");
+const { createDmTurn } = await import("../src/lib/db/dm-turns.ts");
+const { dispatchAdjudication } = await import("../src/lib/dm/invoke-dispatch.ts");
+const { settleTurnMap } = await import("../src/lib/dm/map-read.ts");
 const { enqueueMediaJob } = await import("../src/lib/media-queue.ts");
 
 let passed = 0;
@@ -325,6 +329,60 @@ try {
     assert.equal(await blue(start()().backdrop.path), false, "the next fight starts on the empty map");
     await enqueueMediaJob("drain", async () => {});
     assert.equal(painted.length, 1, "and nothing is painted for it");
+  });
+
+  // Opened through the door every fight a storyteller or a person starts takes.
+  const open = (scene) => dispatchAdjudication("start_encounter", JSON.stringify({ enemies: [{ monster: "bandit" }], summary: "A brawl", ...(scene ? { scene } : {}) }), {
+    campaign: campaign(), turn: createDmTurn(id, null, "human_dm"), sheets: [mira], sheetsById: new Map([[mira.id, mira]]), realDiceUserIds: new Set(),
+  });
+  const closeFight = () => {
+    const current = getActiveEncounter(id);
+    if (current) endEncounter(current.id, "won");
+  };
+  const asked = () => log("prompt").filter((entry) => entry.detail.includes("battle grid"));
+
+  await test("a map is read when a fight starts on it, not before, and only once", async () => {
+    closeFight();
+    await hang("five");
+    says({ ...frame, ...blocks, people: false });
+    await settleTurnMap(campaign(), { id: "t", conversation: [] }, "They sit down.");
+    assert.equal(asked().length, 0, "a turn at the place reads no board");
+    await readyPlaceBoard(campaign(), "enemy_attack", "{}");
+    await open("forest");
+    assert.equal(asked().length, 0, "nor does a fight on other ground");
+    assert.equal(board(), undefined);
+    closeFight();
+    const opening = open();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(listUtilityCalls(id).map((call) => call.kind), ["board"], "the table is told what it waits for");
+    const result = await opening;
+    assert.ok(!result.error, JSON.stringify(result));
+    assert.equal(getBattleMapForEncounter(getActiveEncounter(id).id).backdrop.path, board().path);
+    assert.deepEqual(listUtilityCalls(id), []);
+    assert.ok(asked().at(-1).detail.includes("<<<a taproom>>>"), "the reader is told what the map was painted from");
+    const before = asked().length;
+    closeFight();
+    await open();
+    assert.equal(asked().length, before, "a second fight there starts on the kept board");
+    closeFight();
+  });
+
+  await test("a read that takes too long leaves the fight the generated board, and the next one the painted", async () => {
+    await hang("six");
+    fs.writeFileSync(scriptFile, JSON.stringify([[{ wait: 400 }, { text: JSON.stringify({ ...frame, ...blocks, people: false }) }]]));
+    const { warn } = console;
+    console.warn = () => {};
+    await readyPlaceBoard(campaign(), "start_encounter", "{}", 50);
+    console.warn = warn;
+    assert.equal(board(), undefined);
+    assert.ok(!fight().backdrop);
+    await readPlaceBoard(campaign(), place.id);
+    assert.ok(fight().backdrop);
+  });
+
+  await test("a question says nothing of a description a map does not have", () => {
+    assert.equal(logic.asPainted("What?", ""), "What?");
+    assert.equal(logic.asPainted("What?", undefined), "What?");
   });
 
   console.log(`test-place-board: ${passed} passed`);

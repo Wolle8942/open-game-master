@@ -2721,6 +2721,7 @@
     "lib/dm/pet-conditions.ts#whole": [["identity",2,"condition labels still held on the record"]],
     "lib/dm/pet-tools.ts#fallback": [["identity",1,"a pet by whole name or form; with none asked, the only one"]],
     "lib/dm/pet-tools.ts#whole": [["identity",2,"a pet by whole name or form"],["identity",1,"the pet a call already found, again on the record read before a write (hurtPet), by its stored name and kind"],["identity",1,"the conditions a blow ended, against the record's own condition labels"]],
+    "lib/dm/place-board.ts#keyed": [["key",1,"the reads of a map under way, by the picture's address"]],
     "lib/dm/place-filing.ts#whole": [["identity",1,"the place move_party's partOf names, by whole name through textKey"],["identity",1,"the place that parent is itself filed under, by whole name through textKey"]],
     "lib/dm/place-filing.ts#whole-single": [["identity",1,"whether partOf names the place an area is already part of, by whole name through textKey"],["identity",1,"the place a new one is filed under, by the whole name's key"]],
     "lib/dm/player-word.ts#partial": [["key",3,"the (ooc) marker ODM writes, and the party lead's direction prefix ODM writes (deedUnasked, issue 1189); a line said in character is read by ooc-question.ts saidAloud: a miss only keeps a turn open for its player, or holds a deed's check to the question rule"]],

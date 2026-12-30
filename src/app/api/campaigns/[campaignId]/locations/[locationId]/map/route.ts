@@ -5,7 +5,6 @@ import { getLocation, listKeptMaps, listLocations, setLocationMap, type Campaign
 import { uploadedImageRecord } from "@/lib/dm/images";
 import { listMapVersions } from "@/lib/dm/map-versions";
 import { enqueueLocationMap } from "@/lib/dm/maps";
-import { readPlaceBoard } from "@/lib/dm/place-board";
 import { readPlaceScenery } from "@/lib/dm/place-scenery";
 import { isShielded } from "@/lib/dm/viewer";
 import { publishPersisted } from "@/lib/events";
@@ -96,8 +95,7 @@ export async function POST(request: Request, params: Params) {
     const keepOld = listKeptMaps(locationId).some((entry) => entry.url === version);
     setLocationMap(locationId, image, { keepOld });
     publishPersisted(campaignId, "location_map_ready", { locationId, image });
-    // One from before boards and lights were read off maps.
-    void readPlaceBoard(context.campaign, locationId);
+    // One from before lights were read off maps.
     void readPlaceScenery(context.campaign, locationId);
     return Response.json({ ok: true, image });
   }

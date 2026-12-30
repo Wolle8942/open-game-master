@@ -1,12 +1,12 @@
 // Reads off a place's painted board where its furniture stands, for addon
 // board views that build the room in 3D (the pure half is in
-// src/lib/battlemap/place-furniture-logic.ts). Asked behind the turn, after
+// src/lib/battlemap/place-furniture-logic.ts). Asked behind a fight that has started, after
 // the board itself was read (place-board.ts), and only on a server where such
 // a view is switched on: nobody else would see the answer.
 import { readFile } from "node:fs/promises";
 import { offeredContributions } from "@/lib/addons/offered";
 import { FURNITURE_PROMPT, parseFurniture } from "@/lib/battlemap/place-furniture-logic";
-import { SHOWN_WIDTH, parsePlaceBoard, withRuler } from "@/lib/battlemap/place-board-logic";
+import { SHOWN_WIDTH, asPainted, parsePlaceBoard, withRuler } from "@/lib/battlemap/place-board-logic";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getLocation, setMapBoard } from "@/lib/db/locations";
 import { askOfPicture, pictureFile } from "@/lib/dm/place-board";
@@ -28,7 +28,7 @@ export async function readFurniture(campaign: Campaign, locationId: string): Pro
   const bytes = await readFile(pictureFile(board.path));
   const full = imageSize(bytes);
   const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
-  const furniture = await askOfPicture(campaign, FURNITURE_PROMPT, await encodePng(withRuler(shown)), (reply) => parseFurniture(reply, shown, board));
+  const furniture = await askOfPicture(campaign, asPainted(FURNITURE_PROMPT, image.prompt), await encodePng(withRuler(shown)), (reply) => parseFurniture(reply, shown, board));
   // The people may have been painted out of the board while it was read: the
   // furniture goes on the board that hangs there now.
   const now = getLocation(locationId)?.mapImage;

@@ -1,3 +1,4 @@
+import { parseJson } from "@/lib/db/core";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getTemplateSetup, listEncounterTemplates, setTemplateCued, type EncounterTemplate } from "@/lib/db/encounter-templates";
 import { layFightSetup } from "@/lib/workshop/fight-setup";
@@ -14,7 +15,7 @@ import { applyTemplateExtras, applyTemplateMap, asFielded } from "@/lib/dm/templ
 import { firedEventsBlock, firedEventsNote } from "@/lib/dm/fight-events";
 import type { ToolDef } from "@/lib/dm/encounter-tool-defs";
 import { BUILDING_SIDES, MAX_OPENINGS } from "@/lib/battlemap/building";
-import { openingOptionsFrom, preparedOpening } from "@/lib/dm/fight-opening";
+import { openingOptionsFrom, ownLayout, preparedOpening } from "@/lib/dm/fight-opening";
 import type { ToolResult } from "@/lib/dm/tool-errors";
 import { findNamed } from "@/lib/language/text-logic";
 import { recordTurnChange } from "@/lib/db/turn-changes";
@@ -178,6 +179,14 @@ function findTemplate(campaignId: string, name: string): EncounterTemplate | nul
 // lead's cue, so the storyteller is not sent back to it every turn. Any
 // other refusal from start_encounter (a fight already on) is returned as it
 // came.
+// The ground a prepared fight will open on (place-board.ts readyPlaceBoard):
+// null when it lays its own board, or there is no such fight.
+export function preparedGround(campaignId: string, rawArguments: string): { scene?: unknown; building?: unknown } | null {
+  const args = parseJson<Record<string, unknown> | null>(rawArguments, null);
+  const template = typeof args?.name === "string" ? findTemplate(campaignId, args.name) : null;
+  return args && template && !ownLayout(template) ? preparedOpening(template, template.enemies, openingOptionsFrom(args)).args : null;
+}
+
 export function runPreparedEncounter(
   campaign: Campaign,
   rawArguments: string,
