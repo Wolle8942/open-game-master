@@ -13,6 +13,7 @@
 import { campaignSeats, getCampaignById, type Campaign } from "@/lib/db/campaigns";
 import { getDatabase, nowIso } from "@/lib/db/core";
 import { latestReadingTurnAt } from "@/lib/db/dm-turns";
+import { getWaitingFight } from "@/lib/db/encounters";
 import { getLatestDmMessage } from "@/lib/db/messages";
 import { listSheets } from "@/lib/db/sheets";
 import { fieldedSheets } from "@/lib/dm/roster";
@@ -169,7 +170,9 @@ function windowFor(campaignId: string): { since: number; openedAt: number; narra
 
 function decisionFor(campaignId: string, now: number): TableWaitDecision | null {
   const campaign = getCampaignById(campaignId);
-  if (!campaign || !waitsForTable(campaign) || campaign.floor.mode !== "open") {
+  // A floor open only while a fight stands still gathers nobody: the scene is
+  // back in the fight after the one reply (fight-break.ts).
+  if (!campaign || !waitsForTable(campaign) || campaign.floor.mode !== "open" || getWaitingFight(campaignId)) {
     return null;
   }
   const window = windowFor(campaignId);

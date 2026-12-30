@@ -4,7 +4,7 @@ import { holdsDestructiveWrath, spendWrath } from "@/lib/dm/destructive-wrath";
 import type { SystemGlyph } from "@/lib/system-glyphs";
 import { z } from "zod";
 import { type Campaign } from "@/lib/db/campaigns";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { getSheetById, listSheets } from "@/lib/db/sheets";
 import { insertCampaignMessage } from "@/lib/db/messages";
 import { publishWithSeq } from "@/lib/events";
@@ -286,7 +286,7 @@ export function handleTakeRest(
   // The night's camp of a journey of days (world-tools.ts travelDays).
   camp = false,
 ): ToolResult {
-  if (getActiveEncounter(campaign.id)) {
+  if (getActiveEncounter(campaign.id) || getWaitingFight(campaign.id)) {
     return { error: "The party cannot rest during combat. End the encounter first.", refused: "rules" };
   }
   const args = parseRestArgs(rawArguments);

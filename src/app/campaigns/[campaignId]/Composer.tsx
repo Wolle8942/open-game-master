@@ -490,7 +490,7 @@ function ComposerInner({
           boardEndsTurn={boardEndsTurn}
         />
         <SideNotice encounter={encounter ?? null} sheets={sheets} meUserId={meUserId} />
-        <ElsewhereNotice party={party} sheets={sheets} meUserId={meUserId} />
+        <ElsewhereNotice party={party} sheets={sheets} meUserId={meUserId} fighting={aiTurns && encounter?.status === "active" && hostOffers(capabilities, "fightBreak")} />
         <SplitPartyBanner campaignId={campaignId} party={party} sheets={sheets} steersStory={steersStory} />
         {floor.mode === "open" && dmStatus === "idle" ? (
           <TableWaitBanner

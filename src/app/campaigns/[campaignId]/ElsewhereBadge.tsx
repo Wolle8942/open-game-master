@@ -61,7 +61,10 @@ export function sceneWithWords(scene: string, party: PartyState | undefined, she
 
 // Above the composer, for a player whose own character is elsewhere: why the
 // story did not answer them at once.
-export function ElsewhereNotice({ party, sheets, meUserId }: { party: PartyState | undefined; sheets: CharacterSheet[]; meUserId: string }) {
+// `fighting`: the others are in a fight, which the story leaves for them once
+// a round (src/lib/dm/fight-break.ts). A hero whose own fight stands still
+// for that is told it goes on.
+export function ElsewhereNotice({ party, sheets, meUserId, fighting = false }: { party: PartyState | undefined; sheets: CharacterSheet[]; meUserId: string; fighting?: boolean }) {
   const t = useT();
   const mine = sheets.filter((sheet) => sheet.userId === meUserId && !sheet.isCompanion && !sheet.summon);
   const gone = mine.flatMap((sheet) => {
@@ -75,10 +78,14 @@ export function ElsewhereNotice({ party, sheets, meUserId }: { party: PartyState
     <div role="status" className="space-y-1">
       {gone.map(({ sheet, place }) => (
         <p key={sheet.id} data-elsewhere-notice={sheet.id} className="side-badge rounded-lg border border-stone-500 bg-stone-800 px-3 py-1.5 text-xs text-stone-100">
-          {t("{name} is {where}, away from where the story is now. Say what {name} does: the story comes to them once the others have had their reply.", {
-            name: sheet.name,
-            where: elsewhereWords(t, place),
-          })}
+          {party?.fightWaits?.ids.includes(sheet.id)
+            ? t("The story is with the others for a moment. {name}'s fight goes on right after.", { name: sheet.name })
+            : fighting
+              ? t("{name} is {where} and not in this fight. Write what {name} does at any time: the story comes to them once a round, between two turns.", { name: sheet.name, where: elsewhereWords(t, place) })
+              : t("{name} is {where}, away from where the story is now. Say what {name} does: the story comes to them once the others have had their reply.", {
+                  name: sheet.name,
+                  where: elsewhereWords(t, place),
+                })}
         </p>
       ))}
     </div>

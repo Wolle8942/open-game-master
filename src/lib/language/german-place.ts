@@ -38,8 +38,8 @@ const ARTICLE = /^(?:der|die|das)$/i;
 
 // A word before the noun is let through as one that bends with it ("Der Alte
 // Keller", "Alter Keller"), and is told by its ending. In the dative it ends
-// on -en, whatever it was.
-const BENDS = /^\p{L}{2,}(?:e|er|es)$/u;
+// on -en, whatever it was. An English "The" only looks like one.
+const BENDS = /^(?!The$)\p{L}{2,}(?:e|er|es)$/u;
 
 // Null where the name does not say its gender: a proper name, a tavern's
 // sign, a place named in another language.

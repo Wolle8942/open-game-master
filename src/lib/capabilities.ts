@@ -475,6 +475,11 @@ export const SERVER_FEATURES = {
   // the actions route takes a Say from a hero whose turn it is not. An older
   // host answers 409, so the composer keeps Say shut off the turn there.
   fightAside: true,
+  // A fight that stands still once a round while the scene goes to a hero of
+  // a split party who is not in it (src/lib/dm/fight-break.ts): the actions
+  // route takes that hero's moves while the fight runs. An older host answers
+  // 409, so the composer stays shut for them there.
+  fightBreak: true,
   // The owed picks on a character sheet (issue #833): POST
   // /api/campaigns/[id]/sheet/owed makes a pick the character's levels
   // earned and no level-up offered (a dragon ancestor, a favored enemy, a

@@ -14,7 +14,7 @@ import { heldNarrationSeq } from "@/lib/dm/narration-slot";
 import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { imageProducerReady } from "@/lib/image-generate";
 import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
-import { errandMove, followersOf, isUnnamedPlace, noteWalk, planPartyMove, settlePartyMove } from "@/lib/dm/party-split";
+import { errandMove, fightWaitsRefusal, followersOf, isUnnamedPlace, noteWalk, planPartyMove, settlePartyMove } from "@/lib/dm/party-split";
 import { areaOfSpot } from "@/lib/dm/same-site-logic";
 import { shopsFollowMove } from "@/lib/dm/shop-place";
 import { ridingAboard } from "@/lib/dm/march-state";
@@ -164,6 +164,10 @@ export function handleLocationCall(
       onRecord = getLocationByName(campaign.id, area);
       layoutDescription = undefined;
       connections = undefined;
+    }
+    const inFight = fightWaitsRefusal(campaign, args.characterIds, name);
+    if (inFight) {
+      return { error: inFight, refused: "rules" };
     }
     // Who goes, read against who is where (src/lib/dm/party-split.ts), before
     // the place changes. A party that has not set out yet has not split: the

@@ -14,7 +14,7 @@ import type { SystemGlyph } from "@/lib/system-glyphs";
 import { holdsOn } from "@/lib/dm/vitals-logic";
 import { fieldedSheets } from "@/lib/dm/roster";
 import { atTheFight, resolveAwayNames, withFollowers } from "@/lib/dm/fight-away-logic";
-import { elsewhereBySheet } from "@/lib/dm/party-split";
+import { elsewhereBySheet, leaveOutOfFight } from "@/lib/dm/party-split";
 import { arriveAtFight } from "@/lib/dm/fight-away";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
 import { sceneIds } from "@/lib/ambience/catalog";
@@ -38,6 +38,7 @@ import {
   createEncounter,
   endEncounter,
   getActiveEncounter,
+  getWaitingFight,
   getLatestEndedEncounter,
   insertEnemy,
   listEnemies,
@@ -373,6 +374,9 @@ function handleStartEncounter(
       retry: true,
     };
   }
+  if (getWaitingFight(campaign.id)) {
+    return { error: "Another fight is under way elsewhere and goes on after this reply, so no second one can start now. Bring this moment to the brink of blows and stop there: it can begin once that fight is over.", refused: "rules" };
+  }
   if (getActiveEncounter(campaign.id)) {
     return {
       error:
@@ -479,6 +483,9 @@ function handleStartEncounter(
   if (awayIds.length) {
     encounter.awayIds = awayIds;
     setEncounterAway(encounter.id, awayIds);
+    if (!personRunsTable(campaign)) {
+      leaveOutOfFight(campaign, awayIds);
+    }
   }
 
   // One run of numbers per kind, whatever the caller numbered itself

@@ -41,6 +41,9 @@ export type LegendaryState = {
   pools: Record<string, LegendaryPool>;
   lair: boolean;
   lairUsedRound: number;
+  // The last round in which the scene went to the others of a split party
+  // and back (src/lib/dm/fight-break-logic.ts): once a round at most.
+  awayRound?: number;
   acted?: RoundLedger;
   // Enemies whose next enemy_attack is the one attack a legendary action
   // bought: one swing, not the Multiattack. Optional, like everything below.
@@ -221,6 +224,7 @@ export function normalizeLegendaryState(raw: unknown): LegendaryState {
     pools,
     lair: record.lair === true,
     lairUsedRound: Math.max(0, Number(record.lairUsedRound) || 0),
+    ...(Number(record.awayRound) > 0 ? { awayRound: Number(record.awayRound) } : {}),
     ...(acted
       ? {
           acted: {

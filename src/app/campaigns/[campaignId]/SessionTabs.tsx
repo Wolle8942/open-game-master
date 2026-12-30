@@ -191,10 +191,14 @@ function linkedPanel(query: URLSearchParams | null): PanelTab | null {
 export function useSessionTabs({
   chatTarget,
   battleMap,
+  fightWaits,
   isLead,
 }: {
   chatTarget: string | null;
   battleMap?: PlayerMapView | null;
+  // The fight stands still while the scene is with the others
+  // (src/lib/dm/fight-break.ts): its board is put away and comes back.
+  fightWaits: boolean;
   // The lead tab disappears when the seat is handed to someone else, so a
   // stale selection falls back exactly as battle does when the map goes.
   isLead: boolean;
@@ -240,8 +244,23 @@ export function useSessionTabs({
     setPanelTab("battle");
     setMobileView("panel");
   }
+  // A board put away for a moment is not the end of a fight: a phone goes to
+  // the story, which is what happens meanwhile, and the tab is the board's
+  // again once it is back. The phone stays on the story then, so nobody is
+  // pulled off the reply they are reading.
+  const [boardWaits, setBoardWaits] = useState(false);
   if (!battleMap && panelTab === "battle") {
     setPanelTab("party");
+    if (fightWaits) {
+      setBoardWaits(true);
+      setMobileView("chat");
+    }
+  }
+  if (boardWaits && battleMap) {
+    setBoardWaits(false);
+    if (panelTab === "party" && mobileView === "chat") {
+      setPanelTab("battle");
+    }
   }
   if (!isLead && panelTab === "lead") {
     setPanelTab("party");

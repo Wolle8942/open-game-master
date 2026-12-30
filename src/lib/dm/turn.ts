@@ -153,6 +153,7 @@ import { noteUnstartedFight, settleFightTold } from "@/lib/dm/fight-told";
 import { UNWRITTEN, type SpokenWords } from "@/lib/language/spoken-logic";
 import { lostBrackets, sealedStream, sealTakes, withOpenQuotes } from "@/lib/language/spoken-words";
 import { mostlyEnglishNarration, textKey } from "@/lib/language/text-logic";
+import { closeFightBreak, fightHasWork, openFightBreak } from "@/lib/dm/fight-break";
 import { partingOwed, readParting, sceneCutDue, sceneHistory } from "@/lib/dm/party-split";
 import { rejoinIfSaid } from "@/lib/dm/party-rejoin";
 import { noteUnrecordedDeeds } from "@/lib/dm/deed-claims";
@@ -456,6 +457,20 @@ export async function startDmTurn(campaignId: string, carried: CarriedTurn = {})
     if (asked === "answer") {
       return;
     }
+    campaign = getCampaignById(campaignId) ?? campaign;
+  }
+
+  // A fight that stood still while the scene was with the others goes on
+  // before anything else, and once a round it stands still for them
+  // (fight-break.ts).
+  if (closeFightBreak(campaignId)) {
+    if (!fightHasWork(campaignId)) {
+      setDmStatus(campaignId, "idle");
+      return;
+    }
+    campaign = getCampaignById(campaignId) ?? campaign;
+  }
+  if (openFightBreak(campaign)) {
     campaign = getCampaignById(campaignId) ?? campaign;
   }
 

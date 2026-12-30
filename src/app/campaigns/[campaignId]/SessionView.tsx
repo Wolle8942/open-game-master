@@ -571,6 +571,7 @@ export function SessionView({
   const { panelTab, setPanelTab, mobileView, setMobileView } = useSessionTabs({
     chatTarget,
     battleMap: state.battleMap,
+    fightWaits: Boolean(state.campaign?.party?.fightWaits),
     isLead,
   });
 
@@ -828,10 +829,16 @@ export function SessionView({
   const asideOffered =
     hostOffers(capabilities, "fightAside") &&
     Boolean(mySheet && mySheet.currentHp > 0 && state.encounter?.orderReady && state.encounter.order.some((entry) => entry.id === mySheet.id));
+  // A split party with a fight on (src/lib/dm/fight-break.ts): who is not in
+  // it writes at any time, and whoever is waits while the GM answers there.
+  const actingApart = Boolean(actingSheet && campaign?.party?.away?.some((group) => group.ids.includes(actingSheet.id)));
+  const breaksOffered = hostOffers(capabilities, "fightBreak") && narratorIsAi(campaign?.gameSettings?.dmMode ?? "ai");
+  const outsideFight = breaksOffered && actingApart && state.encounter?.status === "active";
+  const fightWaits = breaksOffered && dmStatus !== "idle" && Boolean(actingSheet && campaign?.party?.fightWaits?.ids.includes(actingSheet.id));
   const gate = useMemo(
     () =>
-      composerGate(t, { floor, sheets, meUserId: meId, kind, myName, leadPrivate, openingNarrationPlaying, enemyTurns, playsTurn: gmPlaysTurn, actingId: actingSheet?.id, aside: asideOffered }),
-    [t, floor, sheets, meId, kind, myName, leadPrivate, openingNarrationPlaying, enemyTurns, gmPlaysTurn, actingSheet?.id, asideOffered],
+      composerGate(t, { floor, sheets, meUserId: meId, kind, myName, leadPrivate, openingNarrationPlaying, enemyTurns, playsTurn: gmPlaysTurn, actingId: actingSheet?.id, aside: asideOffered, outsideFight, fightWaits }),
+    [t, floor, sheets, meId, kind, myName, leadPrivate, openingNarrationPlaying, enemyTurns, gmPlaysTurn, actingSheet?.id, asideOffered, outsideFight, fightWaits],
   );
   // What the box may hold now. A line said out of turn is a short one, and
   // the box says so before the send, as it says every mode's limit (issue

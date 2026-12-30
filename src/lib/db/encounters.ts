@@ -499,6 +499,27 @@ export function getActiveEncounter(campaignId: string): Encounter | null {
   return row ? mapEncounter(row) : null;
 }
 
+// A fight that stands still while the scene is with the others of a split
+// party (src/lib/dm/fight-break.ts). Kept in `kind`, so everything that asks
+// "is a fight running?" reads no, the way it reads an exploration board, and
+// the place the scene has gone to plays by the rules outside a fight.
+const WAITING_KIND = "fight_waiting";
+
+export function getWaitingFight(campaignId: string): Encounter | null {
+  const row = getDatabase()
+    .prepare(`SELECT * FROM encounters WHERE campaign_id = ? AND status = 'active' AND kind = ? ORDER BY created_at DESC LIMIT 1`)
+    .get(campaignId, WAITING_KIND) as EncounterRow | undefined;
+  return row ? mapEncounter(row) : null;
+}
+
+// Stands a fight still, or sets it going again. The turn under way starts its
+// time afresh: a turn timer does not run while nobody can act on it.
+export function setFightWaiting(id: string, waiting: boolean) {
+  getDatabase()
+    .prepare(`UPDATE encounters SET kind = ?, turn_since = ?, updated_at = ? WHERE id = ? AND status = 'active'`)
+    .run(waiting ? WAITING_KIND : "fight", Date.now(), nowIso(), id);
+}
+
 // The fight's ammunition tally alone, for a writer that holds no fresh copy
 // of the whole encounter (src/lib/dm/ally-thrown.ts marks a thrown weapon in
 // the middle of an attack, whose other steps save the turn's budget).

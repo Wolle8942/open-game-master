@@ -1,3 +1,4 @@
+import { rejoinAfterFight } from "@/lib/dm/party-split";
 import { FIGHT_OVER } from "@/lib/db/character-events";
 import { TURNS_OVER } from "@/lib/dm/turn-call-logic";
 import { noteMarkFell } from "@/lib/dm/attack-marks";
@@ -394,6 +395,8 @@ export function afterTheFight(
     publishPersisted(campaign.id, "floor_changed", { floor: { mode: "open" } });
   }
   publishPersisted(campaign.id, "encounter_updated", { encounter: null, ...(calledOff ? { calledOff } : {}) });
+  // Whoever it left out at its own place is with the others again.
+  rejoinAfterFight(campaign);
   // The fight is over, so the fight music is. Every way an encounter can
   // end comes through here, which is why the hook is here and not in the
   // end_encounter tool: a party wipe and a last enemy dropping are not

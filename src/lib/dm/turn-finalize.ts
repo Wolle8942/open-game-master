@@ -51,7 +51,7 @@ import { narratorKeepsPromptStart, warmNextTurn } from "@/lib/dm/turn-warmup";
 import { nextTurnPrefix } from "@/lib/dm/turn-state";
 import { separateQuestLogTail } from "@/lib/language/text-logic";
 import { releaseHeldThreads } from "@/lib/dm/held-threads";
-import { clearParting, elsewhereBySheet, partingOwed, sceneCutDue } from "@/lib/dm/party-split";
+import { clearParting, elsewhereBySheet, partingOwed, rejoinAfterFight, sceneCutDue } from "@/lib/dm/party-split";
 import { listPendingPlayerWhispers, markPlayerWhispersAnswered } from "@/lib/db/dm-whispers";
 import { getCurrentLocation } from "@/lib/db/locations";
 import { advanceAfterTurn } from "@/lib/dm/encounter-tools";
@@ -63,8 +63,10 @@ import { tagsInPresent, withoutLoneStars } from "@/lib/dm/text-repair-logic";
 import { spentTurn, turnLeft } from "@/lib/dm/turn-left";
 import { withoutWrongTurnCalls, withoutTurnsAfterFight } from "@/lib/dm/turn-call-logic";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
-import { fightNames, getActiveEncounter } from "@/lib/db/encounters";
+import { fightNames, getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { markToldLines } from "@/lib/dm/split-told";
+import { closeFightBreak, fightBreakDue, fightHasWork } from "@/lib/dm/fight-break";
+import { enqueueDmJob } from "@/lib/dm/queue";
 import { settleTableWait } from "@/lib/dm/table-wait";
 import { wakeDm } from "@/lib/dm/wake";
 import { dmTurnTools, dmTurnTuning } from "@/lib/dm/turn-tools";
@@ -74,7 +76,7 @@ import { forgetToolsSent, playerLinesSinceDm, recentGmMessages, recentGmNarratio
 // Whether a reply is owed to a group the scene is not with, once this one is
 // written: the turn that follows cuts to them.
 function sceneOwesReply(campaign: Campaign): boolean {
-  return Boolean(sceneCutDue(campaign, listRecentMessages(campaign.id, 60)));
+  return Boolean(sceneCutDue(campaign, listRecentMessages(campaign.id, 60)) || fightBreakDue(campaign));
 }
 
 // The last thing a player said and what their sheet can cast, so an empty
@@ -346,9 +348,25 @@ export function finalize(context: TurnContext, turn: DmTurn, failed: string, spo
   // and if they are the whole table the next turn wakes at once.
   // Not while the backstop waits: the turn that would wake would find this
   // one still open (resumeBackstop wakes it).
-  const owesOthers = sceneOwesReply(context.campaign);
+  const fightWaits = Boolean(getWaitingFight(campaignId));
+  const owesOthers = fightWaits || sceneOwesReply(context.campaign);
+  if (!fightWaits && !getActiveEncounter(campaignId)) {
+    rejoinAfterFight(context.campaign);
+  }
   if (backstopHeld) {
     // Woken by resumeBackstop once the pass is done.
+  } else if (fightWaits) {
+    // The reply a fight stood still for is told (fight-break.ts): the scene
+    // goes back to it once this turn has closed, so taking this turn back
+    // later leaves the fight alone. One that failed leaves it standing for
+    // the Retry; whoever posts next sets it going again.
+    if (!failed) {
+      enqueueDmJob(campaignId, async () => {
+        if (closeFightBreak(campaignId) && fightHasWork(campaignId)) {
+          wakeDm(campaignId);
+        }
+      });
+    }
   } else if (settleTableWait(campaignId)) {
     wakeDm(campaignId);
   } else if (owesOthers) {

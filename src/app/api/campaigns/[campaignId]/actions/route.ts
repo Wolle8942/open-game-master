@@ -10,7 +10,7 @@ import { castRefusalLine } from "@/lib/battlemap/cast-refusal-words";
 import type { Locale } from "@/lib/messages-logic";
 import { resolveActionCharacter } from "@/lib/player-characters";
 import { currentPcId } from "@/lib/character-seat";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { isErrorResponse, requireVoice } from "@/lib/campaign-api";
 import {
   allocateSeq,
@@ -37,6 +37,8 @@ import type { ActKind } from "@/lib/dm/can-act";
 import { heroFell } from "@/lib/characters/fallen-logic";
 import { answerSpotlight } from "@/lib/dm/spotlight-answer";
 import { spotlightAnsweredBy, spotlightNames } from "@/lib/dm/spotlight-logic";
+import { closeFightBreak, fightBreakDue, outsideTheFight } from "@/lib/dm/fight-break";
+import { getDmStatus } from "@/lib/dm/status";
 import { requestDmTurn } from "@/lib/dm/loop";
 import { settleTableWait, waitsForTable } from "@/lib/dm/table-wait";
 import { holdsPostForTable } from "@/lib/dm/table-wait-logic";
@@ -414,7 +416,20 @@ export async function POST(
   // always allowed); the floor releases once ALL of them have answered.
   // During a hold nobody may act until the lead releases. This read-modify-
   // write must stay await-free so it is atomic in Node.
+  //
+  // A fight that stands still while the scene is with the others of a split
+  // party (src/lib/dm/fight-break.ts): it goes on now if that reply is told
+  // or never came, and otherwise whoever fights waits the moment out.
+  if (kind !== "ooc" && getWaitingFight(campaignId) && !outsideTheFight(campaign, acting.id)) {
+    if (getDmStatus(campaignId) !== "idle" || !closeFightBreak(campaignId)) {
+      return Response.json({ error: t("The story is with the others for a moment. Your fight goes on right after.") }, { status: 409 });
+    }
+  }
   const floor = getFloor(campaignId);
+  // Somebody who is not in the fight that is on plays on at their own place:
+  // their words wait there for the scene, which comes once a round. A card is
+  // still the fight's to judge.
+  const elsewhere = kind !== "ooc" && !parsed.data.intent && !parsed.data.reaction && !playsCompanion && outsideTheFight(campaign, acting.id);
   // A reaction is taken on somebody else's turn (SRD 5.1): a reaction card
   // passes the initiative floor, and the engine's canAct judges it below.
   // The same holds while a person plays the enemies' turns under a hold
@@ -452,7 +467,7 @@ export async function POST(
   const reactionOffTurn = intent?.card === "reaction" && combatOwnsFloor(floor);
   // The GM playing a companion's turn holds that turn: the floor names the
   // companion, not them.
-  if (!reactionOffTurn && !(playsCompanion && kind !== "ooc") && !canAct(floor, user.id, kind)) {
+  if (!reactionOffTurn && !elsewhere && !(playsCompanion && kind !== "ooc") && !canAct(floor, user.id, kind)) {
     // A short line said out of turn in a fight (fight-aside-logic.ts): shown
     // to the table, spending nothing, waking no GM turn of its own. While the
     // fight's turns run only: a hold the lead or the storyteller keeps for
@@ -544,7 +559,7 @@ export async function POST(
     userId: user.id,
     selectedId: selected.id,
     characterId: parsed.data.characterId,
-    initiativeId: kind !== "ooc" && combatOwnsFloor(floor) ? currentPcId(getActiveEncounter(campaignId)) : undefined,
+    initiativeId: kind !== "ooc" && !elsewhere && combatOwnsFloor(floor) ? currentPcId(getActiveEncounter(campaignId)) : undefined,
     reaction: intent?.card === "reaction",
     talk: kind === "ooc",
     multiCharacter: campaign.gameSettings.multiCharacter,
@@ -766,6 +781,12 @@ export async function POST(
         characterId: sheet.id,
         seq,
       });
+    } else if (elsewhere) {
+      // Answered between two turns of the fight: now, if this is one, or by
+      // the turn that ends at the next (turn-finalize.ts).
+      if (fightBreakDue(campaign)) {
+        requestDmTurn(campaignId);
+      }
     } else if (holdsPostForTable({ floorBefore: floor.mode, kind, isFirstAction, waits: waitsForTable(campaign) })) {
       // Wait for the table (src/lib/dm/table-wait.ts): an open-floor post
       // joins the gathering beat, and the one turn that answers it runs when

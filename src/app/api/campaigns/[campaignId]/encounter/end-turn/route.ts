@@ -1,4 +1,6 @@
 import { isErrorResponse, requireMember } from "@/lib/campaign-api";
+import { getCampaignById } from "@/lib/db/campaigns";
+import { fightBreakDue } from "@/lib/dm/fight-break";
 import { endOwnTurn, endTurnRefusal } from "@/lib/dm/encounter-tools";
 import { requestDmTurn } from "@/lib/dm/loop";
 import { fightMoment, passedStraightToPlayer } from "@/lib/dm/quiet-handoff";
@@ -82,7 +84,10 @@ export async function POST(
   // The next hero is another player's and nothing waits to be told
   // (src/lib/dm/quiet-handoff-logic.ts): the storyteller sleeps on, and that
   // player acts at once instead of waiting out a turn of filler.
-  if (!passedStraightToPlayer(campaignId, before)) {
+  // Unless a move by somebody not in the fight has waited for this moment
+  // between two turns (src/lib/dm/fight-break.ts).
+  const now = getCampaignById(campaignId);
+  if (!passedStraightToPlayer(campaignId, before) || (now && fightBreakDue(now))) {
     requestDmTurn(campaignId);
   }
   return Response.json({ ok: true });

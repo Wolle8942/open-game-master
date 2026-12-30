@@ -62,6 +62,10 @@ export type PartyCut = {
 // says who made that walk (moveGroups `back`).
 export type PartyCame = { from: string; at: number };
 
+// A fight standing still while the scene is with the others of a split party
+// (fight-break.ts): the heroes in it, and the place it is at.
+export type PartyFightWaits = { ids: string[]; place: string };
+
 export const MAX_PARTY_GROUPS = 8;
 const PLACE_MAX = 80;
 
@@ -112,6 +116,12 @@ export function normalizeCame(raw: unknown): PartyCame | null {
   const record = raw as Record<string, unknown>;
   const from = String(record.from ?? "").trim().slice(0, PLACE_MAX);
   return from ? { from, at: whole(record.at) } : null;
+}
+
+export function normalizeFightWaits(raw: unknown): PartyFightWaits | null {
+  const record = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const ids = Array.isArray(record.ids) ? record.ids.map((id) => String(id)).filter(Boolean).slice(0, 12) : [];
+  return ids.length ? { ids, place: String(record.place ?? "").trim().slice(0, PLACE_MAX) } : null;
 }
 
 type Follower = { id: string; summon?: { casterId: string } | null };
@@ -505,7 +515,9 @@ function span(minutes: number): string {
 // who is not in it. In the part of the state that is read each turn, since it
 // changes with every cut. `behind` is how long the scene was away from those
 // it has just come to, when that is an hour or more.
-export function splitStateBlock(input: { here: readonly string[]; place: string; away: readonly PartyGroup[]; roster: readonly Named[]; behind?: number }): string {
+// `fight`: one is running in this scene. `fightWaits`: one stands still
+// elsewhere while the scene is here for a single reply (fight-break.ts).
+export function splitStateBlock(input: { here: readonly string[]; place: string; away: readonly PartyGroup[]; roster: readonly Named[]; behind?: number; fight?: boolean; fightWaits?: PartyFightWaits | null }): string {
   if (!input.away.length) {
     return "";
   }
@@ -513,6 +525,14 @@ export function splitStateBlock(input: { here: readonly string[]; place: string;
   return [
     `The party is split up. In this scene${input.place ? `, at ${input.place}` : ""}: ${present}. Elsewhere: ${elsewhere(input.away, input.roster)}.`,
     "Only those in this scene see, hear, speak or act in it, and a call reaches only them. Never narrate what the others do: the scene cuts to them by itself when they act.",
+    // A player elsewhere was asked for their answer round after round of a
+    // fight they were not in, with a box that took none.
+    input.fight
+      ? "While this fight runs the scene goes to the others by itself, about once a round: never ask them for anything here, never call on them to act or roll, and never say the fight waits on them. End on what those in the fight do."
+      : "",
+    input.fightWaits
+      ? `A fight${input.fightWaits.place ? ` at ${input.fightWaits.place}` : ""} (${nameList(namesOf(input.fightWaits.ids, input.roster))}) stands still for this one reply and goes on right after it. So only moments pass here: answer what ${present} did, keep it short, and end on what is before them now. No rest, no journey, no waiting for hours and no second fight. Do not tell how the fight goes. Their next move is answered when the scene comes back, in about a round.`
+      : "",
     "move_party moves those in this scene (characterIds when only some of them go); going where the others are joins them.",
     input.place ? gatherCall(input.place) : "",
     input.behind && input.behind >= 60

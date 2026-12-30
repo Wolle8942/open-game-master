@@ -22,6 +22,7 @@ import {
   awayIdsOf,
   cutDue,
   EVERYONE,
+  heardOf,
   inScene,
   moveGroups,
   moveNote,
@@ -55,7 +56,7 @@ import type { CharacterSheet } from "@/lib/schemas/sheet";
 // read by everything that used to mean "the whole party" when it meant
 // "everyone here".
 
-const samePlaceName = (one: string, other: string) => Boolean(one) && textKey(one) === textKey(other);
+export const samePlaceName = (one: string, other: string) => Boolean(one) && textKey(one) === textKey(other);
 
 // A place for those left behind before the party ever had one on record: a
 // person's "Who goes" on a table's first move. Needed because the scene cuts
@@ -198,7 +199,8 @@ export async function readParting(
     !campaign.gameSettings.narrationGuard ||
     campaign.settings.textProvider === "harness" ||
     !lines.some((line) => !saidAloud(line.content)) ||
-    getActiveEncounter(campaign.id)
+    getActiveEncounter(campaign.id) ||
+    before.fightWaits
   ) {
     return clear();
   }
@@ -395,6 +397,77 @@ export function settlePartyMove(campaign: Campaign, move: PartyMove, madeId: str
   return [moveNote(outcome, to, here, roster, waiting), offMap, ...slipped].filter(Boolean).join(" ");
 }
 
+// The scene goes over to a group that is at the very place it stands at: a
+// fight in one street that started without a hero a little way down it. There
+// is no place to move to, so move_party would only put them together.
+export function swapScene(campaign: Campaign, group: PartyGroup) {
+  const here = getCurrentLocation(campaign.id)?.name || UNNAMED_PLACE;
+  const party = members(campaign);
+  const away = settledAway(campaign);
+  const gone = new Set(away.flatMap((entry) => entry.ids));
+  const present = party.map((sheet) => sheet.id).filter((id) => !gone.has(id));
+  const now = getClock(campaign.id).instant;
+  const rest = away.filter((entry) => !entry.ids.some((id) => group.ids.includes(id)));
+  settlePartyMove(campaign, {
+    to: here,
+    from: here,
+    byPerson: true,
+    outcome: {
+      away: [...rest, ...(present.length ? [{ place: here, ids: present, heard: heardSeqs(campaign.id, true).heard, left: now }] : [])],
+      went: group.ids,
+      stayed: present,
+      stayedAt: here,
+      arrived: Object.fromEntries(group.ids.map((id) => [id, heardOf(group, id)])),
+      followed: false,
+      emptied: [],
+      origin: null,
+      behind: 0,
+      wasSplit: true,
+      split: rest.length > 0 || present.length > 0,
+    },
+  });
+}
+
+// A fight started without somebody the record has at the same place: they are
+// kept as a group of their own from here on, so their moves wait for the scene
+// to come to them (fight-break.ts) and are not read into the fight.
+export function leaveOutOfFight(campaign: Campaign, ids: readonly string[]) {
+  const party = getParty(campaign.id);
+  const gone = new Set(party.away.flatMap((group) => group.ids));
+  const left = members(campaign).map((sheet) => sheet.id).filter((id) => ids.includes(id) && !gone.has(id));
+  if (!left.length) {
+    return;
+  }
+  const place = getCurrentLocation(campaign.id)?.name || UNNAMED_PLACE;
+  const group: PartyGroup = { place, ids: left, heard: heardSeqs(campaign.id, false).heardHere, left: getClock(campaign.id).instant };
+  publishParty(campaign.id, updateParty(campaign.id, (current) => ({ ...current, away: [...current.away, group] })));
+}
+
+// Those the fight left out at its own place are with the others again once it
+// is over, unless a move of theirs still waits: that one is answered first,
+// and the turn that answers it puts them together (sceneCutDue).
+export function rejoinAfterFight(campaign: Campaign) {
+  const here = getCurrentLocation(campaign.id)?.name || UNNAMED_PLACE;
+  const party = getParty(campaign.id);
+  const { held } = sceneLines(listRecentMessages(campaign.id, 60), party.away, party.cut);
+  const waits = (group: PartyGroup) => held.some((line) => group.ids.includes(line.characterId ?? ""));
+  const apart = party.away.filter((group) => !samePlaceName(group.place, here) || waits(group));
+  if (apart.length !== party.away.length) {
+    publishParty(campaign.id, updateParty(campaign.id, (current) => ({ ...current, away: apart })));
+  }
+}
+
+// While a fight stands still, whoever is in it stays in it: a move that would
+// take them out ("everyone" to where the scene is) is refused.
+export function fightWaitsRefusal(campaign: Campaign, refs: unknown, to: string): string | null {
+  const waits = getParty(campaign.id).fightWaits;
+  if (!waits || !Array.isArray(refs) || samePlaceName(to, waits.place)) {
+    return null;
+  }
+  const { named } = whoGoes(campaign, members(campaign), refs, to, "", true);
+  return named.some((id) => waits.ids.includes(id)) ? `A fight${waits.place ? ` at ${waits.place}` : ""} stands still for a moment and goes on after this reply: whoever is in it cannot leave it now. Nobody moved.` : null;
+}
+
 // Someone away has come to the scene with no move_party saying so: their
 // initiative roll brought them into a fight (fight-away.ts).
 export function joinScene(campaign: Campaign, ids: readonly string[]) {
@@ -441,7 +514,7 @@ export function splitBlocksFor(campaign: Campaign, sheets: readonly CharacterShe
   const here = members(campaign, [...sheets]).map((sheet) => sheet.id).filter((id) => !gone.has(id));
   // Said on the reply that follows the cut, not on every one after it.
   const fresh = party.cut && !history.some((message) => message.authorType === "dm" && message.seq > (party.cut?.at ?? 0));
-  return { standing: splitStateBlock({ here, place, away: party.away, roster: sheets, behind: fresh ? restCredit(party.cut, getClock(campaign.id).instant) : 0 }), parting };
+  return { standing: splitStateBlock({ here, place, away: party.away, roster: sheets, behind: fresh ? restCredit(party.cut, getClock(campaign.id).instant) : 0, fight: Boolean(getActiveEncounter(campaign.id)), fightWaits: party.fightWaits }), parting };
 }
 
 // A call that names someone who is not in the scene. A fight's own absentees

@@ -6,7 +6,7 @@ import { listedItemTags } from "@/lib/schemas/item-tags";
 import { equipmentItemSchema, type EquipmentItem } from "@/lib/schemas/sheet";
 import { addRowMath } from "@/lib/dm/mutation-math";
 import { PARTY_BACKSTORY_MAX } from "@/lib/dm/party-story";
-import { normalizeAway, normalizeCame, normalizeCut, normalizeParting, type PartyCame, type PartyCut, type PartyGroup, type PartyParting } from "@/lib/dm/party-split-logic";
+import { normalizeAway, normalizeCame, normalizeCut, normalizeFightWaits, normalizeParting, type PartyCame, type PartyCut, type PartyFightWaits, type PartyGroup, type PartyParting } from "@/lib/dm/party-split-logic";
 
 // The party as a thing in its own right.
 //
@@ -100,6 +100,9 @@ export type PartyState = {
   // undone as a mistake (party-split.ts settlePartyMove), and forgotten when
   // the party comes together any other way.
   made: string[];
+  // The fight that stands still while the scene is with the others
+  // (fight-break.ts): who is in it, and where. Null while none does.
+  fightWaits: PartyFightWaits | null;
 };
 
 export const PARTY_ITEM_NAME_MAX = 80;
@@ -133,6 +136,7 @@ export function emptyParty(): PartyState {
     came: null,
     parting: null,
     made: [],
+    fightWaits: null,
   };
 }
 
@@ -191,6 +195,7 @@ export function normalizeParty(raw: unknown): PartyState {
     came: normalizeCame(record.came),
     parting: normalizeParting(record.parting),
     made: Array.isArray(record.made) ? [...new Set((record.made as unknown[]).map((id) => String(id)).filter(Boolean))].slice(0, 12) : [],
+    fightWaits: normalizeFightWaits(record.fightWaits),
   };
 }
 

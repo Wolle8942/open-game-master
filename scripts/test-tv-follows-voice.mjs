@@ -61,6 +61,7 @@ await test("a German place is said in its own gender, or not at all", () => {
     ["Silbersund", null],
     ["Hamburg", null],
     ["The Old Mill", null],
+    ["The Docks", null],
     ["Zum Krummen Hund", null],
     ["", null],
   ]) {

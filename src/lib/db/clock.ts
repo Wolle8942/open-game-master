@@ -2,7 +2,7 @@ import { tickEffectMinutes } from "@/lib/db/active-effects";
 import { mummyRotClock } from "@/lib/dm/mummy-rot";
 import { regenerationClock } from "@/lib/dm/regeneration-ring";
 import { getCampaignById } from "@/lib/db/campaigns";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { gutterBurntLights } from "@/lib/dm/light-timers";
 import { burnCarriedLights } from "@/lib/dm/carried-light-clock";
 import { fadeBeads } from "@/lib/dm/ar-ws-bead-store";
@@ -84,6 +84,11 @@ export function advanceClock(
   // they belong to has only just laid (ClockSpare).
   options: { meal?: boolean; lifestyle?: Record<string, number>; resting?: boolean; onTheRoad?: boolean; automatic?: ClockSpare } = {},
 ): { clock: CampaignClock; minutes: number; deathSaves: string[]; hourSaves: string[] } | ToolError {
+  // A fight standing still elsewhere (src/lib/dm/fight-break.ts) is seconds
+  // long: hours passed here would run out what is on those in it.
+  if (getWaitingFight(campaignId)) {
+    return { error: "A fight is still under way elsewhere and goes on after this reply, so only moments pass here: no rest, journey or wait. Tell what happens now.", refused: "rules" };
+  }
   const current = getClock(campaignId);
   const moved = advance(current.instant, amount, unit);
   if ("error" in moved) {

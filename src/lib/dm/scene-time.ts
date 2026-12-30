@@ -6,7 +6,7 @@
 import { getDatabase, parseJson } from "@/lib/db/core";
 import { advanceClock, getClock, openShortRestWindow } from "@/lib/db/clock";
 import type { Campaign } from "@/lib/db/campaigns";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { getPreparedMap } from "@/lib/db/prepared-maps";
 import { listSheets } from "@/lib/db/sheets";
 import { currentTurnId } from "@/lib/dm/job-control";
@@ -110,7 +110,7 @@ export function passSceneTime(campaign: Campaign, turn: { id: string; createdAt:
   const ran = calls.filter(succeeded);
   const names = ran.map((call) => call.name);
   // A fight running, or one this turn began or ended: its rounds are its time.
-  if (getActiveEncounter(campaign.id) || names.some((name) => name === "start_encounter" || name === "end_encounter" || name === "run_prepared_encounter")) {
+  if (getActiveEncounter(campaign.id) || getWaitingFight(campaign.id) || names.some((name) => name === "start_encounter" || name === "end_encounter" || name === "run_prepared_encounter")) {
     return 0;
   }
   if (!turn.narrationParts.some((part) => part.trim())) {

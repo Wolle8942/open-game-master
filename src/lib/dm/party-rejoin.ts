@@ -1,5 +1,5 @@
 import type { Campaign } from "@/lib/db/campaigns";
-import { getActiveEncounter } from "@/lib/db/encounters";
+import { getActiveEncounter, getWaitingFight } from "@/lib/db/encounters";
 import { getCurrentLocation } from "@/lib/db/locations";
 import type { CampaignMessage } from "@/lib/db/messages";
 import { getParty } from "@/lib/db/party";
@@ -43,7 +43,7 @@ export async function rejoinIfSaid(
     return reply === null ? null : stripReasoningArtifacts(reply);
   },
 ): Promise<boolean> {
-  if (!getParty(campaign.id).away.length || getActiveEncounter(campaign.id)) {
+  if (!getParty(campaign.id).away.length || getActiveEncounter(campaign.id) || getWaitingFight(campaign.id)) {
     return false;
   }
   const sheets = listSheets(campaign.id);

@@ -31,6 +31,8 @@ export function composerGate(
     playsTurn = false,
     actingId = "",
     aside = false,
+    outsideFight = false,
+    fightWaits = false,
   }: {
   floor: Floor;
   sheets: CharacterSheet[];
@@ -53,6 +55,12 @@ export function composerGate(
   // The host takes a short line said out of turn in a fight
   // (src/lib/dm/fight-aside-logic.ts), and this player has a hero in it.
   aside?: boolean;
+  // The hero they act as is at another place than the fight that is on, on a
+  // host that comes to them once a round (src/lib/dm/fight-break.ts): the
+  // fight's turns are none of theirs, and the box is open.
+  outsideFight?: boolean;
+  // The other way round: their fight stands still while the GM answers there.
+  fightWaits?: boolean;
 }) {
   const exempt = isFloorExempt(kind);
   // A hero who fell answers nothing: the spotlight names the living, so a
@@ -71,9 +79,9 @@ export function composerGate(
   // narration.
   // A short line may be said while somebody else acts in a fight, or while
   // the enemies take their turns: Say stays open, and says what it is.
-  const offTurn = floor.mode === "initiative" && !floor.userIds.includes(meUserId) && !playsTurn;
-  const asideOpen = aside && kind === "say" && (offTurn || (floor.mode === "hold" && floor.next.mode === "initiative" && enemyTurns));
-  const holdBlocked = floor.mode === "hold" && !exempt && !asideOpen;
+  const offTurn = !outsideFight && floor.mode === "initiative" && !floor.userIds.includes(meUserId) && !playsTurn;
+  const asideOpen = aside && !outsideFight && kind === "say" && (offTurn || (floor.mode === "hold" && floor.next.mode === "initiative" && enemyTurns));
+  const holdBlocked = floor.mode === "hold" && !(outsideFight && floor.next.mode === "initiative") && !exempt && !asideOpen;
   // Combat: only the current-turn player acts; everyone else waits.
   const initiativeBlocked = offTurn && !exempt && !asideOpen;
   const heldSpotlightNames =
@@ -96,11 +104,14 @@ export function composerGate(
   // (issue 997): that person plays them, and the box says so rather than
   // taking a move the server will refuse. Table talk stays open.
   const lentSheet = !exempt ? sheets.find((sheet) => sheet.id === actingId && lentOut(sheet, meUserId)) : undefined;
-  const inputBlocked = floorBlocked || holdBlocked || initiativeBlocked || narrationBlocked || Boolean(lentSheet);
+  const waitsBlocked = fightWaits && !exempt;
+  const inputBlocked = waitsBlocked || floorBlocked || holdBlocked || initiativeBlocked || narrationBlocked || Boolean(lentSheet);
   const placeholder = narrationBlocked
     ? t("The Game Master is setting the scene... (OOC still open)")
     : lentSheet
       ? t("Another player has {name} for now. Take them back in the Party tab to play... (OOC still open)", { name: lentSheet.name })
+    : waitsBlocked
+      ? t("The story is with the others for a moment. Your fight goes on right after.")
     : holdBlocked
       ? floor.mode === "hold" && floor.next.mode === "initiative" && enemyTurns
         ? t("The enemies are taking their turns... (OOC still open)")
