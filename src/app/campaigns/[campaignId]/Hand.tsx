@@ -50,6 +50,7 @@ import {
   HAND_BOARD_CONTROL_EVENT,
   HAND_BOARD_SURFACE_EVENT,
   handReady,
+  nextAttackAim,
   type HandBoardActionDetail,
   type HandBoardControlDetail,
   composeDisplaySentence,
@@ -583,7 +584,12 @@ function HandInner({
     () => ({ enemies: enemyTargets, party: partyTargets, dead: deadTargets, feet: ownFeet }),
     [enemyTargets, partyTargets, deadTargets, ownFeet],
   );
-  const offered = useMemo(() => (fixedChip ? [fixedChip] : picked ? cardTargets(picked, pools) : []), [fixedChip, picked, pools]);
+  const offered = useMemo<HandTargetChip[]>(() => {
+    if (fixedChip) return [fixedChip];
+    if (!picked) return [];
+    const next = nextAttackAim(picked, t);
+    return next ? [...cardTargets(picked, pools), next] : cardTargets(picked, pools);
+  }, [fixedChip, picked, pools, t]);
   const self = partyTargets.find((target) => target.kind === "self") ?? null;
   const aim =
     picked?.target === "self"

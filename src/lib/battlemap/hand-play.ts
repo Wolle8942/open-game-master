@@ -53,7 +53,18 @@ export type HandAim = {
   sight?: TargetSight;
   // The attacker's features that give advantage against it (hand-edge.ts).
   advantage?: string[];
+  // No creature yet: whoever the holder attacks next (nextAttackAim).
+  next?: boolean;
 };
+
+// A mark cast before its caster has settled on a creature. The engine lays a
+// mark that names nobody on the first creature its holder attacks
+// (src/lib/dm/attack-marks.ts), so this is a pick of its own beside the
+// enemies; null for a card that marks nobody.
+const NEXT_ATTACK_ID = "next-attack";
+export function nextAttackAim(card: HandCard, t: T = enT): (HandAim & { note: string }) | null {
+  return card.marks && card.target === "enemy" ? { id: NEXT_ATTACK_ID, name: t("Whoever I attack next"), kind: "enemy", next: true, note: "" } : null;
+}
 
 // What the player chose on the raised card beyond its target.
 export type HandChoices = {
@@ -393,7 +404,7 @@ export function composeSentence(
     // Several creatures share the casting: they are named, each with its share.
     const shared = shareList(card, aim, choices);
     const named = shared.length > 1 || (shared.length === 1 && shared[0].count > 1) ? sharePhrase(card, shared) : who;
-    const where = !named ? "" : aim?.kind === "enemy" ? ` at ${named}` : ` on ${named}`;
+    const where = aim?.next ? " on whoever I attack next" : !named ? "" : aim?.kind === "enemy" ? ` at ${named}` : ` on ${named}`;
     const slot = intent.item ? "" : intent.slotLevel ? ` using a level ${intent.slotLevel} slot` : "";
     const ring = intent.item ? ` from my ${intent.item}` : "";
     const how = card.cost === "bonus" ? " as a bonus action" : card.cost === "reaction" ? " as a reaction" : "";
@@ -540,7 +551,7 @@ export function composeDisplaySentence(
     const spell = contentName("spells", intent.spell, locale);
     const shared = shareList(card, aim, choices);
     const named = shared.length > 1 || (shared.length === 1 && shared.every((share) => share.count > 1)) ? sharePhrase(card, shared, t) : who;
-    const where = !named ? "" : aim?.kind === "enemy" ? ` ${t("at {who}", { who: named })}` : ` ${t("on {who}", { who: named })}`;
+    const where = aim?.next ? ` ${t("on whoever I attack next")}` : !named ? "" : aim?.kind === "enemy" ? ` ${t("at {who}", { who: named })}` : ` ${t("on {who}", { who: named })}`;
     const slot = intent.item ? "" : intent.slotLevel ? ` ${t("using a level {level} slot", { level: intent.slotLevel })}` : "";
     const ring = intent.item ? ` ${t("from my {item}", { item: contentName("items", intent.item, locale) })}` : "";
     const how = card.cost === "bonus" ? ` ${t("as a bonus action")}` : card.cost === "reaction" ? ` ${t("as a reaction")}` : "";
@@ -717,7 +728,7 @@ export function intentBody(
     ...pick,
     ...area,
     ...(shared.length ? { shares: shared } : {}),
-    ...(aim ? { targetId: aim.id, targetName: aim.name, targetKind: aim.kind } : {}),
+    ...(aim?.next ? { nextAttack: true } : aim ? { targetId: aim.id, targetName: aim.name, targetKind: aim.kind } : {}),
     ...(riders.length ? { riders: riders.map((rider) => rider.name) } : {}),
   };
 }

@@ -379,7 +379,7 @@ export function HandAimBar({
       ? t("Finish the line in the box below.")
       : t("Ready when you are.")
     : aim
-      ? aim.kind === "self" ? t("Lined up on yourself.") : t("Lined up on {name}.", { name: aim.name })
+      ? aim.next ? t("Your next attack marks its target.") : aim.kind === "self" ? t("Lined up on yourself.") : t("Lined up on {name}.", { name: aim.name })
       : card.area && card.area.pick !== "none"
         ? t("Pick a target here, or tap the board where it goes.")
       : card.target === "enemy"

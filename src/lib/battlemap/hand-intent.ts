@@ -58,6 +58,9 @@ export const handIntentExtras = {
   // A save spell's chosen form, cast_at_enemy's `condition`: Command's word,
   // Eyebite's form, Bestow Curse's curse, "armor" for Heat Metal.
   condition: text(40).optional(),
+  // A mark laid on whoever its caster attacks next, in place of a target
+  // (Hunter's Mark, Hex): cast_buff is sent no targetEnemyId.
+  nextAttack: z.boolean().optional(),
   // A basic action taken as the bonus action through a feature (Cunning Action).
   bonus: z.boolean().optional(),
   // Ready's trigger, which the engine refuses Ready without.
@@ -140,6 +143,7 @@ export type HandIntentExtras = {
   mount?: string;
   ritual?: boolean;
   condition?: string;
+  nextAttack?: boolean;
   bonus?: boolean;
   trigger?: string;
   readySpell?: string;

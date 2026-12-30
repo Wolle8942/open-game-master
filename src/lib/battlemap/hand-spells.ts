@@ -88,6 +88,7 @@ import { forPlayers } from "@/lib/language/player-text";
 import { INFUSE_COUNTER, infusionPicks } from "@/lib/srd/infusion-picks";
 import { countersSpentByActions } from "@/lib/srd/action-cost";
 import { heldFeatureActions } from "@/lib/srd/workshop-actions";
+import { conditionEffectsFor } from "@/lib/srd/condition-effects";
 import { conditionCantripsOnly, conditionMarksCreature } from "@/lib/srd/condition-effect-queries";
 
 // ---- spells ----
@@ -441,7 +442,11 @@ export function spellCard(sheet: CharacterSheet, turn: HandTurn, riders: CombatR
   if (mech.stormDice && damage) {
     notes.push(t("+{dice} when cast outdoors in a storm.", { dice: mech.stormDice }));
   }
-  const note = mech.note ? t(forPlayers(mech.note)) : "";
+  // A mark's own note tells the GM how to write the condition; its card says
+  // what the mark does, in the condition's words.
+  const marks = mech.resolution === "buff" && conditionMarksCreature(mech.buff?.condition);
+  const markWords = marks ? conditionEffectsFor(mech.buff!.condition)?.summary : undefined;
+  const note = markWords ? t(markWords) : mech.note ? t(forPlayers(mech.note)) : "";
   if (note) notes.push(note);
   if (slot && slot.level > fact.level) notes.push(t("Cast with a level {level} slot.", { level: slot.level }));
   if (free?.free && free.note) notes.push(free.note);
@@ -546,6 +551,7 @@ export function spellCard(sheet: CharacterSheet, turn: HandTurn, riders: CombatR
     // A ring's card wears it too: it is the spell.
     glyph: spellGlyph({ name, otherNames: spellNamesOf(name), runsAs: fact.runsAs, ownBlock: Boolean(fact.mech), mech, published: fact.runsAs ? spellMechFor([fact.runsAs]) ?? bakedSpellMech(fact.runsAs) : null }),
     target,
+    ...(marks ? { marks: true } : {}),
     // Revivify and the rest return the dead: their card is aimed at them.
     ...(takesTheDead({ revives: mech.revive }) ? { takesTheDead: true } : {}),
     toHit: struck ? struck.toHit : toHit,

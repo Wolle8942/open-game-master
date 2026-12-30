@@ -338,6 +338,11 @@ export function directCardCall(intent: MessageIntent, characterId: string, conte
           // heal's characterId is the one healed; the caster is casterId.
           return onAlly(intent) ? { name: "heal", args: { characterId: intent.targetId, casterId: characterId, spell, ...level } } : null;
         case "buff":
+          // A mark for whoever is attacked next names nobody: the attack that
+          // follows places it (attack-marks.ts planMarks).
+          if (intent.nextAttack) {
+            return inFight ? { name: "cast_buff", args: { characterId, spell, ...level, ...variant } } : null;
+          }
           if (atEnemy(intent)) {
             return inFight ? { name: "cast_buff", args: { characterId, spell, targetEnemyId: intent.targetId, ...level, ...variant } } : null;
           }
@@ -472,6 +477,9 @@ export function isTypedReaction(intent: MessageIntent | null | undefined): boole
 }
 
 function target(intent: MessageIntent): string {
+  if (intent.nextAttack) {
+    return " on whoever they attack next: nobody is marked yet, and no targetEnemyId is named";
+  }
   if (!intent.targetName && !intent.targetId) {
     return "";
   }
