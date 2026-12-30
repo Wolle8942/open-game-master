@@ -349,8 +349,8 @@ const STEERS_ONLY = {
   "writes what was sent and answers with that alone": ["factions", "quests", "locations/[locationId]/map"],
   "reads through seesGmSide or finds nothing for a seat without it": ["facts", "quests/[questId]", "voices", "arc", "arc/ending", "export/sections"],
   "a copy the lead makes out of the campaign on purpose, as turning the switch off is": ["import"],
-  "people the party knows alone: merging two of them, a new face, and the spoiler shield's own switch": [
-    "codex", "codex/[kind]/[entryId]", "codex/merge", "codex/merge/[mergeId]", "dm/npcs/[npcId]/repaint", "spoiler-shield",
+  "people the party knows alone: merging two of them, and the spoiler shield's own switch": [
+    "codex", "codex/[kind]/[entryId]", "codex/merge", "codex/merge/[mergeId]", "spoiler-shield",
   ],
   "a test fight's table, which has no switch": ["dice-script"],
   "the plain part of the snapshot, the seat's own caps beside it": [""],
