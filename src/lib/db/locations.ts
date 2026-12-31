@@ -525,9 +525,14 @@ export function setMapScenery(campaignId: string, url: string, scenery: Scenery 
   noteOnMap(campaignId, url, { scenery });
 }
 
+// What it shows beyond the words it was painted from.
+export function setMapWords(campaignId: string, url: string, prompt: string): void {
+  noteOnMap(campaignId, url, { prompt });
+}
+
 // Something read off a map, kept on every copy of that map the campaign has.
 // Not a change to the places, so nothing is announced.
-function noteOnMap(campaignId: string, url: string, read: Pick<GeneratedImage, "board" | "scenery">): void {
+function noteOnMap(campaignId: string, url: string, read: Partial<Pick<GeneratedImage, "board" | "scenery" | "prompt">>): void {
   const noted = (image: GeneratedImage) => (image.url === url ? { ...image, ...read } : image);
   for (const place of listLocations(campaignId)) {
     const kept = listKeptMaps(place.id);

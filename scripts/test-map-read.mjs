@@ -170,7 +170,8 @@ try {
   const campaign = () => getCampaignById(id);
   const says = (answer) => fs.writeFileSync(scriptFile, JSON.stringify([[{ text: typeof answer === "string" ? answer : JSON.stringify(answer) }]]));
   // The board read off each new map (test-place-board.mjs) asks beside these.
-  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid") && !ask.includes("water glitter"));
+  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid") && !ask.includes("water glitter") && !ask.includes("already drawn on the picture"));
+  const looks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt" && String(entry.detail).includes("already drawn on the picture")).length;
   // A turn as finalize hands it over: the location call it made, if any.
   const told = async (narration, call) => {
     const conversation = [];
@@ -355,6 +356,43 @@ try {
     await told("You go up to the attic.", { name: "move_party", args: { name: "Attic", partOf: "Old Manor" } });
     const listed = [...asks()[0].matchAll(/^\d+\. ([^:]+):/gm)].map((match) => match[1]);
     assert.ok(listed.indexOf("Back Yard of the Manor") >= 0 && listed.indexOf("Back Yard of the Manor") < listed.indexOf("Fish Market"), listed.join(", "));
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
+  // A garden's cottage was painted open, bed and hearth in sight, and painted
+  // a second time, the other way round, once the party went in.
+  await test("a cottage drawn open in its garden gets its own map, built as it was drawn", async () => {
+    says({ map: "draw", layout: "A walled garden with a cottage at its south end.", inside: false, moved: "into the garden" });
+    await told("You step into the garden.", { name: "move_party", args: { name: "Bee Garden" } });
+    const garden = getCurrentLocation(id);
+    says({ map: "draw", layout: "A cottage room with a bed.", inside: true, moved: "into the cottage", drawn: true, outdoors: true, where: "A round room, its door north, a hearth in the west, a bed in the east." });
+    await told("You go into the cottage.", { name: "move_party", args: { name: "The Cottage", partOf: "Bee Garden" } });
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.equal(looks(), 1);
+    assert.match(painted[0].body, /has to match: A round room[^]*a bed in the east[^]*A cottage room with a bed/);
+    assert.notEqual(getCurrentLocation(id).mapImage.url, garden.mapImage.url);
+    assert.equal(getLocation(garden.id).mapImage.prompt, garden.mapImage.prompt);
+  });
+
+  await test("a room an indoor map already shows gets no map of its own, and the next read knows", async () => {
+    const before = getCurrentLocation(id).mapImage;
+    says({ map: "draw", layout: "A pantry with jars.", inside: true, moved: "into the pantry", drawn: true, outdoors: false, where: "The pantry, a square room with shelves in the north." });
+    await told("You go into the pantry.", { name: "move_party", args: { name: "The Pantry", partOf: "Bee Garden" } });
+    assert.equal(painted.length, 0);
+    assert.equal(looks(), 1);
+    assert.equal(getCurrentLocation(id).name, "The Pantry");
+    assert.equal(getCurrentLocation(id).mapImage.url, before.url);
+    says({ map: "keep" });
+    await told("You look at the jars.");
+    assert.match(asks()[0], /in front of the players shows: [^]*shelves in the north/);
+    assert.equal(looks(), 0, "a map that stays is not looked at");
+  });
+
+  await test("a house whose roof is closed is painted, true to its outside", async () => {
+    says({ map: "draw", layout: "A shed full of tools.", inside: true, moved: "into the shed", drawn: false, where: "", outside: "A round shed with its door in the north." });
+    await told("You go into the shed.", { name: "move_party", args: { name: "The Shed", partOf: "Bee Garden" } });
+    assert.equal(painted.length, 1);
+    assert.match(painted[0].body, /shed full of tools[^]*round shed with its door in the north/);
     handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
   });
 
