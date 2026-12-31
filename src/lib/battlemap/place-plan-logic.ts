@@ -477,7 +477,8 @@ const WOODS: Color = [38, 58, 32];
 const ROCK: Color = [72, 66, 60];
 
 // The plan as the painter sees it: flat colors, dark outlines, no words.
-// `bare` leaves out the woods, whose every leaf is the painter's own.
+// `bare` leaves out the woods, trees and bushes, whose every leaf is the
+// painter's own.
 export function drawPlan(plan: PlacePlan, { bare = false } = {}): Pixels {
   const data = new Uint8ClampedArray(PLAN_WIDTH * PLAN_HEIGHT * 4).fill(255);
   const street = plan.setting === "street";
@@ -496,16 +497,36 @@ export function drawPlan(plan: PlacePlan, { bare = false } = {}): Pixels {
   const boxOf = (points: readonly Point[], around = 0) =>
     [Math.min(...points.map((point) => point[0])) - around, Math.min(...points.map((point) => point[1])) - around, Math.max(...points.map((point) => point[0])) + around, Math.max(...points.map((point) => point[1])) + around] as const;
   paint([0, 0, PLAN_COLUMNS, PLAN_ROWS], () => base);
+  // A tree's crown from above: lobed, mottled and with no line around it. Even
+  // discs with a dark rim were painted as balls seen from the side, on a trunk.
+  const crown = (x: number, y: number, w: number, h: number, angle: number, color: Color) => {
+    // Uneven, and the same every time.
+    const odd = (salt: number) => Math.abs(Math.sin(x * 12.9898 + y * 78.233 + salt) * 43758.5453) % 1;
+    const reach = Math.max(w, h) * 0.6;
+    // Lighter and darker tufts, scattered so that no pattern is there to copy.
+    const tufts = Array.from({ length: 7 }, (_, index) => {
+      const [way, out] = [odd(10 + index) * 6.3, Math.sqrt(odd(20 + index)) * 0.85];
+      return { across: Math.cos(way) * out, down: Math.sin(way) * out, size: 0.18 + odd(30 + index) * 0.25, tone: index % 2 ? 1.2 : 0.84 };
+    });
+    const spin = (angle * Math.PI) / 180;
+    paint([x - reach, y - reach, x + reach, y + reach], (px, py) => {
+      const [dx, dy] = [px - x, py - y];
+      const [across, down] = [(dx * Math.cos(spin) + dy * Math.sin(spin)) / (w / 2), (dy * Math.cos(spin) - dx * Math.sin(spin)) / (h / 2)];
+      const way = Math.atan2(down, across);
+      const edge = 0.98 + 0.1 * Math.sin(way * 2 + odd(1) * 6.3) + 0.07 * Math.sin(way * 5 + odd(2) * 6.3) + 0.04 * Math.sin(way * 9 + odd(3) * 6.3);
+      if (Math.hypot(across, down) > edge) {
+        return null;
+      }
+      const tone = tufts.find((tuft) => Math.hypot(across - tuft.across, down - tuft.down) < tuft.size)?.tone ?? 1;
+      return [color[0] * tone, color[1] * tone, color[2] * tone];
+    });
+  };
   if (plan.setting === "nature" && !bare) {
     for (let row = 0; row < PLAN_ROWS; row += 1) {
       for (let column = 0; column < PLAN_COLUMNS; column += 1) {
-        // Uneven, and the same every time.
         const jitter = (salt: number) => (Math.abs(Math.sin(column * 12.9898 + row * 78.233 + salt) * 43758.5453) % 1) - 0.5;
-        const [x, y, size] = [column + 0.5 + jitter(1) * 0.4, row + 0.5 + jitter(2) * 0.4, 0.6 + jitter(3) * 0.2];
-        paint([x - size, y - size, x + size, y + size], (px, py) => {
-          const far = Math.hypot(px - x, py - y);
-          return far > size ? null : far > size - 0.06 ? [26, 40, 21] : THING_COLORS.tree;
-        });
+        const size = 1.3 + jitter(3) * 0.8;
+        crown(column + 0.5 + jitter(1) * 0.6, row + 0.5 + jitter(2) * 0.6, size, size, 0, jitter(4) > 0 ? THING_COLORS.tree : [38, 62, 34]);
       }
     }
   }
@@ -546,6 +567,10 @@ export function drawPlan(plan: PlacePlan, { bare = false } = {}): Pixels {
   for (const thing of [...plan.things].sort((a, b) => lying(a) - lying(b))) {
     const { kind, x, y, w, h, angle } = thing;
     const color = THING_COLORS[kind] ?? [138, 86, 38];
+    if (kind === "tree" || kind === "bush") {
+      if (!bare) crown(x, y, w, h, angle, color);
+      continue;
+    }
     if (ROUND.has(kind)) {
       const line = 0.12 / Math.min(w, h);
       const reach = Math.max(w, h) / 2;
@@ -596,11 +621,14 @@ export function paintedPlanPrompt(plan: PlacePlan, words: string): string {
     counts.set(thing.kind, (counts.get(thing.kind) ?? 0) + 1);
   }
   const things = [...counts].map(([kind, count]) => `${count} ${kind.replace("-", " ")}`).join(", ");
-  const ground = { indoors: "dark grey bands are the walls, the empty color around them is blank paper", street: "red shapes with a dark line are roofs of houses, their walls straight from corner to corner", nature: "the dark green discs are dense trees", cave: "dark brown is solid rock" }[plan.setting];
+  const ground = { indoors: "dark grey bands are the walls, the empty color around them is blank paper", street: "red shapes with a dark line are roofs of houses, their walls straight from corner to corner", nature: "the dark green around the open ground is dense wood", cave: "dark brown is solid rock" }[plan.setting];
   return [
     "Paint this exact ground plan as a finished map. The attached picture is a color-coded construction plan drawn to scale, seen from directly above. Keep its framing and scale to the edge of the sheet: every wall, door, opening and object stays exactly where the plan has it, in the same size, shape and direction, slanted where it is slanted and round where it is round. Add no room, door, wall or large piece of furniture that is not in the plan, and leave none out.",
     "Replace the flat colors with real painted material: worn, irregular edges, uneven stones and boards, light and shadow. Small details such as mugs, papers, cracks, moss and straw may lie on top of what is there.",
     `In the plan ${ground}, small brown bars are doors, orange is a hearth or fire pit, burning unless the place says it is cold, blue is water.`,
+    plan.setting === "nature" || counts.has("tree") || counts.has("bush")
+      ? "The green patches are trees and bushes. Paint each as an aerial photograph taken from straight overhead shows it: only the crown, a broad irregular canopy whose leafy boughs spread outward from its middle to every side, lightest where the middle rises toward the viewer, with a ragged edge and a soft shadow on the ground around it. No trunk, no bare branches, no roots and no side of a tree can be seen from there; it is not a ball and has no top or bottom."
+      : "",
     things ? `Objects in the plan: ${things}.` : "",
     `The look and the place: ${words}`,
   ]

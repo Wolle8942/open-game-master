@@ -114,6 +114,30 @@ try {
     assert.ok(bends(kinked).every((bend) => bend < 1e-6));
   });
 
+  await test("trees are drawn as uneven crowns, no two alike and none a disc with a rim", () => {
+    const wood = read({
+      setting: "nature", houses: [], water: [], doors: [],
+      areas: [{ floor: "grass", shape: [[-1, -1], [25, -1], [25, 17], [-1, 17]] }],
+      things: [["tree", 6, 8, 3, 3, 0], ["tree", 16, 8, 3, 3, 0]],
+    });
+    const sheet = logic.drawPlan(wood);
+    const pixel = (x, y) => [...sheet.data.subarray((Math.floor(y * 64) * sheet.width + Math.floor(x * 64)) * 4).subarray(0, 3)].join();
+    const grass = pixel(1, 1);
+    // How far each crown reaches, all the way round.
+    const [one, two] = [6, 16].map((x) => Array.from({ length: 24 }, (_, turn) => {
+      let far = 0;
+      while (far < 3 && pixel(x + Math.cos((turn / 24) * 6.283) * far, 8 + Math.sin((turn / 24) * 6.283) * far) !== grass) far += 0.05;
+      return far;
+    }));
+    for (const reach of [one, two]) {
+      assert.ok(Math.max(...reach) - Math.min(...reach) > 0.2, `${reach}`);
+      assert.ok(Math.min(...reach) > 1 && Math.max(...reach) < 2, "it still covers the ground the plan gives it");
+    }
+    assert.notDeepEqual(one, two);
+    assert.match(logic.paintedPlanPrompt(wood, "a road"), /only the crown/);
+    assert.doesNotMatch(logic.paintedPlanPrompt(read(TAPROOM), "a taproom"), /only the crown/);
+  });
+
   await test("a table turned a little keeps its lean for a view that builds it", () => {
     const plan = read(TAPROOM);
     const { things } = logic.planFurniture(plan, logic.planBoard(plan));
