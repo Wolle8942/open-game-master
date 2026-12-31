@@ -2,6 +2,7 @@
 
 import { EmptyState } from "@/components/EmptyState";
 import * as Dialog from "@radix-ui/react-dialog";
+import { MapPicture } from "@/components/ui/MapPicture";
 import { returnFocus } from "@/components/ui/return-focus";
 import { Images, ImageOff, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -427,14 +428,7 @@ export function MapPanel({
             >
               {/* The slow drift and the sky's tint over the scene art: the
                   animated scene without a video asset. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={variantUrl(shown.mapImage.url, 1024)}
-                alt={t("Map of {name}", { name: shown.name })}
-                loading="lazy"
-                decoding="async"
-                className="ken-burns w-full"
-              />
+              <MapPicture lazy src={variantUrl(shown.mapImage.url, 1024)} alt={t("Map of {name}", { name: shown.name })} className="ken-burns w-full" />
               <SkyLayer scene={scene} mode="art" />
               {inserts ? <TheatreInserts speakers={inserts.speakers} cast={inserts.cast} messageId={inserts.messageId} /> : null}
             </button>
@@ -521,8 +515,7 @@ export function MapPanel({
                   <X className="size-4" />
                 </Dialog.Close>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={shown.mapImage.url} alt={t("Map of {name}", { name: shown.name })} className="w-full rounded" />
+              <MapPicture src={shown.mapImage.url} alt={t("Map of {name}", { name: shown.name })} className="w-full rounded" />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

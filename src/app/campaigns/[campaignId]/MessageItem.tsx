@@ -587,7 +587,9 @@ export const MessageItem = memo(function MessageItem({
                       src={location.mapImage.url}
                       alt={t("Map of {name}", { name: location.name })}
                       caption={location.name}
-                      className="max-h-96 rounded-xl border border-stone-800"
+                      map
+                      frameClassName="w-full"
+                      className="max-h-96 w-full rounded-xl border border-stone-800"
                     />
                     <figcaption className="mt-1 text-xs text-stone-500">
                       {location.name}

@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
+import { MapPicture } from "@/components/ui/MapPicture";
 import { useT } from "@/lib/locale";
 import { mapPlaceholder } from "@/lib/placeholders";
 import type { SceneState } from "@/lib/scene/state";
@@ -55,15 +56,13 @@ export function TvPlace({
         <div className="tv-place-map relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
           {/* The whole picture, not a copy sized for a panel: a TV is the
               largest screen at the table. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            key={place.mapImage?.url ?? place.id}
-            src={picture}
-            alt={place.mapImage ? t("Map of {name}", { name: place.name }) : ""}
-            decoding="async"
-            className={place.mapImage ? "h-full w-full object-contain" : "h-full w-full object-contain opacity-80"}
-          />
-          <TvMood src={picture} scene={scene} kind={place.ambience?.bed ?? null} scenery={place.mapImage?.scenery ?? null} />
+          {place.mapImage ? (
+            <MapPicture key={picture} src={picture} alt={t("Map of {name}", { name: place.name })} className="h-full w-full object-contain" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={place.id} src={picture} alt="" decoding="async" className="h-full w-full object-contain opacity-80" />
+          )}
+          <TvMood src={picture} framed={Boolean(place.mapImage)} scene={scene} kind={place.ambience?.bed ?? null} scenery={place.mapImage?.scenery ?? null} />
           {drawing ? (
             <p role="status" className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 text-lg text-stone-200">
               <Loader2 className="size-5 animate-spin text-amber-400" aria-hidden="true" />

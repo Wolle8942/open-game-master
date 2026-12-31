@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { variantUrl } from "@/lib/image-variant-url";
 import { slugOf } from "@/lib/language/text-logic";
 import { useT } from "@/lib/locale";
+import { MapPicture } from "@/components/ui/MapPicture";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
 import { pictureCard } from "@/lib/share/specs-logic";
@@ -31,6 +32,7 @@ export function LightboxDialog({
   onOpenChange,
   returnFocus,
   below,
+  map = false,
   children,
 }: {
   src: string;
@@ -43,6 +45,9 @@ export function LightboxDialog({
   returnFocus?: RefObject<HTMLElement | null>;
   // Shown under the caption.
   below?: ReactNode;
+  // A place's map: shown without the blank paper around it. Share and
+  // Download keep the whole picture.
+  map?: boolean;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -66,12 +71,16 @@ export function LightboxDialog({
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 p-4 outline-none sm:p-8"
         >
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt={alt}
-            className="min-h-0 max-h-[88vh] max-w-full rounded-lg object-contain shadow-elev-1"
-          />
+          {map ? (
+            <MapPicture src={src} alt={alt} className="max-h-[88vh] w-[min(100%,132vh)] rounded-lg object-contain shadow-elev-1" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={src}
+              alt={alt}
+              className="min-h-0 max-h-[88vh] max-w-full rounded-lg object-contain shadow-elev-1"
+            />
+          )}
           {caption ? (
             <p className="reveal max-w-2xl text-center text-sm text-stone-400">{caption}</p>
           ) : null}
@@ -135,6 +144,7 @@ export function ImageLightbox({
   caption,
   className,
   frameClassName,
+  map = false,
 }: {
   src: string;
   alt: string;
@@ -143,12 +153,13 @@ export function ImageLightbox({
   // The trigger's own classes: an overflow-hidden frame lets a drifting
   // picture (.ken-burns) stay inside its corners.
   frameClassName?: string;
+  map?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
-    <LightboxDialog src={src} alt={alt} caption={caption} open={open} onOpenChange={setOpen}>
+    <LightboxDialog src={src} alt={alt} caption={caption} open={open} onOpenChange={setOpen} map={map}>
       <Dialog.Trigger asChild>
         <button
           type="button"
@@ -157,8 +168,12 @@ export function ImageLightbox({
         >
           {/* The row shows the 1024 px copy where the server has one; the
               enlarged view and the download below keep the original. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={variantUrl(src, 1024)} alt={alt} loading="lazy" decoding="async" className={className} />
+          {map ? (
+            <MapPicture lazy src={variantUrl(src, 1024)} alt={alt} className={className} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={variantUrl(src, 1024)} alt={alt} loading="lazy" decoding="async" className={className} />
+          )}
         </button>
       </Dialog.Trigger>
     </LightboxDialog>
