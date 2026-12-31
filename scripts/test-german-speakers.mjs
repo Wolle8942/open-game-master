@@ -28,9 +28,11 @@ const { voiceRoster, setRosterVoice } = await import("../src/lib/tts-roster.ts")
 const { modelTextLines } = await import("../src/lib/dm/speech-lines.ts");
 const { libraryVoice } = await import("../src/lib/voice-library.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
-const { createCampaign } = await import("../src/lib/db/campaigns.ts");
+const { createCampaign, getCampaignById, updateGameSettings } = await import("../src/lib/db/campaigns.ts");
 const { upsertNpc } = await import("../src/lib/db/npcs.ts");
-const { insertCampaignMessage } = await import("../src/lib/db/messages.ts");
+const { draftSpeech } = await import("../src/lib/dm/draft-speech.ts");
+const { rereadSpeakers } = await import("../src/lib/dm/speech-reread.ts");
+const { getCampaignMessage, insertCampaignMessage } = await import("../src/lib/db/messages.ts");
 
 let passed = 0;
 async function test(name, fn) {
@@ -202,6 +204,21 @@ await test("a reader's speaker the paragraph never brings up gives way to who \"
   assert.deepEqual(settled("„Gut“, sagt er.", read), ["Pike"]);
 });
 
+await test("whoever a line is said to does not say it", () => {
+  const scene = "Vor dem Tor kommt euch ein durchnässter Mann entgegen. „Rad verloren“, krächzt er zu Pike hinüber. Dann sieht er den Karren. „Ist das eurer?“ Er senkt die Stimme. „Nehmt mich mit.“";
+  const all = [["Rad verloren", "Pike"], ["Ist das eurer?", "Pike"], ["Nehmt mich mit.", "Pike"]];
+  assert.deepEqual(settled(scene, all), ["-", "-", "-"], "the reader took them all for one voice");
+  assert.deepEqual(settled(`Pike wartet. ${scene}`, all.slice(0, 1)), ["-", "-", "-"]);
+  assert.deepEqual(heard(scene, CROWD), ["Mann*", "Mann*", "Mann*"], "and the voices know him for himself");
+  assert.deepEqual(settled("Silas nickt. „Gut“, brüllt er zu Pike hinüber.", [["Gut", "Pike"]]), ["Silas"]);
+  assert.deepEqual(settled("„Gut“, sagt Silas zu Pike.", [["Gut", "Pike"]]), ["Silas"]);
+  assert.deepEqual(settled("„Lauft“, sagst du zu Pike.", [["Lauft", "Pike"]]), ["-"]);
+  // Pike speaks again as soon as the prose turns to him.
+  assert.deepEqual(settled("Silas nickt. „Gut“, sagt er zu Pike. Pike seufzt. „Na schön.“", [["Gut", "Pike"], ["Na schön.", "Pike"]]), ["Silas", "Pike"]);
+  assert.deepEqual(settled("„Gut“, sagt Pike zu Silas.", [["Gut", "Pike"]]), ["Pike"]);
+  assert.deepEqual(settled("„Gut“, sagt der Wirt Pike und gähnt.", [["Gut", "Pike"]]), ["Pike"]);
+});
+
 await test("somebody with a note in their hand still speaks", () => {
   readsIn([
     ["Mara faltet den Brief auf. „Merkwürdig.“", "Mara Holt"],
@@ -278,6 +295,21 @@ await test("a turn stores both of them, each with their row", () => {
     { line: "Einverstanden", nth: 2, speaker: { kind: "npc", id: silas.id, name: "Silas" } },
   ]);
   assert.deepEqual(stored("italian"), read, "another language is read as before");
+});
+
+await test("no reading by the words alone gives a line to whoever it is said to", async () => {
+  const table = createCampaign(owner.id, { title: "Drei", description: "", theme: "high-fantasy", maxPlayers: 4, startingLevel: 1, difficulty: "normal" });
+  updateGameSettings(table.id, { ...table.gameSettings, tableLanguage: "german" });
+  const german = getCampaignById(table.id);
+  assert.equal(german.gameSettings.tableLanguage, "german");
+  upsertNpc({ campaignId: table.id, name: "Pike", gender: "Male" });
+  const text = "Ein durchnässter Mann kommt euch entgegen. „Rad verloren“, krächzt er zu Pike hinüber.";
+  const draft = draftSpeech(german);
+  assert.deepEqual([...draft.push(text), ...draft.end()], [], "not while it streams");
+  assert.deepEqual(modelTextLines(german, text, []), [], "nor when it is stored");
+  const message = insertCampaignMessage({ campaignId: table.id, seq: 1, authorType: "dm", content: text, speech: [] });
+  await rereadSpeakers(table.id);
+  assert.deepEqual(getCampaignMessage(message.id).speech, [], "nor when the transcript is read again");
 });
 
 await test("a stranger the cast takes in by name keeps the voice they had", async () => {

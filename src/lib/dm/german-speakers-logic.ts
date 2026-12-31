@@ -213,7 +213,9 @@ const INTRODUCED = /(?:\b[Ii]ch bin|\b[Ii]ch heiße|[Mm]ein Name ist|[Nn]ennt mi
 // for "rufen sie", who are several.
 function pronounOfTag(after: string): "er" | "sie" | null {
   const tag = /^\s*[,–—-]?\s*(\p{Ll}+)\s+(?:(?!(?:der|die|das|ein|eine)\s)\p{Ll}+\s+){0,3}?(er|sie)(?!\p{L})/u.exec(after);
-  return tag && germanSays(tag[1]) && !(tag[2] === "sie" && /en$/u.test(tag[1])) ? (tag[2] as "er" | "sie") : null;
+  // Whatever word follows a line and stands before "er" is its verb, known or
+  // not, unless it opens a clause of its own.
+  return tag && !NO_VERB.test(tag[1]) && !/^wo/u.test(tag[1]) && !(tag[2] === "sie" && /en$/u.test(tag[1])) ? (tag[2] as "er" | "sie") : null;
 }
 
 // A word quoted inside a sentence that says nothing aloud: "Pike hat bei
@@ -529,6 +531,8 @@ function readPassage(text: string, lines: readonly SpokenLine[], people: readonl
   const timesOf = (words: string) => quotes.filter((quote) => spokenKey(quote.words) === spokenKey(words)).length;
   let cursor = 0;
   let quotedParagraph = -1;
+  // Whose line the prose took back last, in which paragraph.
+  let taken: { from: Heard; at: number } | null = null;
   quotes.forEach(({ start, end, words, spoken }, index) => {
     const paragraph = text.lastIndexOf("\n", start - 1) + 1;
     // The paragraphs before this one, for who is around and who was last met.
@@ -594,15 +598,32 @@ function readPassage(text: string, lines: readonly SpokenLine[], people: readonl
       const others = [...near].filter((heard) => heard.speaker.kind !== "pc");
       const pronoun = pronounOfTag(after);
       const may = others.filter((heard) => !heard.pronoun || heard.pronoun === pronoun || (pronoun === "sie" && heard.gender === "f"));
-      if (!check || spoken.speaker.kind === "pc") {
+      const inTag = check && tag ? mentions(sentencesOf(after)[0]?.text ?? "") : [];
+      const someone = pointed && pointed.speaker.kind !== "pc" ? pointed : null;
+      // "krächzt er zu Pike", "sagst du zu Pike": the one spoken to.
+      const spokenTo = pointed !== given && inTag.includes(given) && (pronoun !== null || pointed !== null || /^\s*[,–—-]?\s*\p{Ll}+\s+(?:du|ihr|ich|wir)(?!\p{L})/u.test(after));
+      // The words since the last line, without its own tag.
+      const since = second && /^[\s,–—-]*\p{Ll}/u.test(before) ? before.slice(sentencesOf(before)[0]?.text.length ?? 0) : before;
+      // Read as one voice with a line that was not theirs, and not brought up
+      // since.
+      const carried = taken?.from === given && taken.at === paragraph && pointed !== given && !inTag.includes(given) && !mentions(since).includes(given);
+      if (!check) {
         who = meet(given);
-      } else if (times > 1 && pointed && pointed.speaker.kind !== "pc") {
-        who = pointed;
+      } else if (spokenTo || carried) {
+        const left = may.filter((heard) => heard !== given);
+        who = someone ?? (pronoun && !pointed && left.length === 1 ? left[0] : null);
+      } else if (spoken.speaker.kind === "pc") {
+        who = meet(given);
+      } else if (times > 1 && someone) {
+        who = someone;
       } else if (!pronoun || near.has(given) || !may.length) {
         who = meet(given);
       } else {
         // The storyteller speaks for no player, so "er" is somebody else.
-        who = pointed && pointed.speaker.kind !== "pc" ? pointed : may.length === 1 ? may[0] : null;
+        who = someone ?? (may.length === 1 ? may[0] : null);
+      }
+      if (check && who !== given) {
+        taken = { from: given, at: paragraph };
       }
     }
     if (who?.role) {

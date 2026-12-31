@@ -161,7 +161,12 @@ export function germanMannerBefore(before: string): Delivery | undefined {
   return mannerWord(lowerFirst(clause)) ?? verb;
 }
 
+// More of them, for who speaks alone: no adverb beside these is read as a
+// voice.
+const SAYS_TOO =
+  /^(?:(?:grunz|nuschel|schrei|brüll|bell|donner|polter|blaff|schimpf|fluch|jammer|klag|mahn|ergänz|versetz|bestätig|versicher|behaupt|scherz|witzel|lob|dank|tröst|beruhig|dräng|quiek|quäk|pieps|näsel|lispel|plapper|tön|dröhn|kommentier|übersetz)(?:e?t|e?te|e?n|e?ten)|schrie(?:en)?|schwör(?:t|en)|schwor(?:en)?)$/u;
+
 // Whether a word is a verb that says a line ("sagt", "murmelte", "knurrt").
 export function germanSays(word: string): boolean {
-  return SPEAKS.test(word) || mannerVerb(word) !== undefined;
+  return SPEAKS.test(word) || SAYS_TOO.test(word) || mannerVerb(word) !== undefined;
 }
