@@ -53,6 +53,9 @@ export type MapPlan = {
 
 export const MAP_READ_START = "You keep the painted top-down map of a tabletop RPG scene true to the story";
 
+// Animals stay off the map: painted this small and from above they come out
+// misshapen (a badger with two heads, reported from play on 2026-12-31), and
+// they are gone from the spot a moment later.
 function systemPrompt(people: boolean): string {
   return `${MAP_READ_START}. A map is painted once and then stays: the players know it. You get the place on record, what the map in front of the players shows, the other maps already painted, and the passage the players were just told, in any language. The place on record may have just got a new name while the map in front of the players already shows it: judge the space itself, not the name. A spot or thing people stand at (a well, a counter, a catwalk, an archway) is part of the space around it, even if the place on record is named for it or a map does not mention it; only the inside of it, once they have gone in or down, is a space of its own. Work out where the characters stand at the end of the passage and answer with exactly one JSON object and nothing else: {"map":"keep"|"change"|"add"|"other"|"draw"|"none","moved":"...","which":0,"inside":true|false,"change":"...","layout":"..."${people ? ',"people":"..."' : ""}}.
 map, the first of these that fits:
@@ -66,9 +69,9 @@ Only a space they are really in now counts, never one they only see, plan or tal
 moved: for "add", "other" and "draw", the words of the passage, copied exactly, that tell them going there or being there now. Otherwise "".
 inside: for "draw", true when the space is a room or passage of a building, ship, cellar or dungeon, false outdoors.
 change: for "change", one or two English sentences saying exactly what is different and where on the map it is. For "add", one or two English sentences saying what room to add, on which side of what the map shows, joined by which door, and what stands in it. Otherwise "".
-layout: for "draw" and "add", 2 to 5 English sentences describing the space the characters are in now, as seen from straight above: its shape, exits, furniture and landmarks, and where they lie. Take the passage first and fill the rest from the record; where they disagree the passage is right. Use the record only if it is about this same space. For "draw" inside, name the adjoining rooms the characters have already seen or been in as well. Never name anything the passage treats as hidden, secret or unnoticed. Otherwise "".${
+layout: for "draw" and "add", 2 to 5 English sentences describing the space the characters are in now, as seen from straight above: its shape, exits, furniture and landmarks, and where they lie. Take the passage first and fill the rest from the record; where they disagree the passage is right. Use the record only if it is about this same space. For "draw" inside, name the adjoining rooms the characters have already seen or been in as well. Never name anything the passage treats as hidden, secret or unnoticed, and no living animal or monster: it moves on, the map stays. Otherwise "".${
     people
-      ? '\npeople: for "draw" and "add", in English, who the passage shows openly in sight there, how many and where, without the player characters. "" for nobody, and otherwise.'
+      ? '\npeople: for "draw" and "add", in English, which people the passage shows openly in sight there, how many and where, without the player characters. People alone, never an animal or a monster, not even one the passage is about. "" for nobody, and otherwise.'
       : ""
   }`;
 }

@@ -139,6 +139,14 @@ try {
     assert.match(logic.shownAfter("A hall.", two), /^A hall\. .*Door open\..*Table overturned\./);
   });
 
+  await test("the reader is told to leave animals off the map, whether it shows people or not", () => {
+    for (const people of [true, false]) {
+      const [system] = logic.mapReadMessages({ name: "A garden", layout: "", shown: "", others: [], narration: "A badger digs in the beds.", people });
+      assert.match(system.content, /no living animal or monster/);
+      assert.equal(/People alone, never an animal/.test(system.content), people);
+    }
+  });
+
   await test("a map is left only on words the passage really has", () => {
     assert.equal(logic.toldInPassage("Ihr tretet \u201ein die Halle\u201c\nund wartet.", "tretet in die Halle und"), true);
     assert.equal(logic.toldInPassage("Ihr wartet.", "tretet in die Halle"), false);

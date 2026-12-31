@@ -244,7 +244,7 @@ try {
   await test("a new map is painted over its plan and brings its board and furniture along", async () => {
     const image = await arrive(TAPROOM, "plan");
     assert.deepEqual(painted.map((entry) => entry.kind), ["over a plan"]);
-    assert.match(painted[0].body, /Paint this exact ground plan[^]*A taproom with a slanted corner/);
+    assert.match(painted[0].body, /Paint this exact ground plan[^]*no living animal[^]*A taproom with a slanted corner/);
     assert.ok(image.prompt.includes(MAP_MARGIN) && image.prompt.includes(MAP_NO_TEXT) && !image.prompt.includes("ground plan"), "the picture is remembered by what it shows");
     const board = logic.planBoard(read(TAPROOM));
     assert.deepEqual([image.board.width, image.board.height, image.board.terrain], [board.width, board.height, board.terrain]);

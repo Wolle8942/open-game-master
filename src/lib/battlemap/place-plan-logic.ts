@@ -630,6 +630,7 @@ export function paintedPlanPrompt(plan: PlacePlan, words: string): string {
       ? "The green patches are trees and bushes. Paint each as an aerial photograph taken from straight overhead shows it: only the crown, a broad irregular canopy whose leafy boughs spread outward from its middle to every side, lightest where the middle rises toward the viewer, with a ragged edge and a soft shadow on the ground around it. No trunk, no bare branches, no roots and no side of a tree can be seen from there; it is not a ball and has no top or bottom."
       : "",
     things ? `Objects in the plan: ${things}.` : "",
+    "Paint no living animal or monster anywhere, even if the words below name one: the spot stays empty ground.",
     `The look and the place: ${words}`,
   ]
     .filter(Boolean)
