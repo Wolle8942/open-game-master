@@ -10,7 +10,7 @@ import { getActiveEncounter } from "@/lib/db/encounters";
 import { getCurrentLocation, getLocation, listKeptMaps, listLocations, setLocationMap, setLocationPeople, setMapWords, type CampaignLocation } from "@/lib/db/locations";
 import { imagesAvailable } from "@/lib/capabilities";
 import { mapPeopleOn } from "@/lib/dm/map-people";
-import { OTHER_MAPS_MAX, fromOutside, hasBlankPaper, mapLookPrompt, mapReadMessages, parseMapLook, parseMapReading, shownAfter, toldInPassage, withSpaceSeen, type MapOrder, type MapReading } from "@/lib/dm/map-read-logic";
+import { OTHER_MAPS_MAX,  hasBlankPaper, mapLookPrompt, mapReadMessages, parseMapLook, parseMapReading, shownAfter, toldInPassage, trueToMap, withSpaceSeen, type MapOrder, type MapReading } from "@/lib/dm/map-read-logic";
 import { announceLocationMap, enqueueLocationMap, mapEditsReady, mapPainted, waitingMapPlan } from "@/lib/dm/maps";
 import { SHOWN_WIDTH } from "@/lib/battlemap/place-board-logic";
 import { askOfPicture, pictureFile } from "@/lib/dm/place-board";
@@ -153,7 +153,7 @@ async function readMap(campaignId: string, locationId: string, beforeId: string 
       }
       return;
     }
-    reading = fromOutside(reading, look.outside);
+    reading = trueToMap(reading, look);
   }
   if (lent && (reading?.map === "keep" || reading?.map === "change" || reading?.map === "add")) {
     show(campaignId, locationId, lent);
@@ -188,11 +188,12 @@ function addable(campaign: Campaign, shown: string, reading: MapOrder): MapOrder
     : { map: "draw", layout: reading.layout, people: reading.people, inside: true, moved: reading.moved };
 }
 
-// The map that shows the space already, though its words do not say so: the
-// one in front of the table, or that of the bigger place this one is part of.
-// `outside`: how its building looks there when only its roof is drawn. A
-// picture nobody could look at leaves the reading as it was.
-async function drawnAlready(campaign: Campaign, place: CampaignLocation, front: GeneratedImage | null, layout: string): Promise<{ on: GeneratedImage | null; outside: string }> {
+// The indoor map that shows the space already, though its words do not say so:
+// the one in front of the table, or that of the bigger place this one is part
+// of. On an outdoor map a building is small, so it is painted by itself, by
+// what that map shows of it: `where` for a room drawn open, `outside` for a
+// building whose roof is on. A picture nobody could look at leaves the reading as it was.
+async function drawnAlready(campaign: Campaign, place: CampaignLocation, front: GeneratedImage | null, layout: string): Promise<{ on: GeneratedImage | null; where: string; outside: string }> {
   const around = place.parentName ? listLocations(campaign.id).find((one) => textKey(one.name) === textKey(place.parentName!))?.mapImage : null;
   let outside = "";
   for (const image of [front, around?.url === front?.url ? null : around]) {
@@ -204,18 +205,22 @@ async function drawnAlready(campaign: Campaign, place: CampaignLocation, front: 
       const full = imageSize(bytes);
       const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
       const look = await askOfPicture(campaign, mapLookPrompt({ name: place.name, layout }), await encodePng(shown), parseMapLook);
+      if (look?.drawn && look.outdoors) {
+        console.log("[map-read] the space is drawn small on an outdoor map; its own map follows that");
+        return { on: null, where: look.where, outside: "" };
+      }
       if (look?.drawn) {
         console.log("[map-read] the space is drawn on a map there is; it gets no map of its own");
         const seen = { ...image, prompt: withSpaceSeen(image.prompt, look.where) };
         setMapWords(campaign.id, image.url, seen.prompt);
-        return { on: seen, outside: "" };
+        return { on: seen, where: "", outside: "" };
       }
       outside ||= look?.outside ?? "";
     } catch (error) {
       console.error("[map-read] a map was not looked at", error);
     }
   }
-  return { on: null, outside };
+  return { on: null, where: "", outside };
 }
 
 // The maps already painted that are not the one in front: this place's own

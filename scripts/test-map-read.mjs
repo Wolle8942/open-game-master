@@ -361,22 +361,31 @@ try {
 
   // A garden's cottage was painted open, bed and hearth in sight, and painted
   // a second time, the other way round, once the party went in.
-  await test("a room the map in front already shows open gets no map of its own, and the next read knows", async () => {
+  await test("a cottage drawn open in its garden gets its own map, built as it was drawn", async () => {
     says({ map: "draw", layout: "A walled garden with a cottage at its south end.", inside: false, moved: "into the garden" });
     await told("You step into the garden.", { name: "move_party", args: { name: "Bee Garden" } });
     const garden = getCurrentLocation(id);
-    const went = { map: "draw", layout: "A cottage room with a bed.", inside: true, moved: "into the cottage" };
-    says({ ...went, drawn: true, where: "The round cottage at the bottom, a hearth in the west, a bed in the east." });
+    says({ map: "draw", layout: "A cottage room with a bed.", inside: true, moved: "into the cottage", drawn: true, outdoors: true, where: "A round room, its door north, a hearth in the west, a bed in the east." });
     await told("You go into the cottage.", { name: "move_party", args: { name: "The Cottage", partOf: "Bee Garden" } });
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.equal(looks(), 1);
+    assert.match(painted[0].body, /has to match: A round room[^]*a bed in the east[^]*A cottage room with a bed/);
+    assert.notEqual(getCurrentLocation(id).mapImage.url, garden.mapImage.url);
+    assert.equal(getLocation(garden.id).mapImage.prompt, garden.mapImage.prompt);
+  });
+
+  await test("a room an indoor map already shows gets no map of its own, and the next read knows", async () => {
+    const before = getCurrentLocation(id).mapImage;
+    says({ map: "draw", layout: "A pantry with jars.", inside: true, moved: "into the pantry", drawn: true, outdoors: false, where: "The pantry, a square room with shelves in the north." });
+    await told("You go into the pantry.", { name: "move_party", args: { name: "The Pantry", partOf: "Bee Garden" } });
     assert.equal(painted.length, 0);
     assert.equal(looks(), 1);
-    assert.equal(getCurrentLocation(id).name, "The Cottage");
-    assert.equal(getCurrentLocation(id).mapImage.url, garden.mapImage.url);
+    assert.equal(getCurrentLocation(id).name, "The Pantry");
+    assert.equal(getCurrentLocation(id).mapImage.url, before.url);
     says({ map: "keep" });
-    await told("You sit at the table.");
-    assert.match(asks()[0], /in front of the players shows: [^]*walled garden[^]*round cottage at the bottom/);
+    await told("You look at the jars.");
+    assert.match(asks()[0], /in front of the players shows: [^]*shelves in the north/);
     assert.equal(looks(), 0, "a map that stays is not looked at");
-    assert.match(getLocation(garden.id).mapImage.prompt, /round cottage/);
   });
 
   await test("a house whose roof is closed is painted, true to its outside", async () => {

@@ -57,6 +57,7 @@ function systemPrompt(people: boolean): string {
   return `${MAP_READ_START}. A map is painted once and then stays: the players know it. You get the place on record, what the map in front of the players shows, the other maps already painted, and the passage the players were just told, in any language. The place on record may have just got a new name while the map in front of the players already shows it: judge the space itself, not the name. A spot or thing people stand at (a well, a counter, a catwalk, an archway) is part of the space around it, even if the place on record is named for it or a map does not mention it; only the inside of it, once they have gone in or down, is a space of its own. Work out where the characters stand at the end of the passage and answer with exactly one JSON object and nothing else: {"map":"keep"|"change"|"add"|"other"|"draw"|"none","moved":"...","which":0,"inside":true|false,"change":"...","layout":"..."${people ? ',"people":"..."' : ""}}.
 map, the first of these that fits:
 - "keep": the characters are in a space the map in front of the players shows, any room or corner of it, and nothing lasting about it changed. This is the usual answer. Talk, movement within what the map shows, people coming and going, mood, light, sounds, small objects, and details the map left out or shows differently from the passage are all "keep". So is anything you are unsure of.
+  The inside of a building on an outdoor map is not a space that map shows, even if it is drawn there: once they have gone in, it is "other" or "draw".
 - "change": they are in a space that map shows, and the passage changed something fixed in it that is visible from above: a closed door now stands open, a wall is broken through, a table is overturned, a bridge has fallen, a fire has burned a corner out.
 - "other": they went to a space that one of the other maps shows. which is its number. Look through all of them before you answer "add" or "draw".
 - "add": they went into a room or passage on the same floor of the same building or dungeon, no map shows it, and the map in front of the players is marked as having blank paper left.
@@ -184,19 +185,22 @@ export function toldInPassage(narration: string, moved: string): boolean {
 // the cottage drawn open, hearth, table and bed in sight. The party went in,
 // the words said another building, and the cottage was painted a second time
 // with its bed on the other side (reported from play on 2026-12-31). So before
-// a space gets a picture of its own, the maps at hand are looked at.
+// a space gets a picture of its own, the maps at hand are looked at. A room
+// already on an indoor map stays there. A building on an outdoor map gets its
+// own, where the table can see it large, built as it was drawn small.
 
-export type MapLook = { drawn: boolean; where: string; outside: string };
+export type MapLook = { drawn: boolean; outdoors: boolean; where: string; outside: string };
 
 export function mapLookPrompt(space: { name: string; layout: string }): string {
   return `The picture is a painted top-down map from a tabletop RPG. The characters are now in this space: ${space.name}. ${space.layout}
 Is the inside of that very space already drawn on the picture, so that they could stand in it there? A room counts when its floor and furniture can be seen from above, however small it is and even if its furniture differs from the description. A closed roof, a door or a wall with nothing visible behind it does not count, and neither does another room that is not this one. When you cannot tell, it is not drawn.
-Answer with exactly one JSON object and nothing else: {"drawn":true|false,"where":"...","outside":"..."}.
-where: when drawn, one English sentence saying which space it is, where on the picture it lies and what stands in it. Otherwise "".
+Answer with exactly one JSON object and nothing else: {"drawn":true|false,"outdoors":true|false,"where":"...","outside":"..."}.
+outdoors: true when the picture as a whole shows open ground (a garden, yard, street, wood) on which buildings stand, false when it is a plan of rooms, passages or caves.
+where: when drawn, 2 to 5 English sentences on that space exactly as drawn, up being north: its shape (round, square, corners cut off), the wall each door and window is in, and on which side each piece of furniture stands. Only what is inside it, nothing of what lies around it. Otherwise "".
 outside: when not drawn but the picture shows its building from outside, one English sentence with the building's shape and the side its door is on. Otherwise "".`;
 }
 
-const lookSchema = z.object({ drawn: z.boolean(), where: text(400), outside: text(300) });
+const lookSchema = z.object({ drawn: z.boolean(), outdoors: z.boolean().catch(false), where: text(900), outside: text(300) });
 
 export function parseMapLook(reply: string): MapLook | null {
   const parsed = lookSchema.safeParse(replyJsonObject(stripReasoningArtifacts(reply)));
@@ -216,9 +220,17 @@ function inShort(words: string): string {
   return at < 0 ? words.slice(0, OTHER_WORDS) : `${words.slice(0, Math.min(at, OTHER_WORDS))} … ${words.slice(at, at + OTHER_WORDS)}`;
 }
 
-// A space to be painted by itself, true to how its building looks from outside.
-export function fromOutside<T extends MapOrder>(reading: T, outside: string): T {
-  return outside && "layout" in reading ? { ...reading, layout: `${reading.layout} Seen from outside: ${outside}` } : reading;
+// A space to be painted by itself, true to what the map around it shows: the
+// room as it is drawn there, or its building from outside. What was drawn
+// comes first and wins, since the table has seen it.
+export function trueToMap<T extends MapOrder>(reading: T, look: Pick<MapLook, "where" | "outside">): T {
+  if (!("layout" in reading)) {
+    return reading;
+  }
+  if (look.where) {
+    return { ...reading, layout: `The players have already seen this room drawn small on another map, and it has to match: ${look.where} Shape, doors and furniture stand on exactly those sides. What follows only adds to that, and where it disagrees it is wrong: ${reading.layout}` };
+  }
+  return look.outside ? { ...reading, layout: `${reading.layout} Seen from outside: ${look.outside}` } : reading;
 }
 
 // What the media queue still owes a place, with one more reading. A newer
