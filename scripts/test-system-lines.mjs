@@ -50,8 +50,11 @@ test("the recap keeps the words a stored line has always had", () => {
 const { translateSystemNote } = await import("../src/app/campaigns/[campaignId]/MessageParts.tsx");
 const { translate } = await import("../src/lib/i18n/translate.ts");
 await import("../src/lib/i18n/fr-catalog.ts");
+await import("../src/lib/i18n/de-catalog.ts");
+const { describeWeather } = await import("../src/lib/srd/weather.ts");
 const en = (key, vars) => translate("en", key, vars);
 const fr = (key, vars) => translate("fr", key, vars);
+const de = (key, vars) => translate("de", key, vars);
 const lines = [
   "1 hour passes: The storm blows itself out. It is now Firstday 3 Thaw, year 1492, morning, spring.",
   "10 minutes pass: They wait. It is now Firstday 3 Thaw, year 1492, morning, spring.",
@@ -123,6 +126,25 @@ test("words kept from before a fight, and a legendary action, are said in the re
   assert.equal(translateSystemNote(en, opened), opened);
   assert.equal(translateSystemNote(marked, opened), "[The fight goes by turns now. Kept for their own turn (say go when it comes):] Isk, “I cast Hex on the captain.”");
   assert.match(translateSystemNote(marked, "Legendary action: The Curator strikes Isk."), /^\[Legendary action:\] /);
+});
+
+test("the sky's sentence reads in the reader's language, and the reason after it as the table wrote it", () => {
+  const told = "Weather: cold, driving rain, a breeze; visibility is poor. Der Regen bleibt.";
+  assert.equal(translateSystemNote(en, told), told);
+  assert.equal(translateSystemNote(de, told), "Wetter: kalt, peitschender Regen, eine Brise; schlechte Sicht. Der Regen bleibt.");
+  assert.equal(translateSystemNote(de, "Weather: a glass wind. Es klirrt."), "Weather: a glass wind. Es klirrt.", "no sentence of the engine's");
+  // Every sentence the engine can say is said whole: nothing of it stays English.
+  const marked = (key) => `<${key}>`;
+  for (const sky of ["clear", "overcast", "rain", "storm", "snow", "fog", "wind"]) {
+    for (const temperature of ["frigid", "cold", "mild", "warm", "hot"]) {
+      for (const wind of ["calm", "breeze", "gale"]) {
+        for (const precipitation of [0, 1, 2, 3]) {
+          const line = describeWeather({ sky, temperature, wind, precipitation });
+          assert.match(translateSystemNote(marked, line), /^<[^<>]+>(?:[,;] <[^<>]+>)+\.$/, line);
+        }
+      }
+    }
+  }
 });
 
 console.log(`system lines: ${passed} checks passed`);

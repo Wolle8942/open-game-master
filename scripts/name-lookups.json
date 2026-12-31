@@ -3669,6 +3669,7 @@
     "lib/srd/weapons.ts#whole": [["key",1,"the weapon index and the English proficiency names a class lists"]],
     "lib/srd/wear-slots.ts#keyed": [["identity",2,"SRD, spell, feature, subclass, hazard and magic rows by textKey (or armorKey/gearKey/rowKey/featureKey/priceKey, textKey-based); row tables keyed by the row's own name; the workshop's tables"]],
     "lib/srd/wear-slots.ts#partial": [["key",1,"the wear-slot index"]],
+    "lib/srd/weather-words.ts#partial": [["parse",2,"the end of a stored table line's first sentence, cut there to be looked up whole among the engine's own weather sentences; no record is named"]],
     "lib/srd/weather.ts#fallback": [["key",1,"a climate table, its documented default"]],
     "lib/story-prompt.ts#helper": [["parse",2,"a model's streamed reply: the reasoning and channel markers it is searched for, and the head of one still arriving (protocol)"]],
     "lib/story-prompt.ts#partial": [["pattern",12,"a fixed pattern over text that reads no record's name: its English words are scripts/text-comparisons.json's to classify"],["parse",8,"ODM's own stream markers"],["parse",4,"a model's streamed reply: marker and JSON starts, and a roll marker it imitates (protocol)"],["parse",4,"a call a model wrote out in words found and held as the reply streams, and the code fence above it (issue 1025)"]],
