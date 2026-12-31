@@ -125,7 +125,7 @@ export function mapReadMessages(input: {
           ? `The map in front of the players shows: ${shownWords(subject(input.shown))}\n(${hasBlankPaper(input.shown) ? "It has blank paper left around it for adjoining rooms." : "It has no blank paper left."})`
           : "There is no map in front of the players yet.",
         input.others.length
-          ? `Other maps already painted:\n${input.others.map((map, index) => `${index + 1}. ${map.name}: ${subject(map.shown).slice(0, OTHER_WORDS)}`).join("\n")}`
+          ? `Other maps already painted:\n${input.others.map((map, index) => `${index + 1}. ${map.name}: ${inShort(subject(map.shown))}`).join("\n")}`
           : "Other maps already painted: none",
         `Passage:\n${told}`,
       ].join("\n\n"),
@@ -175,6 +175,50 @@ export function parseMapReading(reply: string): MapReading | null {
 // party went somewhere. Quotation marks and line breaks come back changed.
 export function toldInPassage(narration: string, moved: string): boolean {
   return containsPhrase(narration, moved);
+}
+
+// ---- a second look, at the picture itself ----
+//
+// The reader above goes by the words a map was painted from, and a painter
+// shows more than its words: a garden "with a cottage at its south end" had
+// the cottage drawn open, hearth, table and bed in sight. The party went in,
+// the words said another building, and the cottage was painted a second time
+// with its bed on the other side (reported from play on 2026-12-31). So before
+// a space gets a picture of its own, the maps at hand are looked at.
+
+export type MapLook = { drawn: boolean; where: string; outside: string };
+
+export function mapLookPrompt(space: { name: string; layout: string }): string {
+  return `The picture is a painted top-down map from a tabletop RPG. The characters are now in this space: ${space.name}. ${space.layout}
+Is the inside of that very space already drawn on the picture, so that they could stand in it there? A room counts when its floor and furniture can be seen from above, however small it is and even if its furniture differs from the description. A closed roof, a door or a wall with nothing visible behind it does not count, and neither does another room that is not this one. When you cannot tell, it is not drawn.
+Answer with exactly one JSON object and nothing else: {"drawn":true|false,"where":"...","outside":"..."}.
+where: when drawn, one English sentence saying which space it is, where on the picture it lies and what stands in it. Otherwise "".
+outside: when not drawn but the picture shows its building from outside, one English sentence with the building's shape and the side its door is on. Otherwise "".`;
+}
+
+const lookSchema = z.object({ drawn: z.boolean(), where: text(400), outside: text(300) });
+
+export function parseMapLook(reply: string): MapLook | null {
+  const parsed = lookSchema.safeParse(replyJsonObject(stripReasoningArtifacts(reply)));
+  return parsed.success && (!parsed.data.drawn || parsed.data.where) ? parsed.data : null;
+}
+
+const SEEN_INSIDE = "Drawn open on it as well: ";
+
+// The map's words with the space found on it, so the next read knows it.
+export function withSpaceSeen(words: string, where: string): string {
+  return [words, `${SEEN_INSIDE}${where}`].filter(Boolean).join(" ");
+}
+
+// The first words of a map that is not in front, and the spaces found on it.
+function inShort(words: string): string {
+  const at = words.indexOf(SEEN_INSIDE);
+  return at < 0 ? words.slice(0, OTHER_WORDS) : `${words.slice(0, Math.min(at, OTHER_WORDS))} … ${words.slice(at, at + OTHER_WORDS)}`;
+}
+
+// A space to be painted by itself, true to how its building looks from outside.
+export function fromOutside<T extends MapOrder>(reading: T, outside: string): T {
+  return outside && "layout" in reading ? { ...reading, layout: `${reading.layout} Seen from outside: ${outside}` } : reading;
 }
 
 // What the media queue still owes a place, with one more reading. A newer
