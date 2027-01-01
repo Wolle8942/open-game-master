@@ -46,6 +46,22 @@ await test("Different people with names alike are not taken for short forms.", (
   assert.deepEqual(closePairs([{ name: "Wache 1", aliases: [] }, { name: "Wache 2", aliases: [] }], { aliases: true }), []);
 });
 
+await test("A form of address with one part of a name is close to the name in full.", () => {
+  for (const [a, b] of [["Lady Mirelle", "Mirelle Ashdown"], ["Lady Ashdown", "Mirelle Ashdown"], ["Frau Ashdown", "Mirelle Ashdown"], ["Gräfin Mirelle", "Mirelle Ashdown"], ["Old Warden Mirelle", "Mirelle Ashdown"]]) {
+    for (const [name, known] of [[a, b], [b, a]]) {
+      const match = matchEntity(name, [known]);
+      assert.equal(match?.tier, "address", `${name} / ${known}`);
+      assert.equal(match.needsConfirmation, true);
+    }
+  }
+  // One family, one rank, a married couple, and a title of two people.
+  for (const [a, b] of [["Osric Ashdown", "Mirelle Ashdown"], ["Captain Marla", "Captain Venn"], ["Lord Ashdown", "Lady Ashdown"], ["Lady Mirelle", "Lady Corvane"], ["Lady Mirelle", "Osric Ashdown"]]) {
+    assert.equal(matchEntity(a, [b]), null, `${a} / ${b}`);
+  }
+  const roster = ["Lady Mirelle", "Mirelle Ashdown", "Osric Ashdown"].map((name) => ({ name, aliases: [] }));
+  assert.deepEqual(closePairs(roster, { aliases: false }).map(([a, b]) => `${a.name}/${b.name}`), ["Lady Mirelle/Mirelle Ashdown"]);
+});
+
 await test("Every close pair is offered, and an alias only to a reader who may know it.", () => {
   const roster = [{ name: "Theo", aliases: [] }, { name: "Marla", aliases: [] }, { name: "Theodoric Lamb", aliases: [] }, { name: "The Factor", aliases: ["Marla"] }];
   const pairs = (aliases) => closePairs(roster, { aliases }).map(([a, b]) => `${a.name}/${b.name}`);
@@ -70,6 +86,17 @@ await test("set_npc asks before it registers a close name, and sameAs makes both
   assert.equal(npcs.listNpcs(id).length, 1);
   assert.equal(named("Theo").id, named("Theodoric Lamb").id);
   assert.equal(named("Theo").attitude, "friendly");
+});
+
+await test("A name that could be any of a family is asked about with all of them named.", async () => {
+  for (const name of ["Osric Ashdown", "Mirelle Ashdown"]) assert.equal((await set({ name })).ok, true);
+  const asked = await set({ name: "Lady Ashdown" });
+  assert.equal(asked.ok, false);
+  assert.match(asked.error, /Osric Ashdown/);
+  assert.match(asked.error, /Mirelle Ashdown/);
+  assert.equal((await set({ name: "Lady Ashdown", sameAs: "Mirelle Ashdown" })).ok, true);
+  assert.equal(named("Lady Ashdown").id, named("Mirelle Ashdown").id);
+  assert.equal((await set({ name: "Lady Mirelle" })).ok, false, "and the first name with a title is asked about too");
 });
 
 await test("Two people with close names stay two: the same call again registers the second.", async () => {

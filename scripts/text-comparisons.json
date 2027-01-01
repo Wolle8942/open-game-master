@@ -4630,7 +4630,7 @@
     "lib/dm/pet-check-roll.ts#str-eq": [["key",1,"skill id"]],
     "lib/dm/drops.ts#str-eq": [["key",1,"token kind"]],
     "lib/dm/pet-walk.ts#str-eq": [["key",1,"encounter kind"]],
-    "lib/dm/entity-logic.ts#str-list": [["english-extra",1,"the small words an epithet opens with (\"of\", \"the\", \"von\", \"de\") in the table languages; one missed here leaves two rows, as before"]],
+    "lib/dm/entity-logic.ts#str-list": [["english-extra", 1, "the words a person is addressed by (\"Lady\", \"Frau\") in the table languages: they only raise the question whether two names are one person, and one missed here asks nothing, as before"], ["english-extra",1,"the small words an epithet opens with (\"of\", \"the\", \"von\", \"de\") in the table languages; one missed here leaves two rows, as before"]],
     "lib/overworld/places.ts#re-word": [["english-extra",1,"a count of days in the distance a model sends (\"three days\"), beside the words the tool's schema lists; a miss places it at half a day, as before"]],
     "lib/dm/speech-prose.ts#str-list": [["key",1,"kinds of a sentence's subject (subjectOf)"]],
     "lib/dm/fact-age-logic.ts#.normalize(": [["english-extra",1,"one Unicode form before the pattern is read"]],
