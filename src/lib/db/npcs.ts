@@ -338,6 +338,18 @@ export function nearestNpcName(campaignId: string, name: string): string | null 
   return found && !sameNpc(found.match) && !numberedApart(name, found.match.name) ? found.npc.name : null;
 }
 
+// Everyone a name nearly matches, the nearest first: "Lady Ashdown" could be
+// any of the family, and asked about the first alone, a narrator who means
+// her sister would answer that they are two people.
+export function nearNpcNames(campaignId: string, name: string): string[] {
+  const nearest = nearestNpcName(campaignId, name);
+  if (!nearest) {
+    return [];
+  }
+  const others = listNpcs(campaignId).filter((npc) => npc.name !== nearest && matchRosterIn([npc], name.trim()) && !numberedApart(name, npc.name));
+  return [nearest, ...others.map((npc) => npc.name)];
+}
+
 // Near-misses across the roster (one name inside another, a short form, or a
 // typo away), for the party lead to confirm or dismiss. Never applied
 // automatically.
