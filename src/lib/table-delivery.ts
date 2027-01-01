@@ -197,6 +197,13 @@ export function isSeatOnly(type: string, payload: unknown): boolean {
   return roll !== null && (roll.visibility === "dm" || roll.visibility === "self" || roll.visibility === "secret");
 }
 
+// An effect each seat is shown by its own sight (area-fx-view.ts). A heal or a
+// condition names its spell for a board view and carries no sight of its own:
+// it goes out as it did before the name was on it.
+function projectedFx(effect: Payload): boolean {
+  return effect.kind === "template" || Boolean(effect.seen) || (Boolean(effect.spell) && (effect.kind === "spell" || effect.kind === "attack"));
+}
+
 // The payload as the whole table may hold it, which is what the log stores
 // and what the fast path sends every seat. `campaignId`: whose factions the
 // party has not heard of are kept out of its record.
@@ -204,7 +211,7 @@ export function tablePayload(type: string, payload: unknown, campaignId?: string
   // Named casts carry private sight records. There is no table-wide safe
   // original: project live for each authenticated seat, never on replay.
   const effect = type === "fx" ? asPayload(payload) : null;
-  if (effect?.kind === "template" || effect?.spell || effect?.seen) return null;
+  if (effect && projectedFx(effect)) return null;
   const offer = ownerOnlyOfferOf(type, payload);
   if (offer) {
     return { proposal: { id: offer.id, ownerOnly: true } };
@@ -480,9 +487,7 @@ export function payloadForViewer(
   }
   const effect = type === "fx" ? asPayload(original) : null;
   const area = effect?.kind === "template";
-  // A heal or a condition names its spell for a board view and carries no
-  // sight of its own: it goes out as it did before the name was on it.
-  if (area || effect?.seen || (effect?.spell && (effect.kind === "spell" || effect.kind === "attack"))) {
+  if (effect && projectedFx(effect)) {
     const campaign = viewer?.campaign();
     if (!viewer || !campaign) return null;
     const caps = viewer.caps(campaign);
