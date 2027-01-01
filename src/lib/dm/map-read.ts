@@ -180,37 +180,53 @@ function show(campaignId: string, locationId: string, image: GeneratedImage) {
   }
 }
 
+// The maps looked at for one new space, all at once, so the wait stays that of
+// one question.
+const LOOKS_MAX = 4;
+
 // The indoor map that shows the space already, though its words do not say so:
-// the one in front of the table, or that of the bigger place this one is part
-// of. On an outdoor map a building is small, so it is painted by itself, by
-// what that map shows of it: `where` for a room drawn open, `outside` for a
-// building whose roof is on or the door that leads to a room next to it. A picture nobody could look at leaves the reading as it was.
+// the one in front of the table, that of the bigger place this one is part of,
+// or those of the same house, the last visited first. A kitchen seen from its
+// yard was entered by the stairs, from a map that does not show it, and was
+// painted a second time another way round (the evening of 2026-12-31). On an
+// outdoor map a building is small, so it is painted by itself, by what that
+// map shows of it: `where` for a room drawn open, `outside` for a building
+// whose roof is on or the door that leads to a room next to it. A picture
+// nobody could look at leaves the reading as it was.
 async function drawnAlready(campaign: Campaign, place: CampaignLocation, front: GeneratedImage | null, { layout, moved }: { layout: string; moved: string }): Promise<{ on: GeneratedImage | null; where: string; outside: string }> {
-  const around = place.parentName ? listLocations(campaign.id).find((one) => textKey(one.name) === textKey(place.parentName!))?.mapImage : null;
-  const outside: string[] = [];
-  for (const image of [front, around?.url === front?.url ? null : around]) {
-    if (!image || !(isGeneratedImagePath(image.url) || isUploadedImagePath(image.url))) {
-      continue;
-    }
-    try {
-      const bytes = await readFile(pictureFile(image.url));
-      const full = imageSize(bytes);
-      const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
-      const look = await askOfPicture(campaign, mapLookPrompt({ name: place.name, layout, moved }), await encodePng(shown), parseMapLook);
-      if (look?.drawn && look.outdoors) {
-        console.log("[map-read] the space is drawn small on an outdoor map; its own map follows that");
-        return { on: null, where: look.where, outside: "" };
+  const places = listLocations(campaign.id).filter((one) => one.id !== place.id);
+  const around = place.parentName ? places.find((one) => textKey(one.name) === textKey(place.parentName!))?.mapImage : null;
+  const seen = new Set<string>();
+  const images = [front, around, ...places.filter((one) => isNear(place, one)).map((one) => one.mapImage)]
+    .filter((image): image is GeneratedImage => Boolean(image && (isGeneratedImagePath(image.url) || isUploadedImagePath(image.url)) && !seen.has(image.url) && seen.add(image.url)))
+    .slice(0, LOOKS_MAX);
+  const looks = await Promise.all(
+    images.map(async (image) => {
+      try {
+        const bytes = await readFile(pictureFile(image.url));
+        const full = imageSize(bytes);
+        const shown = await decodePicture(bytes, { width: SHOWN_WIDTH, height: Math.round((full.height * SHOWN_WIDTH) / full.width) });
+        return { image, look: await askOfPicture(campaign, mapLookPrompt({ name: place.name, layout, moved }), await encodePng(shown), parseMapLook) };
+      } catch (error) {
+        console.error("[map-read] a map was not looked at", error);
+        return { image, look: null };
       }
-      if (look?.drawn) {
-        console.log("[map-read] the space is drawn on a map there is; it gets no map of its own");
-        const seen = { ...image, prompt: withSpaceSeen(image.prompt, look.where) };
-        setMapWords(campaign.id, image.url, seen.prompt);
-        return { on: seen, where: "", outside: "" };
-      }
-      if (look?.outside) outside.push(look.outside);
-    } catch (error) {
-      console.error("[map-read] a map was not looked at", error);
-    }
+    }),
+  );
+  const found = looks.find(({ look }) => look?.drawn);
+  if (found?.look?.outdoors) {
+    console.log("[map-read] the space is drawn small on an outdoor map; its own map follows that");
+    return { on: null, where: found.look.where, outside: "" };
+  }
+  if (found?.look) {
+    console.log("[map-read] the space is drawn on a map there is; it gets no map of its own");
+    const seenOn = { ...found.image, prompt: withSpaceSeen(found.image.prompt, found.look.where) };
+    setMapWords(campaign.id, found.image.url, seenOn.prompt);
+    return { on: seenOn, where: "", outside: "" };
+  }
+  const outside = [...new Set(looks.flatMap(({ look }) => (look?.outside ? [look.outside] : [])))];
+  if (outside.length) {
+    console.log("[map-read] a map there is shows the way in or the outside of the space; its own map follows that");
   }
   return { on: null, where: "", outside: outside.join(" ") };
 }

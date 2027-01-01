@@ -368,7 +368,7 @@ try {
     says({ map: "draw", layout: "A pantry with jars.", moved: "into the pantry", drawn: true, outdoors: false, where: "The pantry, a square room with shelves in the north." });
     await told("You go into the pantry.", { name: "move_party", args: { name: "The Pantry", partOf: "Bee Garden" } });
     assert.equal(painted.length, 0);
-    assert.equal(looks(), 1);
+    assert.equal(looks(), 2, "the cottage they came from and the garden around it");
     assert.equal(getCurrentLocation(id).name, "The Pantry");
     assert.equal(getCurrentLocation(id).mapImage.url, before.url);
     says({ map: "keep" });
@@ -382,6 +382,16 @@ try {
     await told("You go into the shed.", { name: "move_party", args: { name: "The Shed", partOf: "Bee Garden" } });
     assert.equal(painted.length, 1);
     assert.match(painted[0].body, /has to fit: A round shed with its door in the north[^]*shed full of tools/);
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
+  // Seen from the yard, entered by the stairs: the map in front shows none of it.
+  await test("the other maps of the house are looked at too, each once", async () => {
+    says({ map: "draw", layout: "A kitchen with a long table.", moved: "into the kitchen", drawn: true, outdoors: true, where: "A narrow kitchen with its hearth in the north." });
+    await told("You come down into the kitchen.", { name: "move_party", args: { name: "Kitchen", partOf: "Bee Garden" } });
+    assert.equal(looks(), 3, "the shed they came from, the garden and its cottage, each picture once");
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.match(painted[0].body, /has to match: A narrow kitchen with its hearth in the north/);
     handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
   });
 
