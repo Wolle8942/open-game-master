@@ -820,7 +820,9 @@ const OMITTED_ON_PURPOSE = {
   // behind a door they will open (issues 740 and 1787): it keeps the model
   // from striking them through it, and a person running the fight sees who is
   // where, and rolls for no blow they would not allow.
-  start_encounter: ["enemies", "behindDoor"],
+  // "stands": where the story has each fighter as the fight opens, in words. A
+  // person sees the board and drags a token to where they want it.
+  start_encounter: ["enemies", "behindDoor", "stands"],
   // A person runs one character's downtime per form; the model may batch
   // several in activities, each with the same fields the form offers.
   downtime: ["activities"],
@@ -872,9 +874,6 @@ const OMITTED_ON_PURPOSE = {
   // alone (world-tools.ts unaskedForcedMarch): a person running the table has
   // asked them already, and their leg marches as it is sent.
   travel: ["forcedMarch"],
-  // Where the story has each fighter as the fight opens, in words. A person
-  // sees the board and drags a token to where they want it.
-  start_encounter: ["stands"],
 };
 
 function formOmissions(entry) {
