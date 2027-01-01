@@ -17,7 +17,7 @@ import type { GeneratedImage } from "@/lib/types";
 
 // Asked of the storyteller, as a map is read (askOfPicture): a plan is exact
 // work. Not asked twice, since the map waits for it.
-async function writePlan(campaign: Campaign, place: { name: string; layout: string; margin: boolean }): Promise<PlacePlan | null> {
+async function writePlan(campaign: Campaign, place: { name: string; layout: string }): Promise<PlacePlan | null> {
   const result = await requestDmMessage(
     campaign.settings,
     [{ role: "user", content: planQuestion(place) }],
@@ -34,7 +34,7 @@ async function writePlan(campaign: Campaign, place: { name: string; layout: stri
 // `words` alone.
 export async function paintFromPlan(
   campaign: Campaign,
-  place: { name: string; layout: string; margin: boolean; people: boolean },
+  place: { name: string; layout: string; people: boolean },
   words: string,
 ): Promise<{ image: GeneratedImage; board: PlaceBoard | null } | null> {
   try {

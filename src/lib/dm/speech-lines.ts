@@ -87,7 +87,11 @@ export function readLines(campaign: Table, text: string, reading?: StructuralRea
     return [];
   }
   const { speakers, options } = reading ?? structuralReading(campaign);
-  return linesOf(attributeSpeech(withoutSpokenMarks(text), speakers, options));
+  const plain = withoutSpokenMarks(text);
+  const lines = linesOf(attributeSpeech(plain, speakers, options));
+  // Every reading by the words goes through here, the draft's as it streams
+  // and an old message's read again too: "krächzt er zu Pike" is not Pike.
+  return campaign.gameSettings.tableLanguage === "german" ? germanLines(plain, lines, speakers) : lines;
 }
 
 // The lines of model-written text its words alone settle: a party character is
@@ -100,7 +104,9 @@ export function modelWordLines(campaign: Table, text: string, reading: Structura
   if (!hasQuotedLine(text)) {
     return [];
   }
-  const companions = taggedLines(withoutSpokenMarks(text), reading.speakers, reading.options).filter((entry) => reading.companions.has(entry.speaker.id));
+  const plain = withoutSpokenMarks(text);
+  const tagged = taggedLines(plain, reading.speakers, reading.options);
+  const companions = (campaign.gameSettings.tableLanguage === "german" ? germanLines(plain, tagged, reading.speakers) : tagged).filter((entry) => reading.companions.has(entry.speaker.id));
   return mergeLines(companions, readLines(campaign, text, reading).filter((entry) => entry.speaker.kind !== "pc"));
 }
 

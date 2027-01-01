@@ -865,6 +865,9 @@ const OMITTED_ON_PURPOSE = {
   // alone (world-tools.ts unaskedForcedMarch): a person running the table has
   // asked them already, and their leg marches as it is sent.
   travel: ["forcedMarch"],
+  // Where the story has each fighter as the fight opens, in words. A person
+  // sees the board and drags a token to where they want it.
+  start_encounter: ["stands"],
 };
 
 function formOmissions(entry) {

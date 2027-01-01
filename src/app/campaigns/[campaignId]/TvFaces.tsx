@@ -24,6 +24,10 @@ const BAR: Record<ReturnType<typeof hpTone>, string> = {
 // As many as can still be made out across a room; the rest are counted.
 const MOST = 8;
 
+// How long a name is and its longest word, for the size it is set in
+// (gm-table.css .tv-face-name). A hyphen is a place to break.
+const nameRoom = (name: string) => ({ "--tv-letters": [...name].length, "--tv-word": Math.max(...name.split(/[\s-]+/u).map((word) => [...word].length)) }) as CSSProperties;
+
 // The people on one side of the TV's map (TvPlace.tsx). The faces take the
 // height they are given between them, so two stand large and six still fit
 // (gm-table.css .tv-faces). A face that joins comes up large and settles
@@ -47,7 +51,7 @@ export function TvFaces({ label, people, speaking = "" }: { label: string; peopl
               {person.rolling ? <TvRollingTag /> : person.levelUp ? <TvLevelUpTag /> : null}
             </span>
             {person.level ? <span className="tv-face-level" role="img" aria-label={t("Level {level}", { level: person.level })}><span aria-hidden="true">{person.level}</span></span> : null}
-            {person.name ? <span className="tv-face-name">{person.name}</span> : null}
+            {person.name ? <span className="tv-face-name" style={nameRoom(person.name)}>{person.name}</span> : null}
             {person.health ? (
               <>
                 <TvHpBar health={person.health} tones={BAR} className="tv-face-bar" />

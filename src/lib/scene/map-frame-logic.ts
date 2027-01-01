@@ -1,8 +1,7 @@
-// The part of a map worth showing. A room is painted small on a wide sheet of
-// blank paper, so rooms found later can be added to the same picture
-// (art-direction.ts MAP_MARGIN); until they are, a screen shows the drawn part
-// alone. Measured off the picture, not stored: a room added later widens it by
-// itself, and maps painted before this get it too. Pure, so
+// The part of a map worth showing. A room is painted to scale
+// in the middle of a sheet, so a small one leaves most of it blank paper; a
+// screen shows the drawn part alone. Measured off the picture, not stored, so
+// maps painted before this get it too, with every room added to them since. Pure, so
 // scripts/test-map-frame.mjs loads it directly.
 
 // Fractions of the picture's width and height. `width` equals `height`, so

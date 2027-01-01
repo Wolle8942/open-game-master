@@ -31,7 +31,7 @@ export function measureMap(src: string, picture: HTMLImageElement): MeasuredMap 
   return found;
 }
 
-// A place's map without the blank paper kept around it for rooms to come
+// A place's map without the blank paper around a small room
 // (map-frame-logic.ts). Takes the room an <img> of the whole picture would,
 // so nothing moves when it closes in, and stays unseen until it is measured
 // rather than jump.

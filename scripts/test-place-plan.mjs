@@ -25,7 +25,7 @@ register("./lib/register-alias.mjs", new URL(`file://${path.join(home, "scripts"
 
 const logic = await import("../src/lib/battlemap/place-plan-logic.ts");
 const { decodePicture, encodePng, imageVariantsSettled } = await import("../src/lib/image-variants.ts");
-const { MAP_MARGIN, MAP_NO_TEXT } = await import("../src/lib/art-direction.ts");
+const { MAP_NO_TEXT } = await import("../src/lib/art-direction.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { createCampaign, getCampaignById, setCampaignStatus, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
@@ -245,7 +245,7 @@ try {
     const image = await arrive(TAPROOM, "plan");
     assert.deepEqual(painted.map((entry) => entry.kind), ["over a plan"]);
     assert.match(painted[0].body, /Paint this exact ground plan[^]*no living animal[^]*A taproom with a slanted corner/);
-    assert.ok(image.prompt.includes(MAP_MARGIN) && image.prompt.includes(MAP_NO_TEXT) && !image.prompt.includes("ground plan"), "the picture is remembered by what it shows");
+    assert.ok(image.prompt.includes(MAP_NO_TEXT) && !image.prompt.includes("ground plan"), "the picture is remembered by what it shows");
     const board = logic.planBoard(read(TAPROOM));
     assert.deepEqual([image.board.width, image.board.height, image.board.terrain], [board.width, board.height, board.terrain]);
     assert.ok(image.board.furniture.things.some((thing) => thing.kind === "table"));

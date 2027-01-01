@@ -31,7 +31,7 @@ await test("a small room is closed in on, with paper left around it", () => {
   assert.equal(frame.width, frame.height, "the picture keeps its proportions");
 });
 
-await test("a room added later is in the frame too", () => {
+await test("every room on the sheet is in the frame", () => {
   const rooms = [[0.3, 0.3, 0.55, 0.6], [0.55, 0.35, 0.8, 0.55]];
   const frame = mapFrame(sheet(rooms));
   assert.ok(frame);

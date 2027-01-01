@@ -1,5 +1,6 @@
 "use client";
 import { newsLineWords } from "@/lib/world/news-words";
+import { weatherNoteWords } from "@/lib/srd/weather-words";
 import { hasPlural, hasMessage } from "@/lib/i18n/translate";
 import { useShare } from "@/components/share/useShare";
 import { useShareCampaign } from "@/components/share/share-context";
@@ -338,7 +339,7 @@ export function translateSystemNote(t: T, raw: string, calendar?: CalendarDefini
   if (m) {
     return t("{mount} goes down and {rider} falls with it.", { mount: m[1], rider: m[2] });
   }
-  let out = raw;
+  let out = weatherNoteWords(t, raw);
   // Gated on the travel line alone: "Skipped enemy turns resolve
   // automatically:" is in every catalog (and is read further down for all of
   // them), so French read "The party travels for 3 jours" through this.

@@ -7,19 +7,20 @@
 // rarely spells a name the same way twice across fifty turns, so this is not
 // a rare edge case; it is the normal failure mode of a long campaign.
 //
-// Five tiers, and only the first resolves on its own. A name that differs
-// by its accents alone, a containment, a short form or a fuzzy match is a SUGGESTION for
+// Six tiers, and only the first resolves on its own. A name that differs
+// by its accents alone, a containment, a short form, a form of address or a
+// fuzzy match is a SUGGESTION for
 // the party lead (and for the model, by the tool that missed), never a silent
 // merge:
 // "Aldric" and "Alaric" are one typo apart and may well be two different
 // people, "Bruno the smith" is not "the smith", and quietly fusing two NPCs is
 // not something a table can easily undo. No title or role-word list decides
-// it, in any language: telling a title from a name needs a person, or the
+// it, in any language (the list below only raises the question): telling a title from a name needs a person, or the
 // record's own words about them (sameUnderTitle below).
 
 import { commonWords, searchKey, textKey, words } from "../language/text-logic.ts";
 
-export type MatchTier = "exact" | "folded" | "containment" | "short" | "fuzzy";
+export type MatchTier = "exact" | "folded" | "containment" | "short" | "address" | "fuzzy";
 
 export type EntityMatch = {
   name: string;
@@ -124,6 +125,37 @@ function shortFormMatch(a: string[], b: string[]): boolean {
   return (a.length <= b.length && within(a, b)) || (b.length <= a.length && within(b, a));
 }
 
+// Words a person is addressed by, folded as textKey folds them: English and
+// the languages tables play in. One missing costs a question never asked, one
+// too many a question asked once.
+const ADDRESS_WORDS = new Set(
+  [
+    "lady lord sir dame madam madame mister mr mrs ms miss master mistress captain sergeant baron baroness count countess duke duchess prince princess king queen father mother brother sister doctor dr",
+    "frau herr fräulein herrin meister meisterin hauptmann hauptfrau graf gräfin baronin freiherr freifrau fürst fürstin herzog herzogin prinz prinzessin könig königin vater mutter bruder schwester doktor",
+    "monsieur mademoiselle maître señor señora señorita don doña signor signora",
+  ]
+    .join(" ")
+    .split(" ")
+    .map((word) => textKey(word)),
+);
+
+// Whether one name is how somebody is addressed and the other their name in
+// full: "Lady Mirelle" for "Mirelle Ashdown", "Lady Ashdown" too. They
+// share a word and neither holds the other, so they read as strangers. Told
+// two ways:
+//   - the one ends on the word the other begins with: a first name after
+//     whatever stands before it, and before the surname. Two of one family
+//     ("Osric Ashdown", "Mirelle Ashdown") and two of one rank ("Captain
+//     Marla", "Captain Venn") share the same end, and are not this;
+//   - without its form of address the one is part of the other, which has
+//     none of its own: "Lord Ashdown" and "Lady Ashdown" are two people.
+function addressMatch(a: string[], b: string[]): boolean {
+  const meets = (first: string[], second: string[]) => first.length > 1 && second.length > 1 && first.at(-1) === second[0] && [...second[0]].length >= SHORT_FORM_LETTERS;
+  const addressed = (titled: string[], full: string[]) =>
+    titled.length > 1 && full.length > 1 && ADDRESS_WORDS.has(titled[0]) && !ADDRESS_WORDS.has(full[0]) && titled.slice(1).every((token) => full.includes(token));
+  return meets(a, b) || meets(b, a) || addressed(a, b) || addressed(b, a);
+}
+
 // Two names apart by their numbers alone ("Guard 1", "Guard 2") were numbered
 // to tell two people apart.
 export function numberedApart(a: string, b: string): boolean {
@@ -177,6 +209,12 @@ export function matchEntity(name: string, known: string[]): EntityMatch | null {
   for (const candidate of prepared) {
     if (shortFormMatch(tokens, candidate.tokens)) {
       return { name: candidate.original, tier: "short", needsConfirmation: true };
+    }
+  }
+
+  for (const candidate of prepared) {
+    if (addressMatch(tokens, candidate.tokens)) {
+      return { name: candidate.original, tier: "address", needsConfirmation: true };
     }
   }
 
