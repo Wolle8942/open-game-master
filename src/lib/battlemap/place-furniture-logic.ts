@@ -25,7 +25,9 @@ const rectangle = { x: z.number(), y: z.number(), w: z.number().positive(), h: z
 export const placeFurnitureSchema = z.object({
   // In squares of the board, fractions allowed. `turn`: the side the front
   // looks to, in quarter turns from the foot of the map: 1 right, 2 up, 3 left.
-  things: z.array(z.object({ kind: z.enum(FURNITURE_KINDS), ...rectangle, turn: z.number().int().min(0).max(3) })).max(FURNITURE_MAX),
+  // `lean`: how many degrees clockwise it is turned past that around its
+  // middle, known where the map was painted from a plan (place-plan-logic.ts).
+  things: z.array(z.object({ kind: z.enum(FURNITURE_KINDS), ...rectangle, turn: z.number().int().min(0).max(3), lean: z.number().min(-45).max(45).optional() })).max(FURNITURE_MAX),
   floors: z.array(z.object({ kind: z.enum(FLOOR_KINDS), ...rectangle })).max(FLOORS_MAX),
 });
 export type PlaceFurniture = z.infer<typeof placeFurnitureSchema>;

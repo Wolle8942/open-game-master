@@ -154,7 +154,9 @@ function promiseLine(quest: Quest, heroIds: readonly string[]): string {
 export function renderQuestsForPrompt(quests: Quest[], budget = 1_200, heroIds: readonly string[] = []): string {
   const lines: string[] = [];
   let used = 0;
-  for (const quest of quests) {
+  let unheard = false;
+  // The party's own first: a long plan never crowds them out of the budget.
+  for (const quest of [...quests].sort((a, b) => Number(a.visibility === "dm") - Number(b.visibility === "dm"))) {
     // A finished quest leaves the list once it has paid; one still owed for
     // stays, so the GM knows who owes it and that the server pays it.
     const pay = promiseLine(quest, heroIds);
@@ -170,8 +172,9 @@ export function renderQuestsForPrompt(quests: Quest[], budget = 1_200, heroIds: 
     }
     lines.push(line);
     used += line.length;
+    unheard ||= quest.visibility === "dm";
   }
-  return lines.length ? `Quests (the party's log; a ticked objective is done):\n${lines.join("\n")}` : "";
+  return lines.length ? `Quests (the party's log; a ticked objective is done${unheard ? "; [GM only]: unheard of, set_quest it when they take it on" : ""}):\n${lines.join("\n")}` : "";
 }
 
 // The open list is not the whole log. A settled quest named in the current

@@ -109,7 +109,9 @@ import { AddonBoardView, postTo, useAnchor } from "@/app/campaigns/[campaignId]/
 import { AddonViewSwitch, boardViewKey, useBoardView, useBoardViewOptions } from "@/app/campaigns/[campaignId]/AddonViewSwitch";
 import { createAnchorStore, type AnchorStore, type Anchor, type BoardActionMenu, type BoardHud, type BoardControl, type BoardPanel, type BoardControlId, type BoardLook, type CameraControl, type ViewCameraState } from "@/lib/addons/board-bridge";
 import { healthLabel } from "@/lib/battlemap/health-words";
+import { stageRowLabel, stageRowNote } from "@/lib/battlemap/zone-words";
 import { copyText } from "@/lib/clipboard";
+import { arrowSquare } from "@/lib/battlemap/hand-area";
 import { HAND_AIM_EVENT, HAND_TARGET_EVENT, HAND_BOARD_ACTION_EVENT, HAND_BOARD_STATUS_EVENT, HAND_BOARD_CONTROL_EVENT, HAND_BOARD_SURFACE_EVENT, type HandAimDetail, type HandBoardAction, type HandBoardStatus } from "@/lib/battlemap/hand-play";
 import { turnAndRoundWords, turnWords } from "@/lib/battlemap/turn-words";
 import { ENEMY_TURN_NAME } from "@/lib/dm/turn-owner";
@@ -388,6 +390,10 @@ export function BattleMapPanel({
   // A spell's area being aimed from the Hand or a console form, and the
   // notes a walk brought back.
   const areaAim = useAreaAim(view, canDirect, hover);
+  // The square the arrow keys last stepped to (onKeyDown below), said aloud:
+  // a pointer's squares are seen and would flood a screen reader.
+  const [keySquare, setKeySquare] = useState<{ x: number; y: number } | null>(null);
+  const aimKeysHint = areaAim.active ? t("Arrow keys on the board pick a square, Enter takes it.") : "";
   const moveNotes = useMoveNotes();
   // A walk, a long jump, or a walk dragging the creature held, the squares
   // the move still reaches, and the arc of a jump just made (BoardMoveModes.tsx).
@@ -554,6 +560,8 @@ export function BattleMapPanel({
     followTurn: followTurn && !canDirect,
     turnTile,
     closeTile,
+    figures: view.tokens,
+    own: (view.myTokenId && tokensById.get(view.myTokenId)) || null,
     remote: camera,
     onRemoteHandled: onCameraDone,
     isDirector: canDirect,
@@ -1347,7 +1355,7 @@ export function BattleMapPanel({
         setPairAskId(null);
         setTargeting(mode);
       },
-      mySheet && !scene ? boardHudGates(mySheet, encounter ?? null, { myTurn, currentName: view.currentTurnName }) : undefined,
+      mySheet && !scene ? boardHudGates(mySheet, encounter ?? null, { myTurn, currentName: view.currentTurnName }, t) : undefined,
       (reason) => setError(reason),
     );
     return [...(nativeHudSupported ? actions.map(action => action.disabled ? action : { ...action, onPick: () => {
@@ -1405,7 +1413,7 @@ export function BattleMapPanel({
   const battlefieldHud: BoardHud = {
     selection: selectedFigure && !selectedFigure.hidden ? {
       tokenId: selectedFigure.id, name: selectedFigure.name,
-      lines: [view.tokenHealth[selectedFigure.id] ? healthLabel(t, view.tokenHealth[selectedFigure.id]) : "", ...(selectedMount ? [[t("Riding {mount}", { mount: selectedMount.name }), ...(selectedMount.health ? [healthLabel(t, selectedMount.health)] : [])].join(" · ")] : []), ...(view.tokenConditions[selectedFigure.id] ?? []).map(entry => [entry.label, entry.rounds ? t("{rounds} rd", { rounds: entry.rounds }) : "", entry.note].filter(Boolean).join(" · ")),
+      lines: [view.tokenHealth[selectedFigure.id] ? healthLabel(t, view.tokenHealth[selectedFigure.id]) : "", ...(selectedMount ? [[t("Riding {mount}", { mount: selectedMount.name }), ...(selectedMount.health ? [healthLabel(t, selectedMount.health)] : [])].join(" · ")] : []), ...(view.tokenConditions[selectedFigure.id] ?? []).map(entry => [stageRowLabel(entry.label, t), entry.rounds ? t("{rounds} rd", { rounds: entry.rounds }) : "", entry.note ? stageRowNote(entry.note, t) : ""].filter(Boolean).join(" · ")),
         ...(selectedFigure.kind === "enemy" && view.edges?.[selectedFigure.refId] ? (() => {
           const edge = view.edges[selectedFigure.refId];
           return [edge.blocked ? t("No line of sight") : edge.cover ? t("Cover: +{ac} AC", { ac: edge.cover }) : "", edge.flanking ? t("Flanked: advantage in melee") : "", edge.hostileBeside && !edge.adjacent ? t("Ranged at disadvantage: enemy beside you") : ""];
@@ -1550,7 +1558,7 @@ export function BattleMapPanel({
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the board takes Tab so its pan and zoom keys can reach it
       tabIndex={0}
       role="group"
-      aria-label={t("Board view. Scroll or pinch to zoom, drag or use the arrow keys to pan, plus and minus to zoom, 0 to fit.")}
+      aria-label={aimKeysHint ? `${t("Board view")}. ${aimKeysHint}` : t("Board view. Scroll or pinch to zoom, drag or use the arrow keys to pan, plus and minus to zoom, 0 to fit.")}
       // A container, so the stage chrome sizes to the board it sits on (the
       // side panel, a phone, the enlarged dialog) and not to the window.
       // board-view (board.css) draws the ring that says the board has the
@@ -1563,6 +1571,25 @@ export function BattleMapPanel({
           event.preventDefault();
           void undoMove();
           return;
+        }
+        // While a square is asked for, the arrows walk it instead of the
+        // view and Enter takes it: a card that moves someone does not go
+        // without its square, so a keyboard has to reach one.
+        if (areaAim.active && event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          const next = arrowSquare(event.key, hover ?? myToken ?? { x: Math.floor(view.width / 2), y: Math.floor(view.height / 2) }, view);
+          if (next) {
+            event.preventDefault();
+            setHover(next);
+            setKeySquare(next);
+            // Zoomed in, the view follows the square rather than losing it.
+            if (!addonViewport && !cam.locked && cam.camera.zoom > 1) cam.centreOn(next);
+            return;
+          }
+          if ((event.key === "Enter" || event.key === " ") && hover) {
+            event.preventDefault();
+            handleTile(hover.x, hover.y);
+            return;
+          }
         }
         if (!addonViewport) { cam.frameProps.onKeyDown(event); return; }
         if (event.target !== event.currentTarget || cam.locked || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1763,6 +1790,7 @@ export function BattleMapPanel({
             boardWidth={view.width}
             boardHeight={view.height}
             round={view.round}
+            picking={areaAim.active}
             faceOf={faceOfToken}
           />
         ) : null}
@@ -1867,7 +1895,7 @@ export function BattleMapPanel({
             className="motion-press rounded-md border border-[rgba(107,99,148,0.5)] bg-[rgba(21,18,41,0.8)] px-2 py-0.5 text-[#aeaac6] hover:text-[#e9e6f4]"
           >
             {/* The size sits on a span: globals.css resets a button's own font. */}
-            <span className="font-code text-[11px]">esc</span>
+            <span className="font-code text-[11px]">{t("esc")}</span>
           </button>
         </div>
       ) : null}
@@ -1936,6 +1964,9 @@ export function BattleMapPanel({
       ) : null}
       </> : null}
       <span className="sr-only" aria-live="polite">
+        {areaAim.active && keySquare && hover === keySquare ? `(${keySquare.x}, ${keySquare.y})${areaAim.caught.length ? `: ${areaAim.caught.join(", ")}` : ""}` : ""}
+      </span>
+      <span className="sr-only" aria-live="polite">
         {!scene && view.currentTurnName ? (commanding ? t("{name}'s turn: your orders.", { name: view.currentTurnName }) : myTurn ? t("Your turn.") : view.currentTurnName === ENEMY_TURN_NAME ? t("The enemy's turn.") : t("{name}'s turn.", { name: view.currentTurnName })) : ""}
       </span>
     </div>
@@ -1966,6 +1997,7 @@ export function BattleMapPanel({
           moves={!canDirect && canMove && !areaAim.active ? moveView.moves : undefined}
           onMode={setMoveMode}
           areaHint={areaAim.hint}
+          keysHint={aimKeysHint}
           caught={areaAim.caught}
         />
         <p

@@ -1,6 +1,8 @@
 // Spell and class-feature cards for the Hand (docs/visual-overhaul-plan.md
 // 5.2): what a prepared spell or a limited-use feature costs, rolls and
 // spends, read from the same tables the cast and use_resource tools read.
+import { paidMoveAim } from "@/lib/battlemap/hand-paid-move";
+import { counterPaidMove } from "@/lib/srd/paid-move-rows";
 import { nameTables } from "@/lib/i18n/fr-tables";
 import { cardMetamagic } from "@/lib/dm/mt-srd-metamagic-logic";
 import { takesTheDead } from "@/lib/srd/dead-targets";
@@ -77,6 +79,7 @@ import {
   type SpellFact,
   failedSaveGate,
   rerollGate,
+  type HandBoardFacts,
 } from "@/lib/battlemap/hand-core";
 import { splitDamageExpression } from "@/lib/dm/aoe-parts";
 import { spellDamageRiders, type SpellDamageRiders } from "@/lib/srd/spell-damage-riders";
@@ -84,7 +87,7 @@ import type { ToolError } from "@/lib/dm/tool-errors";
 import type { StoredSpell } from "@/lib/srd/spell-storing";
 import { compareNames, textKey } from "@/lib/language/text-logic";
 import { featureSpellReachFeet } from "@/lib/dm/ar-wbf-bard-casting-logic";
-import { forPlayers } from "@/lib/language/player-text";
+import { forPlayers, withoutFieldNotes } from "@/lib/language/player-text";
 import { INFUSE_COUNTER, infusionPicks } from "@/lib/srd/infusion-picks";
 import { countersSpentByActions } from "@/lib/srd/action-cost";
 import { heldFeatureActions } from "@/lib/srd/workshop-actions";
@@ -478,7 +481,7 @@ export function spellCard(sheet: CharacterSheet, turn: HandTurn, riders: CombatR
         : slotPlan(sheet, name, facts, fact.level)
       : null;
   const asAttack = !stored && !beam && holdsCantripAttack(sheet);
-  if (asAttack && fact.level === 0 && cost === "action") notes.push("Extra Attack: this cantrip can take the place of one attack of your Attack action.");
+  if (asAttack && fact.level === 0 && cost === "action") notes.push(t("Extra Attack: this cantrip can take the place of one attack of your Attack action."));
   const charge = turnCharge({
     who: sheet.name,
     // Not a casting: charged as cast-repeat.ts charges it.
@@ -677,7 +680,8 @@ export function freeUseOf(sheet: CharacterSheet, name: string, facts: ReturnType
       const castAt = grant.castAt ?? facts?.level;
       // A cast priced in a shared pool (a monk's ki) says its price.
       if (uses && grant.cost && grant.counter) {
-        return { free: true, castAt, line: `${grant.cost} ${resourceName(grant.counter)}`, note: `No slot: ${grant.cost} ${resourceName(grant.counter)} a cast, ${uses.left} more until a ${grant.rest ?? "long"} rest.` };
+        const pool = resourceDisplayName(grant.counter, (t as { locale?: Locale }).locale ?? "en") ?? resourceName(grant.counter);
+        return { free: true, castAt, line: `${grant.cost} ${pool}`, note: t(grant.rest === "short" ? "No slot: {cost} {resource} a cast, {left} more until a short rest." : "No slot: {cost} {resource} a cast, {left} more until a long rest.", { cost: grant.cost, resource: pool, left: uses.left }) };
       }
       return uses
         ? { free: true, castAt, line: t("Free {left}/{max}", { left: uses.left, max: uses.max }), note: t("No slot: {left} of {max} free uses left until a {rest} rest.", { left: uses.left, max: uses.max, rest: t(grant.rest === "short" ? "short" : "long") }) }
@@ -690,7 +694,7 @@ export function freeUseOf(sheet: CharacterSheet, name: string, facts: ReturnType
   // A feat's free cast: at will (no counter), or a short or long rest's.
   const held = heldFreeCastId(sheet.features, facts?.name ?? name);
   if (held && freeCastRestOf(held) === "at will") {
-    return { free: true, castAt: facts?.level, line: "Free · at will" };
+    return { free: true, castAt: facts?.level, line: t("Free · at will") };
   }
   const id = held ?? freeCastResourceId(facts?.name ?? name);
   const state = sheet.resources?.[id];
@@ -757,7 +761,7 @@ function counterPick(def: ResourceDef, sheet: CharacterSheet, t: T = enT): HandC
   return { arg: "variant", label: t("Choose"), options: does.options.map((value) => pickOption(value, t)) };
 }
 
-export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, locale: Locale = "en"): HandCard[] {
+export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, locale: Locale = "en", board?: HandBoardFacts): HandCard[] {
   const derived = computeSheetDerived(sheet);
   // The card's dice read the character's proficiency bonus as the spend
   // does (resource-tools.ts): Healing Hands' d4s, a Chef's treat.
@@ -789,7 +793,7 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
     // A spend the server resolves is its own card, dealt here in its
     // counter's place (hand-subclass.ts counterSpendCards).
     if (playedAsSpendCard(sheet, def.displayName)) {
-      cards.push(...counterSpendCards(sheet, turn, def.displayName, t));
+      cards.push(...counterSpendCards(sheet, turn, def.displayName, t, board));
       continue;
     }
     // A spend of the counter's own name whose option is not chosen (an
@@ -873,7 +877,7 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
       dice = `+${damage}`;
       target = "enemy";
     }
-    const guidance = resourceGuidance(id, locale) ?? def.guidance;
+    const guidance = withoutFieldNotes(resourceGuidance(id, locale) ?? def.guidance);
     const name = resourceDisplayName(id, locale) ?? def.displayName;
     const picked = counterPick(def, sheet, t);
     const card: HandCard = {
@@ -926,11 +930,19 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
       ...(effect.kind === "inspire" && effect.othersOnly ? { othersOnly: true } : {}),
       // Hand of Ultimate Mercy returns the dead (src/lib/srd/dead-targets.ts).
       ...(takesTheDead({ counterId: id }) ? { takesTheDead: true } : {}),
+      // Terror of the Trade Winds: the spend refuses a creature that cannot
+      // see the holder (counter-saves.ts), so the chips leave it out.
+      ...((effect.kind === "aoe" || effect.kind === "enemy_save") && effect.seesHolder ? { sight: "seesHolder" as const } : {}),
       intent:
         cost === "reaction"
           ? { card: "reaction", feature: def.displayName }
           : { card: "feature", resourceId: id },
     };
+    // A counter that moves a creature picks it and its square on a live board
+    // (hand-paid-move.ts).
+    if (cost !== "reaction") {
+      Object.assign(card, paidMoveAim(counterPaidMove(def, derived.proficiencyBonus), { name: def.displayName }, board, t));
+    }
     cards.push(
       gated(
         card,
@@ -945,7 +957,7 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
           ? { reason: t("Action Surge is used once a turn; the other use waits for a later turn."), spent: true }
           : null,
         costGate(cost, turn, sheet, name, t),
-        id === "indomitable" ? failedSaveGate(def.displayName, turn) : null,
+        id === "indomitable" ? failedSaveGate(def.displayName, turn, t) : null,
         // What the counter's own row asks first (counter-rules.ts): Rage while
         // raging, Unearthly Recovery above half, a minute's work in a fight.
         gateOf(counterGate(def, sheet, inFightOf(turn))),

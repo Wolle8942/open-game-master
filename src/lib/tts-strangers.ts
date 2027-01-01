@@ -55,7 +55,7 @@ export function withStrangers(
     }
   }
   return {
-    lines: mergeLines(lines, found.map(({ line, heard }) => ({ line, speaker: heard.speaker }))),
+    lines: mergeLines(lines, found.map(({ line, nth, heard }) => ({ line, speaker: heard.speaker, ...(nth ? { nth } : {}) }))),
     // With this passage's words for them, for a voice not yet chosen.
     roster: [...roster, ...added.values()],
   };

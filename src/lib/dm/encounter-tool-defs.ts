@@ -60,7 +60,12 @@ export const startEncounterTool: ToolDef = {
           type: "array",
           items: { type: "string" },
           description:
-            "Too far to reach it in a few rounds, or unaware of it; behind a door is NOT absent. They roll no initiative and get no place in the order and no token until request_roll kind=initiative brings them in. Someone close but out of sight hears the fight, rolls initiative now and acts on their own turn. Omit it when everyone is near.",
+            "Party and NPCs too far off, unaware, or with no way through (barred, not just shut); [] if none. No initiative, token or harm until request_roll kind=initiative (an NPC: npc_state withParty true). Someone close but out of sight is NOT absent.",
+        },
+        behindDoor: {
+          type: "array",
+          items: { type: "string" },
+          description: "Those in the next room or below, behind a shut door or hatch they can open. They roll now, enter on their turn.",
         },
         ambush: {
           type: "string",
@@ -78,7 +83,12 @@ export const startEncounterTool: ToolDef = {
           type: "string",
           enum: sceneIds(),
           description:
-            "The map's ground, if not the place's own. Such as the road outside town for an ambush. Omit it and the map follows the place.",
+            "The map's ground, if not the place's own: the road outside town, say.",
+        },
+        stands: {
+          type: "array",
+          items: { type: "string" },
+          description: "Where the story has them: 'Mira behind counter', 'enemies at entrance'.",
         },
         distanceFeet: {
           type: "integer",
@@ -94,7 +104,7 @@ export const startEncounterTool: ToolDef = {
           type: "string",
           enum: ["ahead", "behind"],
           description:
-            "Against the travel formation: 'ahead' (the default) or 'behind'. The formation (GAME STATE) only places the party, with no surprise or bonus: ahead puts its front nearest them, behind its rear.",
+            "Against the travel formation: 'ahead' (the default) or 'behind'. It only places the party by its formation (GAME STATE): ahead puts its front nearest them, behind its rear.",
         },
         building: {
           type: "object",
@@ -107,11 +117,16 @@ export const startEncounterTool: ToolDef = {
               maximum: MAX_OPENINGS,
               description: "A door, then windows. At least 1. Default: 2. A window is seen and shot through, and only a flier or a jump crosses it.",
             },
+            outside: { type: "array", items: { type: "string" }, description: "Who of the party's side is outside too." },
           },
           required: ["enemySide"],
         },
       },
-      required: ["enemies"],
+      // absent is asked for every time: left optional, a narrator who had just
+      // told of a hero shut in the cellar fielded them in the hall all the same
+      // (issue 1787). behindDoor beside it, so a door is not taken for a wall.
+      // A call without them still runs, with everyone there.
+      required: ["enemies", "absent", "behindDoor"],
     },
   },
 };

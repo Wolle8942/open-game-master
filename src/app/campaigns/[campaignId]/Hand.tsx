@@ -4,12 +4,12 @@ import { refusalWhileTold } from "@/app/campaigns/[campaignId]/outcomeHold";
 import { borrowerReactors, companionReactors, gmTurnCompanion, gmTurnDominated, initiativeCharacter, offTurnReactors, selectedCharacter } from "@/lib/player-characters";
 
 import { ChevronDown, CircleHelp, SlidersHorizontal } from "lucide-react";
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, Dispatch, RefObject, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@/lib/cn";
 import { useLocale, useT, useTp } from "@/lib/locale";
-import { castRefusalLine } from "@/lib/battlemap/cast-refusal-words";
+import { castRefusalLine } from "@/lib/i18n/line-readers";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { askConcentrationSwap, isConcentrationQuestion } from "@/components/concentration-prompt";
 import type { ConcentrationSwap } from "@/lib/dm/concentration-confirm-logic";
@@ -29,7 +29,7 @@ import { HandSuggestButton, readFightPicks } from "@/app/campaigns/[campaignId]/
 import { HandSuggestContext } from "@/app/campaigns/[campaignId]/HandSuggestMarks";
 import { useHints } from "@/lib/hints-pref";
 import { useSuggest } from "@/app/campaigns/[campaignId]/useSuggest";
-import { deadAllyTargets, handTargets } from "@/app/campaigns/[campaignId]/handTargets";
+import { deadAllyTargets, handTargets, statBlockTargets } from "@/app/campaigns/[campaignId]/handTargets";
 import { useHandCoversBoard, usePhone, useSmallPhone } from "@/app/campaigns/[campaignId]/useDocked";
 import { holdPendingCards, useHandChoices, useHandPending } from "@/app/campaigns/[campaignId]/useHandChoices";
 import { deriveHand, waitingHand, type HandCard, type HandGearContext } from "@/lib/battlemap/hand";
@@ -541,7 +541,9 @@ function HandInner({
   // group or the other cards open, the Hand being customized, its help asked
   // for), which keeps it out, and whether it is still the drawer's.
   const beatEnd = useRef({ busy: false, drawer: false });
-  useEffect(() => {
+  // In the layout phase, so the flush that clears a played card writes it too: a
+  // passive effect came after the beat's end when both timers were due at once.
+  useLayoutEffect(() => {
     beatEnd.current = { busy: Boolean(pickedId || readId || openGroupId || moreOpen || arranging || tutorialAsked), drawer };
   }, [pickedId, readId, openGroupId, moreOpen, arranging, tutorialAsked, drawer]);
   const showTutorial = !boardNative && !collapsed && (tutorialAsked || (tutorialFinished === false && myTurn));
@@ -565,6 +567,7 @@ function HandInner({
   // A card that takes the dead (Revivify, Hand of Ultimate Mercy) is aimed at
   // them alone (src/lib/srd/dead-targets.ts).
   const deadTargets = useMemo(() => deadAllyTargets(sheets, sheet?.id, encounter.sides), [sheets, sheet?.id, encounter.sides]);
+  const rowTargets = useMemo(() => statBlockTargets(encounter.enemies), [encounter.enemies]);
   // A redirect's creature may be friend or foe, the acting hero too when the
   // card is another hero's (reactionPicks leaves out the holder and the attacker).
   const redirects = picked?.pickWithin !== undefined || picked?.pickOf !== undefined;
@@ -581,8 +584,8 @@ function HandInner({
   // Everyone a card could be aimed at; which of them a given card is offered
   // is cardTargets' to say (hand-suggest.ts), for the aim bar and for Suggest.
   const pools = useMemo<AimPools<HandTargetChip>>(
-    () => ({ enemies: enemyTargets, party: partyTargets, dead: deadTargets, feet: ownFeet }),
-    [enemyTargets, partyTargets, deadTargets, ownFeet],
+    () => ({ enemies: enemyTargets, party: partyTargets, dead: deadTargets, rows: rowTargets, feet: ownFeet }),
+    [enemyTargets, partyTargets, deadTargets, rowTargets, ownFeet],
   );
   const offered = useMemo<HandTargetChip[]>(() => {
     if (fixedChip) return [fixedChip];
@@ -1001,7 +1004,7 @@ function HandInner({
       const choices = handBoardChoices(cards, boardChoices, t);
       return {
         title: attack ? t("Choose an attack") : t("Choose a spell"),
-        lines: [...(choices.length ? [] : [attack ? "No attacks are available right now." : "No spells are available right now."]), ...(notice ? [notice] : [])],
+        lines: [...(choices.length ? [] : [attack ? t("No attacks are available right now.") : t("No spells are available right now.")]), ...(notice ? [notice] : [])],
         controls: [...choices.map(({ label, cards }): BoardControl => ({
           id: "hand-card", label, disabled: null,
           options: cards.map(card => ({

@@ -106,17 +106,19 @@ export function imageEditsReady(
   return settings.imageBackend === "openai" ? openAiEditsReady(settings) : settings.imageBackend === "harness" && harnessEditsReady();
 }
 
-// A picture this server painted, changed as the prompt says. Asks the same
+// A picture this server painted, changed as the prompt says, or one it drew
+// itself for the painter to work from (`drawing`: a place's ground plan,
+// src/lib/dm/place-plan.ts). Asks the same
 // leave of the shared-host policy as a new picture and is counted the same.
 export async function editStoryImage(
   settings: StorySettings,
-  options: { source: Pick<GeneratedImage, "url">; prompt: string; mode: ImageMode; aspect: AspectPreset; negative?: string },
+  options: ({ source: Pick<GeneratedImage, "url">; drawing?: undefined } | { drawing: Buffer; source?: undefined }) & { prompt: string; mode: ImageMode; aspect: AspectPreset; negative?: string },
 ): Promise<GeneratedImage> {
   if (!imageEditsReady(settings)) {
     throw new Error("This campaign's picture backend cannot change a picture.");
   }
   // Only a picture of our own making is ever sent anywhere.
-  if (!isGeneratedImagePath(options.source.url)) {
+  if (options.source && !isGeneratedImagePath(options.source.url)) {
     throw new Error("Only a picture this server painted can be changed.");
   }
   const backend = settings.imageBackend === "harness" ? "harness" : settings.imageBackend === "comfyui" ? "comfyui" : "openai";
@@ -126,7 +128,7 @@ export async function editStoryImage(
     throw new PaidAiRefusedError("images");
   }
   const started = Date.now();
-  const source = readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", options.source.url));
+  const source = options.drawing ?? readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", options.source.url));
   const request = { prompt: options.prompt, mode: options.mode, aspect: options.aspect, source };
   const image = await (backend === "harness"
     ? generateHarnessImage({ ...request, negative: options.negative })

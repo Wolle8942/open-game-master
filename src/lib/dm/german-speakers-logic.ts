@@ -11,7 +11,7 @@
 // narrator's. Pure.
 
 import { germanSays } from "@/lib/dm/delivery-german-logic";
-import { quotedLines, storedSpeaker, type Speaker, type SpokenLine } from "@/lib/dm/speech";
+import { quotedLines, spokenKey, storedSpeaker, type Speaker, type SpokenLine } from "@/lib/dm/speech";
 import { LEAD, nameAt, sentencesOf, speakerMatchers, written, type Reading } from "@/lib/dm/speech-prose";
 import { genderMark, type GenderMark } from "@/lib/gender";
 import { commonWords, namesPattern, textKey, words as wordsOf } from "@/lib/language/text-logic";
@@ -209,6 +209,19 @@ function pronounInside(sentence: string): "er" | "sie" | null {
 
 const INTRODUCED = /(?:\b[Ii]ch bin|\b[Ii]ch heiße|[Mm]ein Name ist|[Nn]ennt mich|[Mm]an nennt mich)\s+((?:\p{Lu}[\p{L}’'-]+)(?:\s+\p{Lu}[\p{L}’'-]+){0,2})/u;
 
+// The pronoun of a line's own tag: "sagt auch er", "fragt sie leise". Null
+// for "rufen sie", who are several.
+function pronounOfTag(after: string): "er" | "sie" | null {
+  const tag = /^\s*[,–—-]?\s*(\p{Ll}+)\s+(?:(?!(?:der|die|das|ein|eine)\s)\p{Ll}+\s+){0,3}?(er|sie)(?!\p{L})/u.exec(after);
+  // Whatever word follows a line and stands before "er" is its verb, known or
+  // not, unless it opens a clause of its own.
+  return tag && !NO_VERB.test(tag[1]) && !/^wo/u.test(tag[1]) && !(tag[2] === "sie" && /en$/u.test(tag[1])) ? (tag[2] as "er" | "sie") : null;
+}
+
+// A word quoted inside a sentence that says nothing aloud: "Pike hat bei
+// „Fass“ gelacht."
+const quotesAWord = (lead: string) => /[\p{L}\d]\s*$/u.test(lead) && !wordsOf(lead).some((word) => germanSays(word));
+
 // The name somebody gives as their own, without the title before it.
 function introducedName(line: string): string {
   const parts = (INTRODUCED.exec(line)?.[1] ?? "").split(/\s+/).filter(Boolean);
@@ -218,12 +231,58 @@ function introducedName(line: string): string {
   return parts.join(" ");
 }
 
+type Said = { line: string; nth: number; times: number; spoken: SpokenLine | undefined; heard: Heard | null };
+
+// The lines nobody is on record for, with who says them.
 export function germanSpeakers(
   text: string,
   lines: readonly SpokenLine[],
   people: readonly KnownPerson[],
   memory: SpeakerMemory,
-): Array<{ line: string; heard: Heard }> {
+): Array<{ line: string; nth?: number; heard: Heard }> {
+  return readPassage(text, lines, people, memory, false).flatMap(({ line, nth, times, spoken, heard }) =>
+    spoken || !heard || heard.speaker.kind === "pc" ? [] : [{ line, ...(times > 1 ? { nth } : {}), heard }],
+  );
+}
+
+// The lines a model's reading found, held to the prose where that is plainer:
+// a tag that says "er" means somebody just mentioned, so a line given to a
+// person the paragraph never brings up is the one it can mean, or nobody's
+// when it may be several. And the same words said by two people are each
+// one's own, which a line kept by its words alone could not tell.
+export function germanLines(text: string, lines: readonly SpokenLine[], people: readonly KnownPerson[]): SpokenLine[] {
+  const said = readPassage(text, lines, people, newSpeakerMemory(), true);
+  const same = (one: Speaker | undefined, other: Speaker | undefined) => (one && other ? (one.id || textKey(one.name)) === (other.id || textKey(other.name)) : one === other);
+  const byWords = new Map<string, Array<{ quote: Said; speaker: Speaker | undefined }>>();
+  for (const quote of said) {
+    const { spoken, heard } = quote;
+    // A stranger by role has no face to keep: the voices find them again.
+    const kept = heard && !heard.role && heard.speaker.kind !== "pc" ? heard.speaker : undefined;
+    const speaker = spoken && (!heard || !same(spoken.speaker, heard.speaker)) ? kept : spoken?.speaker;
+    const key = spokenKey(quote.line);
+    byWords.set(key, [...(byWords.get(key) ?? []), { quote, speaker }]);
+  }
+  const done = new Set<string>();
+  return lines.flatMap((entry) => {
+    const quotes = byWords.get(spokenKey(entry.line));
+    // Words two people of one reading were given are settled once.
+    if (!quotes || quotes.every(({ quote, speaker }) => quote.spoken === entry && speaker === entry.speaker)) {
+      return [entry];
+    }
+    const key = spokenKey(entry.line);
+    if (done.has(key)) {
+      return [];
+    }
+    done.add(key);
+    const [first] = quotes;
+    const once = (speaker: Speaker | undefined, nth?: number): SpokenLine[] => (speaker ? [{ ...entry, speaker, ...(nth ? { nth } : {}) }] : []);
+    return quotes.every(({ speaker }) => same(speaker, first.speaker)) ? once(first.speaker) : quotes.flatMap(({ quote, speaker }) => once(speaker, quote.nth));
+  });
+}
+
+// Every quote of a passage in order, with who says it. `check` holds the
+// lines' own speakers to the prose (germanLines); without it they stand.
+function readPassage(text: string, lines: readonly SpokenLine[], people: readonly KnownPerson[], memory: SpeakerMemory, check: boolean): Said[] {
   const reading: Reading = { matchers: speakerMatchers([...people]), common: commonWords([text]), englishPronouns: false };
   // "Maras Hand", "Silas’ Blick": each listed name as somebody's own.
   const owners = reading.matchers.map(({ speaker, short }) => {
@@ -465,11 +524,15 @@ export function germanSpeakers(
     return personAt(rest, sameParagraph, germanSays(verb[1])) ?? "nobody";
   }
 
-  const out: Array<{ line: string; heard: Heard }> = [];
+  const out: Said[] = [];
   const voices = new Set<Heard>();
   const quotes = quotedLines(text, lines);
+  const counted = new Map<string, number>();
+  const timesOf = (words: string) => quotes.filter((quote) => spokenKey(quote.words) === spokenKey(words)).length;
   let cursor = 0;
   let quotedParagraph = -1;
+  // Whose line the prose took back last, in which paragraph.
+  let taken: { from: Heard; at: number } | null = null;
   quotes.forEach(({ start, end, words, spoken }, index) => {
     const paragraph = text.lastIndexOf("\n", start - 1) + 1;
     // The paragraphs before this one, for who is around and who was last met.
@@ -490,6 +553,14 @@ export function germanSpeakers(
       subject = null;
     }
     enter(paragraph);
+    const nth = (counted.get(spokenKey(words)) ?? 0) + 1;
+    counted.set(spokenKey(words), nth);
+    const times = timesOf(words);
+    // Read past, as part of the sentence it stands in.
+    if (!spoken && quotesAWord(text.slice(cursor, start))) {
+      out.push({ line: words, nth, times, spoken, heard: null });
+      return;
+    }
     const before = text.slice(cursor, start);
     const lineEnd = text.indexOf("\n", end);
     const next = quotes[index + 1]?.start ?? text.length;
@@ -502,6 +573,8 @@ export function germanSpeakers(
       who = about(sentence.text, true);
       subject = who ?? subject;
     }
+    // Whoever the line's own words could point back to.
+    const near = new Set([...here.met, ...(text.slice(paragraph, start).trim() ? [] : justBefore)]);
     // A note, a sign, a letter: nobody says it, whoever spoke last.
     const leadIn = sentences.at(-1)?.text ?? (second ? "" : (sentencesOf(text.slice(0, paragraph)).at(-1)?.text.trimEnd() ?? ""));
     const isWritten = WRITTEN_AFTER.test(after) || (sentences.length ? leadsToWriting(leadIn, who) : leadIn.endsWith(":") && leadsToWriting(leadIn, told));
@@ -520,7 +593,38 @@ export function germanSpeakers(
       who = second ? previous : (beat ?? (after.trim() ? null : told));
     }
     if (spoken) {
-      who = meetNamed(spoken.speaker);
+      const pointed = who;
+      const given = heardAs(spoken.speaker);
+      const others = [...near].filter((heard) => heard.speaker.kind !== "pc");
+      const pronoun = pronounOfTag(after);
+      const may = others.filter((heard) => !heard.pronoun || heard.pronoun === pronoun || (pronoun === "sie" && heard.gender === "f"));
+      const inTag = check && tag ? mentions(sentencesOf(after)[0]?.text ?? "") : [];
+      const someone = pointed && pointed.speaker.kind !== "pc" ? pointed : null;
+      // "krächzt er zu Pike", "sagst du zu Pike": the one spoken to.
+      const spokenTo = pointed !== given && inTag.includes(given) && (pronoun !== null || pointed !== null || /^\s*[,–—-]?\s*\p{Ll}+\s+(?:du|ihr|ich|wir)(?!\p{L})/u.test(after));
+      // The words since the last line, without its own tag.
+      const since = second && /^[\s,–—-]*\p{Ll}/u.test(before) ? before.slice(sentencesOf(before)[0]?.text.length ?? 0) : before;
+      // Read as one voice with a line that was not theirs, and not brought up
+      // since.
+      const carried = taken?.from === given && taken.at === paragraph && pointed !== given && !inTag.includes(given) && !mentions(since).includes(given);
+      if (!check) {
+        who = meet(given);
+      } else if (spokenTo || carried) {
+        const left = may.filter((heard) => heard !== given);
+        who = someone ?? (pronoun && !pointed && left.length === 1 ? left[0] : null);
+      } else if (spoken.speaker.kind === "pc") {
+        who = meet(given);
+      } else if (times > 1 && someone) {
+        who = someone;
+      } else if (!pronoun || near.has(given) || !may.length) {
+        who = meet(given);
+      } else {
+        // The storyteller speaks for no player, so "er" is somebody else.
+        who = someone ?? (may.length === 1 ? may[0] : null);
+      }
+      if (check && who !== given) {
+        taken = { from: given, at: paragraph };
+      }
     }
     if (who?.role) {
       const name = introducedName(words);
@@ -540,10 +644,8 @@ export function germanSpeakers(
     if (who) {
       voices.add(meet(who));
       subject = who;
-      if (!spoken && who.speaker.kind !== "pc") {
-        out.push({ line: words, heard: who });
-      }
     }
+    out.push({ line: words, nth, times, spoken, heard: who });
     previous = who;
     quotedParagraph = paragraph;
     cursor = end;
@@ -552,7 +654,5 @@ export function germanSpeakers(
     about(sentence.text, false);
   }
   memory.last = voices.size ? [...voices] : memory.last;
-  // A line two people say in one passage is told apart by nothing the voices
-  // have: it stays the narrator's.
-  return out.filter((entry) => out.every((other) => other.line !== entry.line || other.heard === entry.heard));
+  return out;
 }

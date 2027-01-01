@@ -3,6 +3,7 @@ import { textKey } from "@/lib/language/text-logic";
 import { getDatabase, nowIso, parseJson } from "@/lib/db/core";
 import { parseNpcState, partyFollowers } from "@/lib/dm/npc-state-logic";
 import { samePlaceName } from "@/lib/overworld/place-name-logic";
+import { translatedPlaceName } from "@/lib/overworld/place-name-pairs";
 import { placeTree } from "@/lib/overworld/places";
 import type { GeneratedImage } from "@/lib/types";
 import type { Scenery } from "@/lib/scene/scenery-logic";
@@ -137,8 +138,10 @@ export function getLocationByName(campaignId: string, name: string): CampaignLoc
   }
   // Then by a name that only leaves out, or adds, what kind of place it is
   // (place-name-logic.ts): "the third lamp" is the "Tower of the Third Lamp" on
-  // record. One place only.
-  const loose = [...new Set(names.filter((entry) => samePlaceName(entry.name, name)).map((entry) => entry.location))];
+  // record; or by the name another language's books give it
+  // (place-name-pairs.ts): "Waterdeep" is the "Tiefwasser" on record. One
+  // place only.
+  const loose = [...new Set(names.filter((entry) => samePlaceName(entry.name, name) || translatedPlaceName(entry.name, name)).map((entry) => entry.location))];
   return loose.length === 1 ? loose[0] : null;
 }
 
@@ -266,6 +269,14 @@ export function updateCurrentLocationDetails(
       current.id,
     );
   return getLocation(current.id);
+}
+
+// Some of the party stand there while the scene is elsewhere, so it is no
+// place they have only heard of; or nobody ever stood there after all
+// (src/lib/dm/place-correction.ts).
+export function markLocationVisited(locationId: string, visited = true): CampaignLocation | null {
+  getDatabase().prepare(`UPDATE locations SET visited = ?, updated_at = ? WHERE id = ?`).run(visited ? 1 : 0, nowIso(), locationId);
+  return getLocation(locationId);
 }
 
 // A place the party has not been to yet: named on the map, unvisited, and
@@ -522,9 +533,14 @@ export function setMapScenery(campaignId: string, url: string, scenery: Scenery 
   noteOnMap(campaignId, url, { scenery });
 }
 
+// What it shows beyond the words it was painted from.
+export function setMapWords(campaignId: string, url: string, prompt: string): void {
+  noteOnMap(campaignId, url, { prompt });
+}
+
 // Something read off a map, kept on every copy of that map the campaign has.
 // Not a change to the places, so nothing is announced.
-function noteOnMap(campaignId: string, url: string, read: Pick<GeneratedImage, "board" | "scenery">): void {
+function noteOnMap(campaignId: string, url: string, read: Partial<Pick<GeneratedImage, "board" | "scenery" | "prompt">>): void {
   const noted = (image: GeneratedImage) => (image.url === url ? { ...image, ...read } : image);
   for (const place of listLocations(campaignId)) {
     const kept = listKeptMaps(place.id);
@@ -664,7 +680,7 @@ export function setLocationLayout(locationId: string, layoutDescription: string)
 // is now (npc_state, src/lib/dm/npc-state-logic.ts): their place follows on
 // every move, so a man tied on the cart is never left "at the mill" in the
 // record. Raw rows, not src/lib/db/npcs.ts, which this module must not pull in.
-function followParty(campaignId: string, place: string, from: string[] | null) {
+export function followParty(campaignId: string, place: string, from: string[] | null) {
   if (from && !from.length) {
     return;
   }

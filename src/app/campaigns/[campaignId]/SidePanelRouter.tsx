@@ -34,6 +34,7 @@ import type {
 } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import type { CampaignMember } from "@/lib/campaign-types";
 import type { PartyState } from "@/lib/dm/party-logic";
+import { correctionPeople } from "@/app/campaigns/[campaignId]/place-correction-logic";
 import { allDelegations, type DmCover } from "@/lib/dm/delegation";
 import type { Floor } from "@/lib/db/campaigns";
 import type { Chapter } from "@/lib/db/chapters";
@@ -752,8 +753,10 @@ export function SidePanelRouter({
         <MapPanel
           campaignId={campaignId}
           locations={locations}
-            steersStory={seesGmSide}
-            runsTable={runsTable}
+          steersStory={seesGmSide}
+          runsTable={runsTable}
+          correctsPlace={runsTable}
+          splitPeople={correctionPeople(sheets, campaign?.party, campaign?.gameSettings?.multiCharacter, (userId) => members.find((member) => member.userId === userId)?.activeCharacterId)}
           mediaStatus={mediaStatus}
           genre={campaign?.gameSettings?.genre}
           scene={scene ?? null}
@@ -845,7 +848,7 @@ export function SidePanelRouter({
           ) : storySection === "sessions" ? (
             <SessionsPanel campaignId={campaignId} steersStory={steersStory} />
           ) : storySection === "quests" ? (
-            <QuestsPanel campaignId={campaignId} steersStory={seesGmSide} refreshKey={questsVersion} storyVersion={storyVersion} />
+            <QuestsPanel campaignId={campaignId} steersStory={runsTable} seesGmSide={seesGmSide} aiTable={!humanDmTable} refreshKey={questsVersion} storyVersion={storyVersion} />
           ) : storySection === "timeline" ? (
             <TimelinePanel campaignId={campaignId} refreshKey={`${chapters.length}:${facts.length}:${questsVersion}`} />
           ) : storySection === "transcript" ? (

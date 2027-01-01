@@ -30,6 +30,7 @@ export default function MultiContentPicker({
   selectedNames = [],
   onAdd,
   renderMeta,
+  hide,
 }: {
   kind: "spells" | "items" | "feats";
   extraParams?: Record<string, string>;
@@ -38,13 +39,16 @@ export default function MultiContentPicker({
   selectedNames?: string[];
   onAdd: (entries: MultiPick[]) => void;
   renderMeta?: (entry: PickerEntry) => string;
+  // Rows the caller does not offer here, left out of the list.
+  hide?: (entry: PickerEntry) => boolean;
 }) {
   const t = useT();
   const tp = useTp();
   const locale = useLocale();
   const officialOnly = useOfficialOnly();
-  const { query, setQuery, results, setResults, open, setOpen, loading, unavailable, packMissing, failed, unadmitted } =
+  const { query, setQuery, results: found, setResults, open, setOpen, loading, unavailable, packMissing, failed, unadmitted } =
     useContentSearch(kind, officialOnly ? { ...extraParams, official: "1" } : extraParams);
+  const results = hide ? found.filter((entry) => !hide(entry)) : found;
   const [pending, setPending] = useState<MultiPick[]>([]);
   const container = useRef<HTMLDivElement>(null);
 

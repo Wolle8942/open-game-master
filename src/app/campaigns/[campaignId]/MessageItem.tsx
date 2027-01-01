@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 import { encodeImageForUpload } from "@/lib/image-encode";
 import { ui } from "@/lib/ui";
 import { haltedTurnPrefix, type CampaignMember } from "@/lib/campaign-types";
-import { isOocAnswer } from "@/lib/dm/ooc-question";
+import { isOocAnswer, isPrologue } from "@/lib/dm/ooc-question";
 import type { CastMember } from "@/lib/dm/cast";
 import type { CampaignMessage } from "@/lib/db/messages";
 import type { StoredRoll } from "@/lib/db/rolls";
@@ -413,7 +413,7 @@ export const MessageItem = memo(function MessageItem({
     // Reroll takes: the counter only appears once a second one exists.
     const variants = message.variants ?? [];
     const variantIndex = message.variantIndex ?? 0;
-    const title = message.speaker ? t("{name}, through the GM", { name: message.speaker.name }) : t("Game Master");
+    const title = message.speaker ? t("{name}, through the GM", { name: message.speaker.name }) : isPrologue(message) ? t("Prologue") : t("Game Master");
     return (
       <div
         className={cn("session-dm group", !streamed && "animate-fade-up")}
@@ -587,7 +587,9 @@ export const MessageItem = memo(function MessageItem({
                       src={location.mapImage.url}
                       alt={t("Map of {name}", { name: location.name })}
                       caption={location.name}
-                      className="max-h-96 rounded-xl border border-stone-800"
+                      map
+                      frameClassName="w-full"
+                      className="max-h-96 w-full rounded-xl border border-stone-800"
                     />
                     <figcaption className="mt-1 text-xs text-stone-500">
                       {location.name}

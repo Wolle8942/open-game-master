@@ -2,6 +2,7 @@
 
 import { EmptyState } from "@/components/EmptyState";
 import * as Dialog from "@radix-ui/react-dialog";
+import { MapPicture } from "@/components/ui/MapPicture";
 import { returnFocus } from "@/components/ui/return-focus";
 import { Images, ImageOff, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,8 @@ import { KitButton, PanelError, RowMenu } from "./PanelKit";
 import { SkyLayer } from "@/components/SkyLayer";
 import { TheatreInserts } from "@/app/campaigns/[campaignId]/TheatreInserts";
 import { MapVersionsDialog, useMapVersions } from "@/app/campaigns/[campaignId]/MapVersionsDialog";
+import { PlaceCorrectionDialog } from "@/app/campaigns/[campaignId]/PlaceCorrectionDialog";
+import type { CorrectionPerson } from "@/app/campaigns/[campaignId]/place-correction-logic";
 import { PlacePartOfDialog } from "@/app/campaigns/[campaignId]/PlacePartOfDialog";
 import { PlaceRealmDialog } from "@/app/campaigns/[campaignId]/PlaceRealmDialog";
 import { PlaceStateDialog } from "@/app/campaigns/[campaignId]/PlaceStateDialog";
@@ -29,7 +32,7 @@ import type { CastMember } from "@/lib/dm/cast";
 import type { Speaker } from "@/lib/dm/speech";
 import type { SceneState } from "@/lib/scene/state";
 import { mapPlaceholder } from "@/lib/placeholders";
-import { offersImages, useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import type {
   CampaignLocation,
   MediaStatus,
@@ -51,11 +54,18 @@ import type {
 // On a table that spans several realms (issue 1352) the list is grouped by
 // realm, and whoever runs the story can move a place to another realm's map
 // from the same menu.
+//
+// Whoever steers the story also says where the party really is when the
+// record has it wrong (issue 1630): the charted area it is at, or another
+// place by name. A lead who plays unspoiled gets that too, with none of the
+// menu above, since it answers with nothing the party does not know.
 export function MapPanel({
   campaignId,
   locations,
   steersStory,
   runsTable,
+  correctsPlace = false,
+  splitPeople = [],
   mediaStatus = {},
   genre,
   scene = null,
@@ -69,6 +79,9 @@ export function MapPanel({
   // Holds behind the spoiler shield too, where steersStory does not: a map
   // of a place the party has been to may be redrawn from there.
   runsTable: boolean;
+  correctsPlace?: boolean;
+  // The party while it is split up (place-correction-logic.ts).
+  splitPeople?: readonly CorrectionPerson[];
   mediaStatus?: Record<string, MediaStatus>;
   // The table's setting, for the stand-in plate an unmapped area shows.
   genre?: string | null;
@@ -110,8 +123,15 @@ export function MapPanel({
   const [regenerateError, setRegenerateError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const canPaint = offersImages(useCapabilities());
+  const capabilities = useCapabilities();
+  const canPaint = offersImages(capabilities);
   const mayRedraw = canPaint && runsTable;
+  const corrects = correctsPlace && hostOffers(capabilities, "placeCorrection");
+  // A party that is split up is in several places, so its corrections say who.
+  const split = splitPeople.length > 0;
+  // The place the correction was opened for, kept while the dialog closes;
+  // null asks for a name.
+  const [correcting, setCorrecting] = useState<{ place: { id: string; name: string; isCurrent: boolean } | null; open: boolean }>({ place: null, open: false });
   const realms = useRealms(campaignId, realmsKey)?.realms ?? [];
   const severalRealms = spansRealms(realms);
   // The area the "Which realm" picker was opened for, held by id as below.
@@ -235,9 +255,31 @@ export function MapPanel({
     }
   }
 
+  const correctionDialog = corrects ? (
+    <PlaceCorrectionDialog
+      key={correcting.place?.id ?? "named"}
+      campaignId={campaignId}
+      place={correcting.place}
+      people={splitPeople}
+      storyAt={current?.name ?? ""}
+      open={correcting.open}
+      onOpenChange={(open) => setCorrecting((now) => ({ ...now, open }))}
+      onCorrected={() => setSelectedId(null)}
+    />
+  ) : null;
+  const elsewhereButton = corrects ? (
+    <KitButton onClick={() => setCorrecting({ place: null, open: true })} title={t("For when the map has the party in the wrong place")} data-place-correction="named">
+      <GameIcon icon={{ kind: "glyph", key: "system-region" }} size="size-4" /> {!current ? t("Say where the party is") : split ? t("Someone is somewhere else") : t("The party is somewhere else")}
+    </KitButton>
+  ) : null;
+
   if (!locations.length) {
     return (
-      <EmptyState size="sm" art="map" title={canPaint ? t("No areas charted yet. Maps appear as the party explores.") : t("No areas charted yet. Areas appear as the party explores, and the GM can upload a map for each.")} />
+      <div className="space-y-3">
+        <EmptyState size="sm" art="map" title={canPaint ? t("No areas charted yet. Maps appear as the party explores.") : t("No areas charted yet. Areas appear as the party explores, and the GM can upload a map for each.")} />
+        {elsewhereButton ? <div className="text-center">{elsewhereButton}</div> : null}
+        {correctionDialog}
+      </div>
     );
   }
 
@@ -259,6 +301,11 @@ export function MapPanel({
     : [];
 
   // Everything the header's buttons do, for the kebab and a right-click.
+  const hereLabel = split ? t("Who is here") : t("The party is here");
+  const hereItem: ContextMenuItem[] =
+    corrects && shown && (split || !shown.isCurrent)
+      ? [{ id: "party-here", label: hereLabel, glyph: "system-region", separated: steersStory, onSelect: () => setCorrecting({ place: { id: shown.id, name: shown.name, isCurrent: shown.isCurrent }, open: true }) }]
+      : [];
   const mapItems: ContextMenuItem[] =
     shown && steersStory
       ? [
@@ -270,10 +317,12 @@ export function MapPanel({
           { id: "part-of", label: parentOfShown ? t("Part of another place") : t("Part of a bigger place"), glyph: "system-region", onSelect: () => setFilingId(shown.id) },
           ...(severalRealms ? [{ id: "realm", label: t("Move to another realm"), glyph: "system-world", onSelect: () => setMovingId(shown.id) }] : []),
           ...(placeStates?.canChange ? [{ id: "state", label: t("What has happened here"), glyph: "system-factions", onSelect: () => setStatingId(shown.id) }] : []),
+          ...hereItem,
         ]
       : [
           ...(shown?.mapImage ? [{ id: "enlarge", label: t("Enlarge the map"), glyph: "ui-zoom" as const, onSelect: () => setEnlarged(true) }] : []),
           ...(shown ? [...redrawItem, ...versionsItem] : []),
+          ...hereItem,
         ];
 
   // One row of the area list: a place, or a part indented under its place.
@@ -427,14 +476,7 @@ export function MapPanel({
             >
               {/* The slow drift and the sky's tint over the scene art: the
                   animated scene without a video asset. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={variantUrl(shown.mapImage.url, 1024)}
-                alt={t("Map of {name}", { name: shown.name })}
-                loading="lazy"
-                decoding="async"
-                className="ken-burns w-full"
-              />
+              <MapPicture lazy src={variantUrl(shown.mapImage.url, 1024)} alt={t("Map of {name}", { name: shown.name })} className="ken-burns w-full" />
               <SkyLayer scene={scene} mode="art" />
               {inserts ? <TheatreInserts speakers={inserts.speakers} cast={inserts.cast} messageId={inserts.messageId} /> : null}
             </button>
@@ -476,6 +518,11 @@ export function MapPanel({
           {shown.layoutDescription ? (
             <p className="mt-1.5 text-xs leading-5 text-stone-400">{shown.layoutDescription}</p>
           ) : null}
+          {corrects && (split || !shown.isCurrent) ? (
+            <KitButton onClick={() => setCorrecting({ place: { id: shown.id, name: shown.name, isCurrent: shown.isCurrent }, open: true })} title={t("For when the map has the party in the wrong place")} className="mr-1.5 mt-1.5" data-place-correction="here">
+              <GameIcon icon={{ kind: "glyph", key: "system-region" }} size="size-4" /> {hereLabel}
+            </KitButton>
+          ) : null}
           {steersStory ? (
             <KitButton disabled={populating} busy={populating} onClick={() => void populate(shown.id)} title={t("Invent this place's people, shops, rumours and a hook")} className="mt-1.5">
               {populating ? null : <GameIcon icon={{ kind: "glyph", key: "system-party" }} size="size-4" />} {t("Populate")}
@@ -510,6 +557,9 @@ export function MapPanel({
         </div>
       ) : null}
 
+      {elsewhereButton}
+      {correctionDialog}
+
       {shown?.mapImage ? (
         <Dialog.Root open={enlarged} onOpenChange={setEnlarged}>
           <Dialog.Portal>
@@ -521,8 +571,7 @@ export function MapPanel({
                   <X className="size-4" />
                 </Dialog.Close>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={shown.mapImage.url} alt={t("Map of {name}", { name: shown.name })} className="w-full rounded" />
+              <MapPicture src={shown.mapImage.url} alt={t("Map of {name}", { name: shown.name })} className="w-full rounded" />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

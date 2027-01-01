@@ -165,6 +165,20 @@ try {
     assert.doesNotMatch(JSON.stringify(asked), /assassin|duke/);
     assert.equal(repaintKnown(campaign(), getNpcById(unseen.id), queue), false);
     assert.equal(asked.length, 1);
+    assert.equal(repaintKnown(campaign(), getNpcById(keeper.id), queue), true);
+    assert.equal(asked.length, 1, "a second press right away asks for the same picture");
+  });
+
+  await test("what comes out about someone later is read as well as how they first seemed", () => {
+    const tinker = person("Pell");
+    says("Pell, a shy figure in a leather apron, looks up.");
+    for (let turn = 0; turn < 6; turn += 1) says(`Pell sorts screws, tray ${turn}.`);
+    says("The apron slips.\n\nUnder it, Pells chest is brass and turning gears: a construct.");
+    for (let turn = 0; turn < 4; turn += 1) says(`Pell hums, verse ${turn}.`);
+    const told = passagesAbout(id, tinker).about.join("\n");
+    assert.match(told, /leather apron/);
+    assert.match(told, /turning gears/);
+    setNpcPortrait(tinker.id, "/uploads/pell.webp");
   });
 
   await test("a person met later is painted by the table itself, from the looks the story gave", async () => {
@@ -172,7 +186,7 @@ try {
     await settle();
     fs.writeFileSync(
       scriptFile,
-      JSON.stringify([[{ text: JSON.stringify({ looks: "a stooped gnome in a patched grey cloak" }) }]]),
+      JSON.stringify([[{ text: JSON.stringify({ being: "clockwork construct", looks: "a stooped brass body in a patched grey cloak" }) }]]),
     );
     globalThis.__odmFakeHarnessLog = [];
     // A tool marks them met before the passage that shows them is stored:
@@ -187,6 +201,9 @@ try {
     const painted = prompts().find((prompt) => prompt.includes("Character portrait"));
     assert.ok(painted, prompts().join("\n---\n"));
     assert.match(painted, /patched grey cloak/);
+    assert.match(painted, /Male clockwork construct\. /, "what they are stands where their people would");
+    assert.doesNotMatch(painted, /gnome/i);
+    assert.match(painted, /not a human/);
     assert.match(painted, /not idealized/);
     assert.doesNotMatch(prompts().join(" "), /assassin/);
     assert.equal(getNpcById(rumour.id).portraitUrl, "");

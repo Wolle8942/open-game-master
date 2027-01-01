@@ -1,7 +1,8 @@
 import { resolveMonster } from "@/lib/bestiary";
 import { getDatabase, parseJson } from "@/lib/db/core";
 import { tableAuthors } from "@/lib/db/homebrew";
-import { setStoryArc, type Campaign } from "@/lib/db/campaigns";
+import { campaignSeats, setStoryArc, type Campaign } from "@/lib/db/campaigns";
+import { hasHumanDm, narratorIsAi } from "@/lib/dm/viewer";
 import { insertQuest, listQuests } from "@/lib/db/quests";
 import { appendBoardAct, normalizeStoryArc, type ArcEvent, type ArcEventKind, type Waypoint } from "@/lib/dm/arc-logic";
 import { upsertPrepCards } from "@/lib/db/prep-cards";
@@ -386,9 +387,13 @@ export function writeStoryboardColumns(
   // table's glance read it after the quest was done (issue 581).
   const listed = new Set(listQuests(campaign.id).map((quest) => textKey(quest.title)));
   let quested = false;
+  // At a table the AI runs, a reason to go is the plan's until the story puts
+  // it to the party (src/lib/dm/quest-check.ts), as the arc's own quests are.
+  // A person running the table shows or hides theirs by hand.
+  const unheard = narratorIsAi(campaign.gameSettings.dmMode) && !hasHumanDm(campaignSeats(campaign));
   for (const title of compiled.quests) {
     if (!listed.has(textKey(title))) {
-      insertQuest({ campaignId: campaign.id, title, source: "dm", visibility: "party" });
+      insertQuest({ campaignId: campaign.id, title, source: "dm", visibility: unheard ? "dm" : "party" });
       listed.add(textKey(title));
       quested = true;
     }

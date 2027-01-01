@@ -1,6 +1,9 @@
 import { getCampaignById, setStoryArc } from "@/lib/db/campaigns";
-import { getQuest, updateQuest } from "@/lib/db/quests";
+import { getQuest, listQuests, updateQuest } from "@/lib/db/quests";
+import { listPrepCards } from "@/lib/db/prep-cards";
+import { textKey } from "@/lib/language/text-logic";
 import { subArcAfterQuestEdit, type Quest } from "@/lib/dm/quest-logic";
+import type { StoryArc } from "@/lib/dm/arc-logic";
 
 // A quest edit that also reaches the story arc when the quest mirrors one of
 // its sub-arcs (issue 581). Marked done or failed, the thread closes in the
@@ -39,4 +42,30 @@ export function editQuest(questId: string, patch: Parameters<typeof updateQuest>
     setStoryArc(updated.campaignId, { ...arc, subArcs });
   }
   return getQuest(questId) ?? updated;
+}
+
+// The arc stored by a planner at a table the AI runs: the quests it brings
+// are the plan's, and stay on the GM's side of the log ("dm") until the story
+// has put them to the party (quest-check.ts). They stood on the party's log
+// from the first minute, so it read as what the plan meant to happen rather
+// than what the table had lived. `opens` keeps the first one on the party's
+// log: the job the premise itself gives them, before the first scene.
+export function setPlannedArc(campaignId: string, arc: StoryArc, base: StoryArc | null, opens: boolean): boolean {
+  const before = new Set(listQuests(campaignId).map((quest) => quest.id));
+  const changed = setStoryArc(campaignId, arc, base);
+  const first = opens ? arc.subArcs[0]?.id : undefined;
+  for (const quest of listQuests(campaignId)) {
+    if (!before.has(quest.id) && quest.source === "arc" && quest.sourceRef !== first) {
+      updateQuest(quest.id, { visibility: "dm" });
+    }
+  }
+  return changed;
+}
+
+// The quests written by a plan rather than in play: the arc's threads, and
+// the storyboard's "reason to go" cards (workshop-storyboard.ts). One the
+// storyteller or a person wrote down is the table's own.
+export function plannedQuests(campaignId: string, quests: readonly Quest[]): Set<string> {
+  const hooks = new Set(listPrepCards(campaignId).filter((card) => card.role === "quest").map((card) => textKey(card.title)));
+  return new Set(quests.filter((quest) => quest.source === "arc" || hooks.has(textKey(quest.title))).map((quest) => quest.id));
 }

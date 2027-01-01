@@ -187,6 +187,13 @@ export type HandCard = {
   // names them (the creature an unarmed strike just hit): the aim bar offers
   // these and no others.
   aimAmong?: string[];
+  // A feature that moves another creature, played on a live board: those it
+  // reaches now (characters, and allies on a stat block), and what the card
+  // must carry before it goes (hand-paid-move.ts). The aim bar offers these
+  // and no others.
+  // `when`: the one option of the card's pick the move belongs to; with
+  // another option picked the card goes as it always did.
+  moves?: { needs: "both" | "square" | "either"; among: string[]; when?: string };
   // The class options this attack may carry, each already judged by the
   // engine's checkAttackOptions (Reckless Attack, Stunning Strike, knock out).
   options?: HandAttackOption[];
@@ -487,7 +494,15 @@ export type HandOptions = {
 // `walled`: the creatures within 5 feet a wall stands between, by id
 // (attack-spatial.ts wallsBeside): take_action refuses to shake one awake
 // through it, so the Wake card is not dealt for them.
-export type HandBoardFacts = { hide?: string; silence?: { by: string }; bright?: string; attackAura?: { bonus: number; features: string[] }; walled?: string[] };
+// `alone`: the character's spends that take the allies they can see and find
+// none in reach (allies-in-reach.ts alliesSeen: Mantle of Inspiration), which
+// use_resource refuses, so their cards are shut.
+// `moves`: for each of the character's features that move another creature
+// (src/lib/srd/paid-move-rows.ts, by its key), the characters on the board it
+// reaches now (willing-move.ts movableNow). Present only while the character
+// stands on a live board: the card then picks the creature and the square
+// (hand-paid-move.ts).
+export type HandBoardFacts = { hide?: string; silence?: { by: string }; bright?: string; attackAura?: { bonus: number; features: string[] }; walled?: string[]; alone?: string[]; moves?: Record<string, string[]> };
 
 // The board and the party as the gear cards read them: what lies on the
 // ground near this character (the board view's drops), the mount they ride,
@@ -545,8 +560,8 @@ export type Gate = { reason: string; spent: boolean } | null;
 // refuses it then ("has no failed saving throw to reroll"). Out of a fight
 // nothing is recorded, so the card is shut there too. SRD 5.1
 // fighter, Indomitable: "you can reroll a saving throw that you fail."
-export function failedSaveGate(name: string, turn: Pick<HandTurn, "failedSave">): Gate {
-  return turn.failedSave === false ? { reason: `${name} rerolls a saving throw you have just failed, and there is none on record.`, spent: false } : null;
+export function failedSaveGate(name: string, turn: Pick<HandTurn, "failedSave">, t: T = enT): Gate {
+  return turn.failedSave === false ? { reason: t("{name} rerolls a saving throw you have just failed, and there is none on record.", { name }), spent: false } : null;
 }
 
 // The fight as canAct reads it, built from the public projection. The order

@@ -103,8 +103,10 @@ await test("what a lead must hear to keep the table running still reaches one wh
 
 await test("a player's secret roll is not said to reach a lead it does not reach", () => {
   const seat = { dmSeat: false, steersStory: false, aiTable: true };
-  assert.match(secretAudience(seat), /party lead/);
-  assert.doesNotMatch(secretAudience({ ...seat, leadReads: false }), /party lead/);
+  // The words as they are written, with no language chosen.
+  const plain = (text) => text;
+  assert.match(secretAudience(seat, plain), /party lead/);
+  assert.doesNotMatch(secretAudience({ ...seat, leadReads: false }, plain), /party lead/);
 });
 
 // ---- a table the AI runs ----
@@ -330,7 +332,7 @@ const SWEPT = ["ZQcabal", "ZQcabalgoal", "ZQquest", "ZQpremise", "ZQbeat", "ZQev
 const STEERS_ONLY = {
   "runs the table: turns, floors, dice, breaks and seats, all of them in view": [
     "dm-turn/retry", "dm-turn/stop", "floor", "safety/resume", "coordination", "disputes", "disputes/[disputeId]", "session", "table-break", "invite",
-    "schedule", "schedule/[sessionId]", "encounter", "encounter/take-out", "party/gather", "party/formation", "battle-map/ping", "voice/channels", "ambience",
+    "schedule", "schedule/[sessionId]", "encounter", "encounter/take-out", "party/gather", "party/place", "party/formation", "battle-map/ping", "voice/channels", "ambience",
     "pending-rolls/[pendingRollId]", "pending-rolls/[pendingRollId]/after-roll", "pending-rolls/[pendingRollId]/opportunity", "pending-rolls/[pendingRollId]/watch",
   ],
   "the table's settings and looks": ["settings", "story-settings", "theme", "cover", "discord", "rules"],
@@ -346,11 +348,12 @@ const STEERS_ONLY = {
     "session-recaps", "session-recaps/[number]", "session-recaps/[number]/discord",
   ],
   "the lead's own words to the storyteller": ["director", "lead-note", "notes", "notes/[noteId]"],
+  "answers with how many quests changed, never which": ["quests/match"],
   "writes what was sent and answers with that alone": ["factions", "quests", "locations/[locationId]/map"],
   "reads through seesGmSide or finds nothing for a seat without it": ["facts", "quests/[questId]", "voices", "arc", "arc/ending", "export/sections"],
   "a copy the lead makes out of the campaign on purpose, as turning the switch off is": ["import"],
-  "people the party knows alone: merging two of them, a new face, and the spoiler shield's own switch": [
-    "codex", "codex/[kind]/[entryId]", "codex/merge", "codex/merge/[mergeId]", "dm/npcs/[npcId]/repaint", "spoiler-shield",
+  "people the party knows alone: merging two of them, and the spoiler shield's own switch": [
+    "codex", "codex/[kind]/[entryId]", "codex/merge", "codex/merge/[mergeId]", "spoiler-shield",
   ],
   "a test fight's table, which has no switch": ["dice-script"],
   "the plain part of the snapshot, the seat's own caps beside it": [""],

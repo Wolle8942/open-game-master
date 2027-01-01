@@ -8,10 +8,13 @@ import { ariaShortcut, formatChord } from "@/lib/dictation-shortcut";
 import { prefersStillMotion } from "@/lib/effects-mode";
 import { useDictation } from "@/lib/use-dictation";
 import { useDictationShortcut, useMacKeyboard } from "@/lib/use-dictation-shortcut";
+import { useT } from "@/lib/locale";
 import { ui } from "@/lib/ui";
 import { useHoldToDictate } from "@/app/campaigns/[campaignId]/useHoldToDictate";
+import { useTalkPress } from "@/app/campaigns/[campaignId]/useTalkPress";
 
-// Hold-to-record push-to-talk. On release the clip goes to /api/stt and the
+// Hold-to-record push-to-talk; a tap starts a take the next tap ends
+// (useTalkPress.ts). On release the clip goes to /api/stt and the
 // transcript lands in the composer for the player to confirm and send
 // (never auto-submits; friends are usually talking in one room). The
 // recording itself is useDictation's, shared with the DM's dictation button.
@@ -34,6 +37,7 @@ export function PushToTalk({
   // The message box's words.
   draft: string;
 }) {
+  const t = useT();
   const { state: rawState, hint, clearHint, start, stop, available } = useDictation({ onTranscript });
   const state = rawState === "starting" ? "idle" : rawState;
   // A phone takes up to a second to open its microphone, and words said
@@ -104,6 +108,8 @@ export function PushToTalk({
     busy: rawState === "transcribing",
   });
 
+  const press = useTalkPress({ start, stop, starting: opening, live: rawState === "recording", blocked: disabled || state === "transcribing" });
+
   // No Whisper, no built-in engine and no device recognizer: a mic that can
   // only fail is not offered (Admin > Speech says the buttons are hidden).
   // A take that is live when the engine goes is ended by useDictation, since
@@ -118,15 +124,10 @@ export function PushToTalk({
     <div className="relative self-end">
       <button
         type="button"
-        disabled={disabled || state === "transcribing"}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          if (!disabled) {
-            void start();
-          }
-        }}
-        onPointerUp={stop}
-        onPointerLeave={stop}
+        // Never while a take is going: it could not be ended any more.
+        disabled={(disabled && !opening && state !== "recording") || state === "transcribing"}
+        onPointerDown={press.onPointerDown}
+        onClick={press.onClick}
         onContextMenu={(event) => event.preventDefault()}
         title={keyName ? `${label}. The words wait in the box until you send them.` : label}
         aria-label={label}
@@ -136,9 +137,10 @@ export function PushToTalk({
         // the pointer would slide out from under a held finger and end the take.
         className={cn(
           ui.btnSecondary.replace("motion-magnet", "motion-press"),
-          "session-deskbtn select-none touch-none",
+          // The icon changes under the finger; the press belongs to the button.
+          "session-deskbtn select-none touch-none [-webkit-touch-callout:none] [&>svg]:pointer-events-none",
           state === "recording" && "border-red-600/80 bg-red-950/80 text-red-200 shadow-[0_0_16px_rgba(220,38,38,0.35)]",
-          (disabled || state === "transcribing") && "opacity-40",
+          ((disabled && state !== "recording") || state === "transcribing") && "opacity-40",
         )}
       >
         {state === "transcribing" || opening ? (
@@ -176,7 +178,7 @@ export function PushToTalk({
           data-dictation-hint=""
           className="reveal-pop absolute bottom-full right-0 mb-1 w-64 rounded bg-stone-900 px-2 py-1 text-xs text-red-400 shadow"
         >
-          {shown}
+          {t(shown)}
         </p>
       ) : null}
     </div>

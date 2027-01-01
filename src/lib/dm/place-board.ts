@@ -4,7 +4,8 @@
 // fights on few of them, and every read costs it model calls. The first fight
 // there opens at once on a generated board and moves onto the painted one when
 // it is read (laterPlaceBoard); a later fight finds it kept with the picture
-// and opens on it. A picture nothing can be read from, or a model that takes
+// and opens on it. A map painted over a ground plan brings its board along and
+// is not read at all (place-plan.ts). A picture nothing can be read from, or a model that takes
 // no pictures, leaves the fight the generated board it always had.
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -103,12 +104,14 @@ function fightAsItStands(campaignId: string, encounterId: string): Standing | nu
     return null;
   }
   return {
-    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""}`,
+    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""} ${JSON.stringify(map.zones)}`,
     places: new Map(listTokens(map.id).map((token) => [token.refId, `${token.x},${token.y}`])),
     bodies: JSON.stringify([listEnemies(encounterId).map((enemy) => [enemy.id, enemy.currentHp, enemy.status, enemy.conditions]), listSheets(campaignId).map((sheet) => [sheet.id, sheet.currentHp, sheet.conditions])]),
     turn: encounter.orderReady ? `${encounter.round} ${encounter.turnIndex}` : null,
     spent: JSON.stringify([encounter.turnBudget, encounter.targets.pairs]),
-    clear: !map.zones.length && !map.spellZones.length,
+    // The light a fight opens in lies on the board as zones (fight-light.ts)
+    // and goes with it onto the painted map.
+    clear: map.zones.every((zone) => zone.kind === "light") && !map.spellZones.length,
   };
 }
 
@@ -257,14 +260,14 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
   }
 }
 
-async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
+export async function boardOf(url: string, grid: Grid, reading: Omit<BoardReading, "people">): Promise<PlaceBoard> {
   const cut = cutToBoard(await decodePicture(await readFile(pictureFile(url))), grid, reading);
   const saved = `/uploads/place-${crypto.randomUUID()}.png`;
   await writeFile(pictureFile(saved), await encodePng(cut));
   scheduleImageVariants(pictureFile(saved));
   recordMediaFile(saved);
-  const { width, height, terrain, lights, setting } = reading;
-  return { path: saved, width, height, terrain, lights, ...(setting ? { setting } : {}) };
+  const { width, height, terrain, lights, setting, marks } = reading;
+  return { path: saved, width, height, terrain, lights, ...(setting ? { setting } : {}), ...(marks?.length ? { marks } : {}) };
 }
 
 // Asked of the storyteller, the model a table picked for being good, and

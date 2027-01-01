@@ -24,6 +24,18 @@ export function dictationHintMs(hint: string): number {
   return Math.max(DICTATION_HINT_MIN_MS, hint.trim().length * 70);
 }
 
+// A press this short on the hold-to-talk button is a tap: the take goes on
+// until the next one.
+export const DICTATION_TAP_MS = 400;
+
+// What letting go of that button does: true leaves the take going, false
+// ends it. The system taking the finger over while the microphone is still
+// being opened is its permission question, and the answer is still to come;
+// taking it over later (a call, a gesture) ends the take with its words kept.
+export function releaseKeepsTake({ heldMs, cancelled, starting }: { heldMs: number; cancelled: boolean; starting: boolean }): boolean {
+  return cancelled ? starting : heldMs < DICTATION_TAP_MS;
+}
+
 // Adds what was said to what is already written. A new line in the field
 // is kept as the join; otherwise one space. Never longer than the field's
 // own limit, because a value set from code slips past maxLength.

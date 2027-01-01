@@ -136,6 +136,9 @@ export default {
     await t.tap(card.getByTitle("View full character sheet"));
     const sheet = page.getByRole("dialog").locator("visible=true").first();
     await eventually(() => sheet.count(), { label: "the full sheet" });
+    // A phone turns the sheet's pages (SheetPages.tsx): the jar is on Gear.
+    const gear = sheet.locator('[data-sheet-page="gear"]').locator("visible=true");
+    if (await gear.count()) await t.tap(gear.first());
     const chip = sheet.getByText("Sealed glass jar with a thin blue flame inside", { exact: false }).first();
     await eventually(() => chip.count(), { label: "the jar on the sheet, by a name that ends where a name should" });
     await chip.scrollIntoViewIfNeeded();

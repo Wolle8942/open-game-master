@@ -9,6 +9,8 @@ import { languageNoteFor, withLanguage } from "@/lib/dm/table-language-logic";
 import { justRested } from "@/lib/db/clock";
 import { leftAfter, turnLeft } from "@/lib/dm/turn-left";
 import { unheldLine, unheldNote, unheldSpells } from "@/lib/dm/unheld-spell";
+import { strikeDeclared, strikeNoteFor, strikeUnanswered } from "@/lib/dm/hero-strike";
+import { unopenedStrikePrompt } from "@/lib/dm/first-strike-logic";
 import { settleTimeTold } from "@/lib/dm/time-told";
 import { placeAcrossRealms } from "@/lib/realms/realm-here";
 import { hurtBy, moveBesideSpell, moveWithSpell } from "@/lib/dm/magic-arrival";
@@ -19,7 +21,7 @@ import { noteToolCallHealth } from "@/lib/tool-call-health";
 import { spellMechanicsFor } from "@/lib/content";
 import { getCampaignById, getFloor, listMembers, setFloor, type Campaign, type Floor } from "@/lib/db/campaigns";
 import { spotlightOn, spotlightWaiting as spotlightStillWaits } from "@/lib/dm/spotlight-logic";
-import { isOocAnswer, moveAwaitsTurn, oocQuestionKind, type OocKind } from "@/lib/dm/ooc-question";
+import { isOocAnswer, isPrologue, moveAwaitsTurn, oocQuestionKind, type OocKind } from "@/lib/dm/ooc-question";
 import { fightOwesTurn } from "@/lib/dm/quiet-handoff";
 import { tableGathering } from "@/lib/dm/table-wait";
 import {
@@ -58,6 +60,7 @@ import { createStreamingArtifactFilter, extractReplyText, extractStoryText, stri
 import { salvageJsonToolCalls, salvageWrittenCalls } from "@/lib/dm/json-salvage";
 import { imagesAvailable } from "@/lib/capabilities";
 import { imageProducerReady } from "@/lib/image-generate";
+import { startPlacing } from "@/lib/dm/fight-placement";
 import { requestDmMessage, TOOLS_CLOSED_NOTE, type DmCallResult } from "@/lib/dm/model";
 import type { ChatMessage } from "@/lib/model-client";
 import { leftOut, leftOutPrompt } from "@/lib/dm/left-out-logic";
@@ -514,9 +517,10 @@ export async function startDmTurn(campaignId: string, carried: CarriedTurn = {})
   // wrongly skip itself.
   const pendingWhispers = listPendingPlayerWhispers(campaignId);
   // An out-of-character answer is the GM's line too, but no reply to a move
-  // posted before it: that move is still owed its turn.
+  // posted before it: that move is still owed its turn. Nor is the prologue a
+  // reply: the opening scene follows it.
   const newest = history[history.length - 1];
-  if (history.length && newest.authorType === "dm" && !pendingWhispers.length && !(isOocAnswer(newest.content) && moveAwaitsTurn(history))) {
+  if (history.length && newest.authorType === "dm" && !isPrologue(newest) && !pendingWhispers.length && !(isOocAnswer(newest.content) && moveAwaitsTurn(history))) {
     setDmStatus(campaignId, "idle");
     return;
   }
@@ -1066,6 +1070,9 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   // One shot at fixing a fight announced in prose without start_encounter; a
   // model that ignores the correction keeps its text rather than looping.
   let encounterNudged = false;
+  // The same, sent for a strike a player declared: its narrator was told of
+  // the one way to settle it, and is not asked a second time.
+  let strikeNudged = false;
   // And the same single shot for a fight the prose ended while the encounter
   // runs on, with no end_encounter behind it (issue 1316).
   let endNudged = false;
@@ -1286,6 +1293,14 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
         tableLine(campaign, unheldLine(campaign, spell));
       }
     }
+    // A strike that could be lost to something small (a shield nobody
+    // carries, "I lunge" with nobody named): the narrator hears that it goes
+    // ahead, and whom it can only mean, before it rules (hero-strike.ts).
+    const strikeLine = getActiveEncounter(campaignId) ? "" : strikeNoteFor(campaign, context.sheetsById, turn.createdAt);
+    if (strikeLine && !turn.conversation.some((message) => message.content === strikeLine)) {
+      turn.conversation.push({ role: "user", content: strikeLine });
+      saveDmTurn(turn);
+    }
   }
 
   while (turn.callIndex < MAX_MODEL_CALLS) {
@@ -1397,6 +1412,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     if (languageNote) {
       turn.conversation.push({ role: "user", content: languageNote });
     }
+    let toldFirst = false;
     const reply: DmCallResult = resolvesCard ? cardReply(direct) : await requestDmMessage(campaign.settings, turn.conversation, {
       tools,
       harness: {
@@ -1423,7 +1439,15 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // A small model's thought is cut and the call asked again without it
       // when it runs long, on a server that sets no budget of its own.
       ...(tuning.briefRules ? { reasoningBudgetChars: SMALL_MODEL_REASONING_CHARS } : {}),
+      // Words told before the call belong in the question, and are whole only
+      // once the reply is: then the call itself asks.
+      onToolCall: (name) => {
+        if (!toldFirst) {
+          startPlacing(campaign, turn, name);
+        }
+      },
       onDelta: (text) => {
+        toldFirst ||= text.trim() !== "";
         const visible = closers.push(filter.push(text));
         if (visible) {
           batcher.push(visible);
@@ -2225,7 +2249,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     // Out of a fight, a deed the prose let succeed or fail with no check of
     // its character this turn (issue 1226).
     const deedUnrolled = () =>
-      !finalCall && !attemptNudged && !inEncounter && read && keptProse() ? uncheckedAttempt(claims, rollsMade(turn.conversation, sheets), foughtThisTurn(campaignId, turn) || struckByCall(turn.conversation)) : null;
+      !finalCall && !attemptNudged && !inEncounter && read && keptProse() ? uncheckedAttempt(claims, rollsMade(turn.conversation, sheets), strikeNudged || foughtThisTurn(campaignId, turn) || struckByCall(turn.conversation)) : null;
     // A check a player asked for by name that nothing this turn rolled
     // (issue 1219). A turn that rolled any die or called a check's tool
     // answered it, with the dice or the engine's refusal; a character the AI
@@ -2362,6 +2386,30 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
         answerRanAbove(fightOwnsFloor(campaignId), false);
         turn.conversation.push({ role: "user", content: fakeEncounterPrompt(claims) });
         // Saved again: the save above still carried the withheld announcement.
+        saveDmTurn(turn);
+        continue;
+      }
+      // And a hero who struck first while the reply let it come to nothing:
+      // "I lunge" answered "at whom?", a swing at nobody in the dark. It
+      // shares the one correction above, and runs only when nothing of the
+      // turn took the strike up (strikeUnanswered). A blow the reply told as
+      // settled has its own, closer correction below (deedUnrolled).
+      const struck =
+        !finalCall && toolsLeft && !encounterNudged && !inEncounter && keptProse() && strikeUnanswered(turn.conversation, turnRolls(turn).length, narration) && !claims.some((claim) => claim.kind === "settled" && claim.skill === "attack")
+          ? await strikeDeclared(campaign, context.sheetsById, turn.createdAt)
+          : null;
+      if (struck) {
+        encounterNudged = true;
+        strikeNudged = true;
+        holdBack({ rests: true });
+        turn.conversation.push({
+          role: "assistant",
+          ...carried,
+          content: visibleText || "",
+          tool_calls: echoedToolCalls,
+        });
+        answerRanAbove(fightOwnsFloor(campaignId), false);
+        turn.conversation.push({ role: "user", content: unopenedStrikePrompt(struck.name, struck.strike) });
         saveDmTurn(turn);
         continue;
       }
@@ -2784,6 +2832,13 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
     // A pc_attack or roll for a physical-dice player parks instead: its
     // result arrives when the turn resumes with the adjudicated roll.
     const inputInFight = !spotlightSet && fightOwnsFloor(campaignId);
+    // What a look-up, an ask or a piece of bookkeeping already answered above;
+    // null for a call the engine carries out here. A question beside such a
+    // call is told, like one sent alone, when the table has read nothing yet,
+    // whether the call runs now or waits behind somebody's dice. Not on a turn
+    // that answers a player's whisper, which may owe the table no telling.
+    const answeredAbove = (toolCall: { id?: string; name: string }) =>
+      ranAbove(toolCall, inputInFight, turn.narrationParts.length || turn.playerWhisperIds.length ? false : "after");
     let parkedAny = false;
     // A list partly refused is credited with its done entries alone.
     const credited = new Map<(typeof toolCalls)[number], (typeof toolCalls)[number]>();
@@ -2838,11 +2893,11 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // now, since nothing on resume can.
       const later = toolCalls.slice(at);
       const leftBefore = turnLeft(campaignId);
-      const heldBack = later.filter((call) => offersTool(catalogue, call.name) && ranAbove(call, inputInFight, false) === null);
+      const heldBack = later.filter((call) => offersTool(catalogue, call.name) && answeredAbove(call) === null);
       if (heldBack[0] === toolCall && parkForWatch(context.campaign, turn, heldBack)) {
         for (const call of later) {
           if (!heldBack.includes(call)) {
-            const answer = ranAbove(call, inputInFight, false) ?? { error: `The engine has no action called "${call.name}".`, retry: true };
+            const answer = answeredAbove(call) ?? { error: `The engine has no action called "${call.name}".`, retry: true };
             turn.conversation.push({ role: "tool", ...(call.id ? { tool_call_id: call.id } : {}), content: JSON.stringify(answer) });
           }
         }
@@ -2857,11 +2912,7 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
         waitingOnRolls.push({ at, toolCall, held: waitsOnRoll });
         continue;
       }
-      // What a look-up, an ask or a piece of bookkeeping already answered
-      // above; null for a call the engine carries out here.
-      // A question beside such a call is told, like one sent alone, when the
-      // table has read nothing yet.
-      const above = ranAbove(toolCall, inputInFight, turn.narrationParts.length ? false : "after");
+      const above = answeredAbove(toolCall);
       const outcome: ToolResult =
         (cardKey ? castStopped.get(cardKey) : null) ??
         handOffsHeld.get(at) ??
@@ -2890,11 +2941,11 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
       // holds them above.
       if (typeof outcome[WATCH_HELD] === "string") {
         const behind = later.slice(1);
-        const held = behind.filter((call) => offersTool(catalogue, call.name) && ranAbove(call, inputInFight, false) === null);
+        const held = behind.filter((call) => offersTool(catalogue, call.name) && answeredAbove(call) === null);
         holdBehindStop(outcome[WATCH_HELD] as string, held);
         for (const call of behind) {
           if (!held.includes(call)) {
-            const answer = ranAbove(call, inputInFight, false) ?? { error: `The engine has no action called "${call.name}".`, retry: true };
+            const answer = answeredAbove(call) ?? { error: `The engine has no action called "${call.name}".`, retry: true };
             turn.conversation.push({ role: "tool", ...(call.id ? { tool_call_id: call.id } : {}), content: JSON.stringify(answer) });
           }
         }
@@ -3056,18 +3107,25 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   // (turn-player-tools.ts closingLineOnly). That line is held back and the
   // whole passage asked for once, outside the call budget: the question is
   // often the turn's last call but one. Should nothing better come, the line
-  // stands after all, as every held reply does (`kept` below).
-  const closingOnly =
+  // stands after all, as every held reply does (`kept` below). It is not set
+  // aside to be put back (`premised`): it ends the passage asked for, and
+  // could be told in front of it as well.
+  // A turn with a secret in it is left as it is: asked for "the whole passage",
+  // the narrator would tell the table what was whispered.
+  const closingLine =
     !failed &&
-    askedBeforeTelling(turn.conversation) &&
     campaign.settings.textProvider === "harness" &&
     turn.narrationParts.length === 1 &&
-    closingLineOnly(turn.narrationParts[0]);
-  if (closingOnly) {
+    !turn.playerWhisperIds.length &&
+    closingLineOnly(turn.narrationParts[0]) &&
+    askedBeforeTelling(turn.conversation) &&
+    !calledToolNames(turn.conversation).includes("send_whisper")
+      ? turn.narrationParts[0]
+      : "";
+  if (closingLine) {
     console.warn(`[dm-turn] turn ${turn.id}: a question and its closing line, with no scene before it; asking once for the whole passage.`);
-    const line = turn.narrationParts[0];
-    holdBack();
-    resetDraftIfWithheld(campaignId, turn, line, 0);
+    holdBack({ premised: true });
+    resetDraftIfWithheld(campaignId, turn, closingLine, 0);
   }
 
   // A turn that would end with nothing told is asked once more for its
@@ -3083,17 +3141,25 @@ async function runAdvance(context: TurnContext, turn: DmTurn) {
   if (
     !failed &&
     !turn.narrationParts.length &&
-    (closingOnly || finalCallLeaked || finalRepeated || !turn.playerWhisperIds.length)
+    (closingLine || finalCallLeaked || finalRepeated || !turn.playerWhisperIds.length)
   ) {
-    if (!closingOnly && !finalCallLeaked && !finalRepeated && !lastReplyEmpty) {
+    if (!closingLine && !finalCallLeaked && !finalRepeated && !lastReplyEmpty) {
       // Named in the log: turns that ran pass_time or take_rest reached the
       // table as "The GM had no answer" with nothing to say why (fork PR 1019).
       console.warn(`[dm-turn] turn ${turn.id}: the loop ended after ${turn.callIndex} call(s) with words and no narration; asking once more for the narration.`);
     }
-    const stopped = await narrateAfterToolLeak(context, turn, finalRepeated, [], closingOnly ? CLOSING_LINE_NOTE : "");
+    const stopped = await narrateAfterToolLeak(
+      context,
+      turn,
+      finalRepeated,
+      // The line itself, which the note speaks of: a reply that ends a turn is
+      // not in the turn's conversation.
+      closingLine ? [{ role: "assistant", content: closingLine }] : [],
+      closingLine ? CLOSING_LINE_NOTE : "",
+    );
     // A second telling that went wrong costs the table nothing it had: the
     // held closing line stands (`kept` below), and the turn is not stopped.
-    failed = closingOnly ? "" : stopped;
+    failed = closingLine ? "" : stopped;
   }
   // Still nothing: the reply a correction held back is the turn's story,
   // unless it was an earlier passage again, which the table never reads twice

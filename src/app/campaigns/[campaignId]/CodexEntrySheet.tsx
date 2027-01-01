@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import { readLoad, readWrite } from "@/lib/load-state";
 import { SayLine } from "@/components/SayLine";
+import { newsWords } from "@/lib/world/news-words";
 import { useT } from "@/lib/locale";
 import type { CodexDetail, CodexLink } from "@/lib/codex/codex";
 import type { CodexKind } from "@/lib/codex/codex-logic";
@@ -63,6 +64,7 @@ export function CodexEntrySheet({
   onRenamed,
   onOpenWorld,
   onMerge,
+  onMergePlace,
 }: {
   campaignId: string;
   steersStory: boolean;
@@ -79,6 +81,8 @@ export function CodexEntrySheet({
   // this person. Offered behind the spoiler shield too, since it shows only
   // what this Codex already lists.
   onMerge?: (id: string) => void;
+  // The same for a place, on a host that merges those too.
+  onMergePlace?: (id: string) => void;
 }) {
   const t = useT();
   const words = useSpanWords();
@@ -175,6 +179,7 @@ export function CodexEntrySheet({
     : [];
   const followLore = (target: LoreLinkTarget) => openLink({ kind: target.kind === "npc" ? "person" : "place", id: target.id, name: target.name });
 
+  const mergeFrom = shown?.kind === "place" ? onMergePlace : onMerge;
   const seen = shown?.seen ?? null;
   const placeOf = (placeId: string | null) => (placeId ? shown?.places.find((place) => place.id === placeId)?.name : undefined) ?? "";
 
@@ -191,6 +196,7 @@ export function CodexEntrySheet({
               <FacePortrait
                 src={shown.picture}
                 name={shown.name}
+                npcId={shown.kind === "person" ? shown.id : undefined}
                 width={1024}
                 label={shown.kind === "person" ? undefined : t("Enlarge the picture of {name}", { name: shown.name })}
                 className={cn("shrink-0 border border-amber-500/30", shown.kind === "person" ? "size-20 rounded-full" : "h-20 w-32 rounded-lg")}
@@ -251,7 +257,7 @@ export function CodexEntrySheet({
                   {shown.facts.map((fact) => (
                     <li key={fact.id} className="flex items-start gap-1.5 text-xs leading-5 text-stone-300">
                       {fact.secret ? <Lock className="mt-1 size-3 shrink-0 text-amber-400" aria-label={t("Secret: only you know this")} /> : <span className="mt-2 size-1 shrink-0 rounded-full bg-amber-400/70" aria-hidden="true" />}
-                      <span>{fact.text}</span>
+                      <span>{newsWords(t, fact.text)}</span>
                     </li>
                   ))}
                 </ul>
@@ -315,7 +321,7 @@ export function CodexEntrySheet({
               </Section>
             ) : null}
 
-            {shown.kind === "person" && onMerge ? (
+            {mergeFrom ? (
               <div className="space-y-1.5">
                 {merged ? (
                   <p className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
@@ -325,8 +331,13 @@ export function CodexEntrySheet({
                     </KitButton>
                   </p>
                 ) : null}
-                <KitButton className="min-h-10" onClick={() => onMerge(shown.id)} disabled={busy !== ""} title={t("When the story lists one person twice under two names")}>
-                  <Merge className="size-3.5" aria-hidden="true" /> {t("Same person as...")}
+                <KitButton
+                  className="min-h-10"
+                  onClick={() => mergeFrom(shown.id)}
+                  disabled={busy !== ""}
+                  title={shown.kind === "place" ? t("When the story lists one place twice under two names") : t("When the story lists one person twice under two names")}
+                >
+                  <Merge className="size-3.5" aria-hidden="true" /> {shown.kind === "place" ? t("Same place as...") : t("Same person as...")}
                 </KitButton>
                 {actionError && !shown.gm ? <PanelError>{actionError}</PanelError> : null}
               </div>

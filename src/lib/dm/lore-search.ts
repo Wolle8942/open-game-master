@@ -1,3 +1,4 @@
+import { toldNews } from "@/lib/world/news-told-logic";
 import type { WorldLoreEntry } from "@/lib/dm/world-lore-logic";
 import { markFences } from "@/lib/dm/world-lore-logic";
 import { hasInlineDice } from "@/lib/dm/inline-dice-logic";
@@ -21,6 +22,12 @@ import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
 import { accountOf } from "@/lib/worldforge/account";
 import { secretReach } from "@/lib/worldforge/secret-reach";
 import { sheetNamesById } from "@/lib/db/sheets";
+import { normalizeReach, powerWords } from "@/lib/dm/faction-logic";
+import { ruledSentence } from "@/lib/world/ruler-logic";
+import { rulerReader } from "@/lib/world/ruler";
+import { standingSentences } from "@/lib/world/standing-logic";
+import { subjectSentence } from "@/lib/world/subject-logic";
+import { culturesSaid, cultureTies } from "@/lib/worldforge/culture-ties";
 
 // search_lore: the DM's world-knowledge search. One query runs against
 // every canon source at once: the lead's world lore entries, the
@@ -235,7 +242,9 @@ export async function handleSearchLore(
       id: `fact:${row.id}`,
       source: "fact",
       ref: `${row.category}${row.subject ? `: ${row.subject}` : ""}`,
-      text: row.fact.slice(0, TEXT_CLIP),
+      // What the party heard is told as they heard it, so no secret behind it
+      // reads as something they know.
+      text: (row.known_by === "party" ? toldNews(row.fact).text : row.fact).slice(0, TEXT_CLIP),
       haystack: `${row.subject} ${row.fact}`,
       embedding: row.embedding,
     });
@@ -336,6 +345,49 @@ function worldForgeCandidates(campaignId: string, category: string): LoreCandida
   const { doc, entities } = worldView(campaignId);
   const out: LoreCandidate[] = [];
   const inCategory = (shelf: string) => category === "any" || (SHELF_CATEGORY[shelf] ?? []).includes(category);
+  // Who rules a place is told as the location line tells it (prompt.ts): one
+  // by a hidden tie, or by a group the party has not heard of, is a secret.
+  let rulerAt: ReturnType<typeof rulerReader> | null = null;
+  const ruled = (entity: (typeof entities)[number]): string => {
+    const said = ruledSentence(entity.table);
+    if (!said) return "";
+    rulerAt ??= rulerReader(campaignId, doc.links);
+    const ruler = rulerAt(entity.id);
+    return ruler?.open && !ruler.faction.hidden ? said : `(secretly: ${said})`;
+  };
+  // Whose culture a Cast member or a group is of, where they are from and
+  // whose subject they are (the factions design, step 5): facts no field or
+  // article says, told only to a search that finds the entry. What the world
+  // does not know (a hidden tie, a ruler nobody has heard of, a culture's
+  // entry or a place kept from the players) is a secret, and a land that is
+  // retired is history the world no longer holds to, so it is not told.
+  const secretly = (said: string) => (said ? `(secretly: ${said})` : "");
+  let facts: { linksFrom: Map<string, typeof doc.links>; cultures: Map<string, (typeof entities)[number]>; names: Map<string, string>; places: Map<string, (typeof entities)[number]> } | null = null;
+  const belongs = (entity: (typeof entities)[number]): string => {
+    if (entity.shelf !== "npc" && (entity.shelf !== "faction" || entity.table.god)) return "";
+    if (!facts) {
+      facts = { linksFrom: new Map(), cultures: new Map(), names: new Map(entities.map((other) => [other.ref, other.name])), places: new Map(entities.filter((other) => other.shelf === "location").map((other) => [other.name, other])) };
+      for (const link of doc.links) facts.linksFrom.set(link.from, [...(facts.linksFrom.get(link.from) ?? []), link]);
+      for (const other of entities) {
+        if (other.shelf === "lore" && other.table.category === "culture" && canonAdmits(other.entry.canon, "play")) facts.cultures.set(other.ref, other);
+      }
+    }
+    const { linksFrom, cultures, names, places } = facts;
+    const nameOf = (ref: string) => names.get(ref) ?? "";
+    const culture = culturesSaid(cultureTies(linksFrom.get(entity.ref) ?? [], entity.ref, nameOf, (ref) => cultures.has(ref)).map((tie) => (cultures.get(tie.to)?.table.visibility === "dm" ? { ...tie, hidden: true } : tie)), nameOf);
+    const { homeland: from, subjectByHomeland, subjectByHome } = entity.table;
+    const land = places.get(String(from ?? ""));
+    const seat = places.get(String(subjectByHomeland ?? subjectByHome ?? ""));
+    const unknown = (place: typeof land) => Boolean(place?.table.hidden && !place.table.visited && !place.table.here);
+    const homeland = land && canonAdmits(land.entry.canon, "play") ? `Homeland: ${from}.` : "";
+    const subject = seat && canonAdmits(seat.entry.canon, "play") ? subjectSentence(entity.table) : "";
+    return [
+      culture.open,
+      secretly(culture.secret),
+      entity.table.homelandSecret || unknown(land) ? secretly(homeland) : homeland,
+      entity.table.subjectSecret || unknown(seat) ? secretly(subject) : subject,
+    ].filter(Boolean).join(" ");
+  };
   for (const entity of entities) {
     if (!canonAdmits(entity.entry.canon, "play") || !inCategory(entity.shelf)) {
       continue;
@@ -345,7 +397,15 @@ function worldForgeCandidates(campaignId: string, category: string): LoreCandida
       .map(({ def, text }) => `${def.name}: ${text}`)
       .join("; ");
     const article = accountOf(entity);
-    const body = [article, fields, entity.entry.hiddenTruth ? `(secretly: ${entity.entry.hiddenTruth})` : ""].filter(Boolean).join(" ");
+    const kept =
+      entity.shelf === "location" ? ruled(entity)
+      : entity.shelf === "faction" && entity.table.reach ? `${powerWords({ power: Number(entity.table.power), reach: normalizeReach(entity.table.reach) })}.`
+      : "";
+    // How a group stands with the others and where it is outlawed (the
+    // factions design, step 3): the block names only the ties of the scene,
+    // so the rest is answered here. What the world does not know is a secret.
+    const stands = entity.shelf === "faction" ? standingSentences(entity.table) : { open: "", secret: "" };
+    const body = [article, fields, kept, belongs(entity), stands.open, secretly(stands.secret), entity.entry.hiddenTruth ? `(secretly: ${entity.entry.hiddenTruth})` : ""].filter(Boolean).join(" ");
     if (!body.trim()) {
       continue;
     }

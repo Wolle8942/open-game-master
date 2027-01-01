@@ -190,6 +190,8 @@ export default {
     await mic.hover();
     await page.mouse.down();
     await eventually(async () => (await counts(page)).live, { label: "a take held on the mic button" });
+    // Held past a tap, which would leave the take going (187-talk-button).
+    await sleep(500);
     await page.mouse.up();
     await eventually(async () => (await counts(page)).stops === seen.stops + 1, { label: "the button's take ended" });
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { MapPicture } from "@/components/ui/MapPicture";
 import { useLocale, useT } from "@/lib/locale";
 import { variantUrl } from "@/lib/image-variant-url";
 import { Dialog } from "@/components/ui/Dialog";
@@ -102,8 +103,7 @@ export function MapVersionsDialog({
                   current ? "border-amber-500/70 bg-amber-400/10" : "border-stone-700/60 hover:border-amber-500/40",
                 )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={variantUrl(version.url, 1024)} alt="" loading="lazy" decoding="async" className="aspect-[3/2] w-full bg-stone-900 object-contain" />
+                <MapPicture lazy src={variantUrl(version.url, 1024)} alt="" className="aspect-[3/2] w-full bg-stone-900 object-contain" />
                 <span className="flex min-h-10 items-center justify-between gap-2 px-2 py-1.5 text-xs text-stone-300">
                   {when}
                   {current ? <span className="rounded-full border border-amber-500/50 px-1.5 py-0.5 text-[10px] text-amber-200">{t("Shown now")}</span> : null}

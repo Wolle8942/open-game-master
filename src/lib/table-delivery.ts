@@ -70,7 +70,7 @@ import { hideNames, namesToHide } from "@/lib/hidden-names-logic";
 import { hear, heardLine, heardSpeakers, type HeardWords, type SpokenWords } from "@/lib/language/spoken-logic";
 import type { SpokenLine } from "@/lib/dm/speech";
 import { seatSentences } from "@/lib/roll-words";
-import { projectAreaFx, tableSightKey, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
+import { projectAreaFx, projectDirectFx, tableSightKey, type ResolvedAreaFx, type ResolvedDirectFx } from "@/lib/battlemap/area-fx-view";
 import { getLocation, listLocations } from "@/lib/db/locations";
 import { placesReachedByParty, placeHiddenFromPlayers, placesShownToPlayers } from "@/lib/overworld/place-visibility";
 
@@ -197,13 +197,21 @@ export function isSeatOnly(type: string, payload: unknown): boolean {
   return roll !== null && (roll.visibility === "dm" || roll.visibility === "self" || roll.visibility === "secret");
 }
 
+// An effect each seat is shown by its own sight (area-fx-view.ts). A heal or a
+// condition names its spell for a board view and carries no sight of its own:
+// it goes out as it did before the name was on it.
+function projectedFx(effect: Payload): boolean {
+  return effect.kind === "template" || Boolean(effect.seen) || (Boolean(effect.spell) && (effect.kind === "spell" || effect.kind === "attack"));
+}
+
 // The payload as the whole table may hold it, which is what the log stores
 // and what the fast path sends every seat. `campaignId`: whose factions the
 // party has not heard of are kept out of its record.
 export function tablePayload(type: string, payload: unknown, campaignId?: string): unknown {
-  // Area templates contain map geometry and aligned private results. There
-  // is no table-wide safe original: project live for each authenticated seat.
-  if (type === "fx" && asPayload(payload)?.kind === "template") return null;
+  // Named casts carry private sight records. There is no table-wide safe
+  // original: project live for each authenticated seat, never on replay.
+  const effect = type === "fx" ? asPayload(payload) : null;
+  if (effect && projectedFx(effect)) return null;
   const offer = ownerOnlyOfferOf(type, payload);
   if (offer) {
     return { proposal: { id: offer.id, ownerOnly: true } };
@@ -477,14 +485,21 @@ export function payloadForViewer(
   if (type === "spoiler_shield_changed") {
     return viewer && asPayload(stored)?.userId === viewer.userId ? {} : null;
   }
-  if (type === "fx" && asPayload(original)?.kind === "template") {
+  const effect = type === "fx" ? asPayload(original) : null;
+  const area = effect?.kind === "template";
+  if (effect && projectedFx(effect)) {
     const campaign = viewer?.campaign();
     if (!viewer || !campaign) return null;
     const caps = viewer.caps(campaign);
-    // Projected from what this seat saw as the area was cast, not from the
-    // board as the blast left it (area-fx-view.ts).
-    const resolved = original as ResolvedAreaFx;
-    return projectAreaFx(resolved, resolved.seen?.[viewer.sightKey], caps.enemyNumbers);
+    // Use this seat's sight at the instant of the cast. The spell may
+    // already have moved a creature or ended the fight (area-fx-view.ts).
+    if (area) {
+      const resolved = original as ResolvedAreaFx;
+      return projectAreaFx(resolved, resolved.seen?.[viewer.sightKey], caps.enemyNumbers);
+    }
+    const resolved = original as ResolvedDirectFx;
+    if (resolved.tableHides?.length && !caps.fullMap) return null;
+    return projectDirectFx(resolved, resolved.seen?.[viewer.sightKey], caps.enemyNumbers);
   }
   const audience = audienceOf(type);
   if (!audience) {

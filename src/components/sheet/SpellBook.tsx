@@ -149,8 +149,12 @@ export function SpellBook({
   filters = false,
   prompt,
   searchLabel,
+  stateWords,
 }: {
   tiles: SpellTile[];
+  // What a state is called here, where the usual words are not true (a
+  // ritual book is no spellbook).
+  stateWords?: Partial<Record<SpellTileState, string>>;
   // Tabs run from cantrips to this level even when a level is still empty,
   // so a player sees where their next spells will go.
   maxLevel: number;
@@ -182,6 +186,7 @@ export function SpellBook({
   searchLabel?: string;
 }) {
   const t = useT();
+  const stateLabel = (state: SpellTileState) => stateWords?.[state] ?? t(STATE_KEYS[state]);
   const locale = useLocale();
   // Another publisher's spells leave the page while the filter is on, but
   // only as offers: one the character has or just chose stays in sight.
@@ -465,7 +470,7 @@ export function SpellBook({
                     }
                     onTile?.(tile);
                   }}
-                  title={tile.blocked ?? tile.note ?? t(STATE_KEYS[tile.state])}
+                  title={tile.blocked ?? tile.note ?? stateLabel(tile.state)}
                   className="flex w-full min-w-0 items-center gap-2 text-left disabled:cursor-default pointer-coarse:min-h-10"
                 >
                   <span className="relative shrink-0">
@@ -484,7 +489,7 @@ export function SpellBook({
                     <span className="spell-tile-state block truncate text-[10px]">
                       {tile.homebrew ? t("homebrew · ") : tile.source ? `${tile.source} · ` : ""}
                       {support ? `${spellSupportWord(support)} · ` : ""}
-                      {tile.blocked ?? tile.note ?? t(STATE_KEYS[tile.state])}
+                      {tile.blocked ?? tile.note ?? stateLabel(tile.state)}
                     </span>
                   </span>
                 </button>
@@ -515,7 +520,7 @@ export function SpellBook({
           .map((state) => (
             <span key={state} className="flex items-center gap-1">
               <span className="spell-tile-dot" data-state={state} aria-hidden="true" />
-              {t(STATE_KEYS[state])}
+              {stateLabel(state)}
             </span>
           ))}
         {anyConcentration ? (

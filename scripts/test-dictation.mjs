@@ -33,6 +33,7 @@ const {
   levelFromWaveform,
   pickDictationEngine,
   pickRecorderType,
+  releaseKeepsTake,
 } = await import("../src/lib/dictation.ts");
 const { decodeWav, encodeWav, splitForUpload, SPEECH_CHUNK_SECONDS, SPEECH_SAMPLE_RATE } = await import("../src/lib/speech-wav.ts");
 const { pickSttBackend, sttWantsWav, whisperNeedsModel, whisperSwitchedOff } = await import("../src/lib/stt-logic.ts");
@@ -99,6 +100,16 @@ test("the recorder asks for Opus first and falls back", () => {
     }),
     "",
   );
+});
+
+test("a tap leaves the take going, a hold ends it, and the permission question ends nothing", () => {
+  const press = { heldMs: 2_000, cancelled: false, starting: false };
+  assert.equal(releaseKeepsTake(press), false);
+  assert.equal(releaseKeepsTake({ ...press, starting: true }), false, "let go before the microphone opened: said, not recorded");
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120 }), true);
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120, starting: true }), true);
+  assert.equal(releaseKeepsTake({ ...press, cancelled: true, starting: true }), true);
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120, cancelled: true }), false, "a call or a gesture ends it");
 });
 
 test("the file name matches the container", () => {
@@ -227,6 +238,11 @@ listed = ["large-v3"];
 saveGlobalConfig({ speech: { sttUrl: "http://admin-stt.test:9000/" } });
 await transcribeAudio(new Blob(["ring"]), "ring.webm", null);
 assert.equal(sent.at(-1).url, "http://admin-stt.test:9000/v1/audio/transcriptions", "the transcript went to STT_URL, not the admin's address");
+// With the /v1 its own documentation gives, as the model list takes it.
+saveGlobalConfig({ speech: { sttUrl: "http://admin-stt.test:9000/v1/" } });
+assert.equal(sttProbeUrl("http://admin-stt.test:9000/v1/"), "http://admin-stt.test:9000/v1/models");
+await transcribeAudio(new Blob(["ring"]), "ring.webm", null);
+assert.equal(sent.at(-1).url, "http://admin-stt.test:9000/v1/audio/transcriptions", "the version was said twice");
 // Off in the admin panel is off for the transcript too.
 saveGlobalConfig({ speech: { sttUrl: "off" } });
 assert.equal(await sttAvailable(), false);

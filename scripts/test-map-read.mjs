@@ -25,7 +25,6 @@ register("./lib/register-alias.mjs", new URL(`file://${path.join(home, "scripts"
 
 const logic = await import("../src/lib/dm/map-read-logic.ts");
 const { decodePicture, encodePng } = await import("../src/lib/image-variants.ts");
-const { MAP_MARGIN } = await import("../src/lib/art-direction.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
 const { createUser } = await import("../src/lib/db/users.ts");
 const { allocateSeq, createCampaign, getCampaignById, setCampaignStatus, updateStorySettings } = await import("../src/lib/db/campaigns.ts");
@@ -122,10 +121,10 @@ try {
   await test("a reading says what to paint or is none", () => {
     assert.deepEqual(logic.parseMapReading('{"map":"keep","change":"","layout":""}'), { map: "keep" });
     assert.deepEqual(logic.parseMapReading('```json\n{"map":"change","change":"The north door stands open."}\n```'), { map: "change", change: "The north door stands open." });
-    assert.deepEqual(logic.parseMapReading('{"map":"draw","layout":"A hall.","people":null}'), { map: "draw", layout: "A hall.", people: "", inside: false, moved: "" });
+    assert.deepEqual(logic.parseMapReading('{"map":"draw","layout":"A hall.","people":null}'), { map: "draw", layout: "A hall.", people: "", moved: "" });
     assert.deepEqual(logic.parseMapReading('{"map":"other","which":"2","moved":"back in the hall"}'), { map: "other", which: 2, moved: "back in the hall" });
     assert.equal(logic.parseMapReading('{"map":"other","which":0}'), null);
-    assert.equal(logic.parseMapReading('{"map":"add","change":"A pantry."}'), null, "a room more says what it is on its own too");
+    assert.equal(logic.parseMapReading('{"map":"add","change":"A pantry.","layout":"A pantry."}'), null, "no room is drawn onto another map");
     assert.equal(logic.parseMapReading('{"map":"change","change":""}'), null);
     assert.equal(logic.parseMapReading('{"map":"draw"}'), null);
     assert.equal(logic.parseMapReading("The door opens."), null);
@@ -135,24 +134,22 @@ try {
     const one = logic.plannedWith(undefined, { map: "change", change: "Door open." });
     const two = logic.plannedWith(one, { map: "change", change: "Table overturned." });
     assert.deepEqual(two.changes, ["Door open.", "Table overturned."]);
-    assert.deepEqual(logic.plannedWith(two, { map: "draw", layout: "A cellar.", people: "", inside: true, moved: "" }), { layout: "A cellar.", people: "", inside: true, changes: [] });
+    assert.deepEqual(logic.plannedWith(two, { map: "draw", layout: "A cellar.", people: "", moved: "" }), { layout: "A cellar.", people: "", changes: [] });
     assert.match(logic.shownAfter("A hall.", two), /^A hall\. .*Door open\..*Table overturned\./);
+  });
+
+  await test("the reader is told to leave animals off the map, whether it shows people or not", () => {
+    for (const people of [true, false]) {
+      const [system] = logic.mapReadMessages({ name: "A garden", layout: "", shown: "", others: [], narration: "A badger digs in the beds.", people });
+      assert.match(system.content, /no living animal or monster/);
+      assert.equal(/People alone, never an animal/.test(system.content), people);
+    }
   });
 
   await test("a map is left only on words the passage really has", () => {
     assert.equal(logic.toldInPassage("Ihr tretet \u201ein die Halle\u201c\nund wartet.", "tretet in die Halle und"), true);
     assert.equal(logic.toldInPassage("Ihr wartet.", "tretet in die Halle"), false);
     assert.equal(logic.toldInPassage("Ihr wartet.", ""), false);
-  });
-
-  await test("the sheet has paper for a few rooms and then is full", () => {
-    let words = `${MAP_MARGIN}, a hall`;
-    assert.equal(logic.hasBlankPaper("a hall"), false, "a map from before has none");
-    for (let room = 0; room < 4; room += 1) {
-      assert.equal(logic.hasBlankPaper(words), true);
-      words = logic.shownAfter(words, logic.plannedWith(undefined, { map: "add", change: "A room.", layout: "A room.", people: "", moved: "" }));
-    }
-    assert.equal(logic.hasBlankPaper(words), false);
   });
 
   saveGlobalConfig({
@@ -170,7 +167,8 @@ try {
   const campaign = () => getCampaignById(id);
   const says = (answer) => fs.writeFileSync(scriptFile, JSON.stringify([[{ text: typeof answer === "string" ? answer : JSON.stringify(answer) }]]));
   // The board read off each new map (test-place-board.mjs) asks beside these.
-  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid") && !ask.includes("water glitter"));
+  const asks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt").map((entry) => String(entry.detail)).filter((ask) => !ask.includes("battle grid") && !ask.includes("water glitter") && !ask.includes("already drawn on the picture"));
+  const looks = () => (globalThis.__odmFakeHarnessLog ?? []).filter((entry) => entry.kind === "prompt" && String(entry.detail).includes("already drawn on the picture")).length;
   // A turn as finalize hands it over: the location call it made, if any.
   const told = async (narration, call) => {
     const conversation = [];
@@ -263,7 +261,7 @@ try {
   });
 
   await test("a scene that went indoors with no location call gets the room's map", async () => {
-    says({ map: "draw", layout: "A long hall stacked with crates.", inside: true, moved: "You step through" });
+    says({ map: "draw", layout: "A long hall stacked with crates.", moved: "You step through" });
     await told("You step through and stand among the crates.");
     assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
     assert.match(painted[0].body, /long hall stacked with crates/);
@@ -286,26 +284,18 @@ try {
     assert.doesNotMatch(JSON.stringify(getCurrentLocation(id)), /cobbled lane/);
   });
 
-  await test("the room next door is added to the sheet, and one that finds no place gets its own", async () => {
+  // Drawn onto the hall's sheet it stood on the wrong side, or had no way in.
+  await test("the room next door gets its own map, its door where the hall has it, and the hall stays as it was", async () => {
     const hall = getCurrentLocation(id).mapImage;
-    assert.ok(hall.prompt.includes(MAP_MARGIN), "indoors the sheet leaves paper");
-    const next = { map: "add", change: "East of the hall, through a door, a small office with a desk.", layout: "A small office with a desk.", moved: "into the office" };
-    says(next);
+    says({ map: "draw", layout: "A small office with a desk.", moved: "into the office", drawn: false, outdoors: false, where: "", outside: "The door to the hall is in the middle of the west wall." });
     await told("You slip into the office.");
-    assert.deepEqual(painted.map((entry) => entry.kind), ["edit"]);
-    assert.match(painted[0].body, /blank paper beside the rooms[^]*small office/);
-    const grown = getCurrentLocation(id).mapImage;
-    assert.equal(await outside(hall.url, grown.url), 0);
-    assert.match(grown.prompt, /long hall[^]*small office/);
-    editHow = "redraw";
-    says(next);
-    await told("You slip into the office.");
-    editHow = "spot";
-    assert.deepEqual(painted.map((entry) => entry.kind), ["edit", "new"]);
-    assert.equal(listKeptMaps(getCurrentLocation(id).id)[0].url, grown.url, "the sheet it did not fit on is kept");
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.match(painted[0].body, /has to fit: The door to the hall is in the middle of the west wall[^]*small office/);
+    assert.doesNotMatch(painted[0].body, /crates/);
+    assert.equal(listKeptMaps(getCurrentLocation(id).id)[0].url, hall.url);
     says({ map: "other", which: 1, moved: "back in the hall" });
     await told("You are back in the hall.");
-    assert.equal(getCurrentLocation(id).mapImage.url, grown.url);
+    assert.equal(getCurrentLocation(id).mapImage.url, hall.url);
   });
 
   await test("the same room under a new name keeps its picture", async () => {
@@ -320,10 +310,10 @@ try {
   });
 
   await test("a spot named into an area on record is that area, with its own map and layout", async () => {
-    says({ map: "draw", layout: "A muddy back yard with a well.", inside: false, moved: "into the back yard" });
+    says({ map: "draw", layout: "A muddy back yard with a well.", moved: "into the back yard" });
     await told("You step out into the back yard.", { name: "move_party", args: { name: "Back Yard of the Manor", partOf: "Old Manor", layoutDescription: "a muddy yard with a well" } });
     const yard = getCurrentLocation(id);
-    says({ map: "draw", layout: "A cellar.", inside: true, moved: "down the stairs" });
+    says({ map: "draw", layout: "A cellar.", moved: "down the stairs" });
     await told("You go down the stairs.", { name: "move_party", args: { name: "Cellar of the Manor", partOf: "Old Manor" } });
     const count = listLocations(id).length;
     assert.notEqual(getCurrentLocation(id).id, yard.id, "a room beside it is a place");
@@ -336,7 +326,7 @@ try {
     assert.equal(painted.length, 0);
     assert.equal(listLocations(id).length, count);
     assert.match(handleLocationCall(campaign(), "move_party", JSON.stringify({ ...args, visionClear: true }), true, false, true).note, /is a spot in Back Yard of the Manor/);
-    says({ map: "draw", layout: "A dripping shaft.", inside: true, moved: "climb down" });
+    says({ map: "draw", layout: "A dripping shaft.", moved: "climb down" });
     await told("You climb down.", { name: "move_party", args: { name: "Well Shaft", partOf: "Old Manor" } });
     assert.equal(getCurrentLocation(id).name, "Well Shaft", "the space below is a place");
     assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
@@ -347,14 +337,61 @@ try {
   });
 
   await test("the reader is shown the maps of the same house before those visited since", async () => {
-    says({ map: "draw", layout: "A fish market.", inside: false, moved: "to the market" });
+    says({ map: "draw", layout: "A fish market.", moved: "to the market" });
     await told("You go to the market.", { name: "move_party", args: { name: "Fish Market" } });
     says({ map: "keep" });
     await told("You are among the crates.", { name: "move_party", args: { name: "Crate Hall" } });
-    says({ map: "draw", layout: "A dusty attic.", inside: true, moved: "up to the attic" });
+    says({ map: "draw", layout: "A dusty attic.", moved: "up to the attic" });
     await told("You go up to the attic.", { name: "move_party", args: { name: "Attic", partOf: "Old Manor" } });
     const listed = [...asks()[0].matchAll(/^\d+\. ([^:]+):/gm)].map((match) => match[1]);
     assert.ok(listed.indexOf("Back Yard of the Manor") >= 0 && listed.indexOf("Back Yard of the Manor") < listed.indexOf("Fish Market"), listed.join(", "));
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
+  // A garden's cottage was painted open, bed and hearth in sight, and painted
+  // a second time, the other way round, once the party went in.
+  await test("a cottage drawn open in its garden gets its own map, built as it was drawn", async () => {
+    says({ map: "draw", layout: "A walled garden with a cottage at its south end.", moved: "into the garden" });
+    await told("You step into the garden.", { name: "move_party", args: { name: "Bee Garden" } });
+    const garden = getCurrentLocation(id);
+    says({ map: "draw", layout: "A cottage room with a bed.", moved: "into the cottage", drawn: true, outdoors: true, where: "A round room, its door north, a hearth in the west, a bed in the east." });
+    await told("You go into the cottage.", { name: "move_party", args: { name: "The Cottage", partOf: "Bee Garden" } });
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.equal(looks(), 1);
+    assert.match(painted[0].body, /has to match: A round room[^]*a bed in the east[^]*A cottage room with a bed/);
+    assert.notEqual(getCurrentLocation(id).mapImage.url, garden.mapImage.url);
+    assert.equal(getLocation(garden.id).mapImage.prompt, garden.mapImage.prompt);
+  });
+
+  await test("a room an indoor map already shows gets no map of its own, and the next read knows", async () => {
+    const before = getCurrentLocation(id).mapImage;
+    says({ map: "draw", layout: "A pantry with jars.", moved: "into the pantry", drawn: true, outdoors: false, where: "The pantry, a square room with shelves in the north." });
+    await told("You go into the pantry.", { name: "move_party", args: { name: "The Pantry", partOf: "Bee Garden" } });
+    assert.equal(painted.length, 0);
+    assert.equal(looks(), 2, "the cottage they came from and the garden around it");
+    assert.equal(getCurrentLocation(id).name, "The Pantry");
+    assert.equal(getCurrentLocation(id).mapImage.url, before.url);
+    says({ map: "keep" });
+    await told("You look at the jars.");
+    assert.match(asks()[0], /in front of the players shows: [^]*shelves in the north/);
+    assert.equal(looks(), 0, "a map that stays is not looked at");
+  });
+
+  await test("a house whose roof is closed is painted, true to its outside", async () => {
+    says({ map: "draw", layout: "A shed full of tools.", moved: "into the shed", drawn: false, where: "", outside: "A round shed with its door in the north." });
+    await told("You go into the shed.", { name: "move_party", args: { name: "The Shed", partOf: "Bee Garden" } });
+    assert.equal(painted.length, 1);
+    assert.match(painted[0].body, /has to fit: A round shed with its door in the north[^]*shed full of tools/);
+    handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
+  });
+
+  // Seen from the yard, entered by the stairs: the map in front shows none of it.
+  await test("the other maps of the house are looked at too, each once", async () => {
+    says({ map: "draw", layout: "A kitchen with a long table.", moved: "into the kitchen", drawn: true, outdoors: true, where: "A narrow kitchen with its hearth in the north." });
+    await told("You come down into the kitchen.", { name: "move_party", args: { name: "Kitchen", partOf: "Bee Garden" } });
+    assert.equal(looks(), 3, "the shed they came from, the garden and its cottage, each picture once");
+    assert.deepEqual(painted.map((entry) => entry.kind), ["new"]);
+    assert.match(painted[0].body, /has to match: A narrow kitchen with its hearth in the north/);
     handleLocationCall(campaign(), "move_party", JSON.stringify({ name: "Crate Hall", visionClear: false }), false, true);
   });
 

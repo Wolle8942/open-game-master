@@ -35,7 +35,6 @@ for (const name of [
 register("./lib/register-alias.mjs", import.meta.url);
 
 const { editOpenAiImage, generateOpenAiImage, openAiEditsReady, openAiImagesConfigured } = await import("../src/lib/openai-images.ts");
-const { listImageModels } = await import("../src/lib/model-registry/discovery.ts");
 const { pickImageSize, readSupportedSizes } = await import("../src/lib/openai-image-size-logic.ts");
 const { imageProducerReady } = await import("../src/lib/image-generate.ts");
 const { saveGlobalConfig } = await import("../src/lib/db/app-settings.ts");
@@ -378,63 +377,46 @@ await asyncTest("a refusal that names its field is not taken for a size", async 
   assert.deepEqual(genericSizes, ["1536x1024"]);
 });
 
-// ---- OpenRouter: one address of its own for making and changing ----
+// ---- OpenRouter: asked for what each model lists, never for pixels ----
 
-// Its documented answer: base64 bytes with the type beside them.
+// Many of its models refuse a size in pixels, and it has no edit door
+// (issue 1766; its docs and list, read 2026-12-30).
 const routed = [];
-let routerRefusal = null;
+const painter = (id, extra = {}) => ({
+  id,
+  architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] },
+  supported_parameters: { aspect_ratio: { type: "enum", values: ["1:1", "2:3", "3:2"] }, resolution: { type: "enum", values: ["1K", "2K"] }, ...extra },
+});
 globalThis.fetch = async (url, init) => {
-  routed.push({ url: String(url), auth: init?.headers?.Authorization, body: init?.body ? JSON.parse(init.body) : null });
-  if (String(url).endsWith("/images/models")) {
-    return Response.json({ data: [{ id: "maker/new-painter" }, { id: "openai/gpt-image-9" }] });
+  if (!init?.method) {
+    return Response.json({ data: [painter("meta/muse-image-2", { input_references: { type: "range", min: 0, max: 10 } }), painter("acme/words-only")] });
   }
-  return routerRefusal ? Response.json(routerRefusal, { status: 400 }) : Response.json({ created: 1, data: [{ b64_json: PIXEL.toString("base64"), media_type: "image/png" }] });
+  routed.push({ url: String(url), body: JSON.parse(init.body) });
+  return Response.json({ data: [{ b64_json: PIXEL.toString("base64") }] });
 };
 
-await asyncTest("a picture is asked of OpenRouter at /images, with the fields every server gets", async () => {
-  saveGlobalConfig({ images: { openaiBaseUrl: "https://openrouter.ai/api/v1/", openaiApiKey: "sk-or", openaiModel: "openai/gpt-image-9" } });
-  const picture = await draw("landscape");
+await asyncTest("a picture from OpenRouter is asked for by shape, and described at the size that came back", async () => {
+  // The address as people type it, without its version.
+  saveGlobalConfig({ images: { openaiBaseUrl: "https://openrouter.ai/api", openaiModel: "meta/muse-image-2" } });
+  const picture = await draw("portrait");
   assert.deepEqual(routed, [
-    {
-      url: "https://openrouter.ai/api/v1/images",
-      auth: "Bearer sk-or",
-      body: { model: "openai/gpt-image-9", prompt: "a quiet harbor", aspect_ratio: "3:2", n: 1, quality: "medium", output_format: "webp", output_compression: 85 },
-    },
+    { url: "https://openrouter.ai/api/v1/images/generations", body: { model: "meta/muse-image-2", prompt: "a quiet harbor", aspect_ratio: "2:3", resolution: "1K" } },
   ]);
-  assert.match(picture.url, /\.png$/, "saved as what came back");
+  assert.deepEqual([picture.width, picture.height], [1, 1]);
 });
 
-const change = () => editOpenAiImage({ prompt: "a face at the window", mode: "fast", aspect: "landscape", source: PIXEL });
-
-await asyncTest("a picture to change goes to the same address as the one input reference", async () => {
+await asyncTest("a picture is changed there by sending it along, and a model that takes none is asked once", async () => {
   routed.length = 0;
+  const change = () => editOpenAiImage({ prompt: "the door is open", mode: "fast", aspect: "square", source: PIXEL });
   await change();
-  assert.equal(routed.length, 1);
-  assert.equal(routed[0].url, "https://openrouter.ai/api/v1/images");
+  assert.equal(routed[0].url, "https://openrouter.ai/api/v1/images/generations");
   assert.deepEqual(routed[0].body.input_references, [{ type: "image_url", image_url: { url: `data:image/png;base64,${PIXEL.toString("base64")}` } }]);
-  assert.equal(routed[0].body.n, 1);
-  assert.equal(routed[0].body.aspect_ratio, "3:2");
-  assert.equal("size" in routed[0].body, false);
-  assert.equal(routed[0].body.output_compression, 85);
-});
-
-await asyncTest("a model that takes no picture is not asked to change one again; another refusal changes nothing", async () => {
-  routerRefusal = { error: { message: "Provider is busy", code: 400 } };
-  await assert.rejects(change, /Provider is busy/);
   assert.equal(openAiEditsReady(), true);
-  routerRefusal = { error: { message: "input_references is not supported by this model", code: 400 } };
-  await assert.rejects(change, /input_references is not supported/);
+  saveGlobalConfig({ images: { openaiModel: "acme/words-only" } });
+  assert.equal(openAiEditsReady(), true, "not known yet");
+  await assert.rejects(change, /takes no picture to work from/);
+  assert.equal(routed.length, 1, "nothing was sent, so nothing was billed");
   assert.equal(openAiEditsReady(), false);
-  routerRefusal = null;
-});
-
-await asyncTest("the picker lists every model of OpenRouter's picture list, known by name or not", async () => {
-  routed.length = 0;
-  const listing = await listImageModels("https://openrouter.ai/api/v1", "sk-or", () => null);
-  assert.deepEqual(listing.models, ["maker/new-painter", "openai/gpt-image-9"]);
-  assert.equal(routed[0].url, "https://openrouter.ai/api/v1/images/models");
-  await listImageModels("http://images.test/v1", "k", () => null);
-  assert.equal(routed.at(-1).url, "http://images.test/v1/models", "other servers are asked as before");
 });
 
 globalThis.fetch = realFetch;

@@ -176,7 +176,7 @@ const { upsertNpc, markNpcMet } = await import("../src/lib/db/npcs.ts");
 const { insertKnownLocation, upsertCurrentLocation } = await import("../src/lib/db/locations.ts");
 
 await test("names go once each, in order, up to the ceiling, and only to a model that takes them", () => {
-  assert.deepEqual(namesToHear([" Balthasar  Locke ", "balthasar locke", "", "x".repeat(81), "Faen"]), ["Balthasar Locke", "Faen"]);
+  assert.deepEqual(namesToHear([" Edgar  Winter ", "edgar winter", "", "x".repeat(81), "Faen"]), ["Edgar Winter", "Faen"]);
   assert.equal(namesToHear(Array.from({ length: 400 }, (_, index) => `Name ${index}`)).length, MAX_HEARD_NAMES);
   assert.equal(nameHints("openai/gpt-transcribe", ["Faen"]), null);
   assert.equal(nameHints("microsoft/mai-transcribe-2.5", []), null);

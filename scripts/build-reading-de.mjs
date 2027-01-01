@@ -451,7 +451,7 @@ const SPELL_OWNERS = /^(?:Evard|Leomund|Nystul|Otiluke|Rary)'s /;
 // "Level 1: Command, Identify. Level 3: ...", each spell by its German name.
 function preparedLine(slug, text) {
   const german = (name) => {
-    const key = canonical(name.replace(SPELL_OWNERS, "").replace("Magic Aura", "Arcanist's Magic Aura").replaceAll("/", "-"));
+    const key = canonical(name.replace(SPELL_OWNERS, "").replace(/^(?:Arcanist's )?Magic Aura/, "Arcanist's Magic Aura").replaceAll("/", "-"));
     const label = SPELL_ALIASES[name] ?? OWN.spells[key]?.name ?? (EN.get(key)?.kind === "spell" ? DE.get(key).title : undefined);
     if (!label) warn(`archetype ${slug}: no German spell for "${name}"`);
     return label ?? name;

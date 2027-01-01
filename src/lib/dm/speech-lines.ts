@@ -14,6 +14,7 @@ import { listSheets } from "@/lib/db/sheets";
 import { guardOutcomes } from "@/lib/dm/engine-boundary";
 import { liveStateFor, readClaims, speakerRoster } from "@/lib/dm/claims";
 import { commonWords, textKey } from "@/lib/language/text-logic";
+import { germanLines } from "@/lib/dm/german-speakers-logic";
 import { attributeSpeech, confirmedNewcomer, hasQuotedLine, linesOf, linesTheWordsSettle, mergeLines, spokenClaim, storedSpeaker, taggedLines, unlistedSpeakerLines, type Speaker, type SpokenLine } from "@/lib/dm/speech";
 import { keyOf, introducedNames } from "@/lib/dm/speech-prose";
 import { withoutSpokenMarks } from "@/lib/language/spoken-logic";
@@ -56,12 +57,13 @@ export function structuralReading(campaign: Table) {
 export function seated(campaign: Table, lines: readonly SpokenLine[]): SpokenLine[] {
   return lines.map((entry) => {
     const { speaker } = entry;
+    const place = { line: entry.line, ...(entry.nth ? { nth: entry.nth } : {}) };
     if (speaker.kind !== "npc" || speaker.id) {
       return entry;
     }
     const found = getNpcByName(campaign.id, speaker.name);
     if (found) {
-      return standsBehindLiveCompanion(found) ? { line: entry.line, speaker: storedSpeaker(speaker) } : { line: entry.line, speaker: { kind: "npc", id: found.id, name: found.name } };
+      return standsBehindLiveCompanion(found) ? { ...place, speaker: storedSpeaker(speaker) } : { ...place, speaker: { kind: "npc", id: found.id, name: found.name } };
     }
     const planned = campaign.storyArc?.cast.some((cast) => cast.status !== "gone" && textKey(cast.name) === textKey(speaker.name));
     if (!planned && !speaker.proposed) {
@@ -72,10 +74,10 @@ export function seated(campaign: Table, lines: readonly SpokenLine[]): SpokenLin
     // the name alone, and the narrator is asked who it is
     // (near-names.ts), after which the line is read again.
     if (nearestNpcName(campaign.id, speaker.name)) {
-      return { line: entry.line, speaker: storedSpeaker(speaker) };
+      return { ...place, speaker: storedSpeaker(speaker) };
     }
     const npc = registerSpeakingNpc({ id: campaign.id, storyArc: campaign.storyArc ?? null }, speaker.name);
-    return { line: entry.line, speaker: { kind: "npc", id: npc.id, name: npc.name } };
+    return { ...place, speaker: { kind: "npc", id: npc.id, name: npc.name } };
   });
 }
 
@@ -85,7 +87,11 @@ export function readLines(campaign: Table, text: string, reading?: StructuralRea
     return [];
   }
   const { speakers, options } = reading ?? structuralReading(campaign);
-  return linesOf(attributeSpeech(withoutSpokenMarks(text), speakers, options));
+  const plain = withoutSpokenMarks(text);
+  const lines = linesOf(attributeSpeech(plain, speakers, options));
+  // Every reading by the words goes through here, the draft's as it streams
+  // and an old message's read again too: "krächzt er zu Pike" is not Pike.
+  return campaign.gameSettings.tableLanguage === "german" ? germanLines(plain, lines, speakers) : lines;
 }
 
 // The lines of model-written text its words alone settle: a party character is
@@ -98,7 +104,9 @@ export function modelWordLines(campaign: Table, text: string, reading: Structura
   if (!hasQuotedLine(text)) {
     return [];
   }
-  const companions = taggedLines(withoutSpokenMarks(text), reading.speakers, reading.options).filter((entry) => reading.companions.has(entry.speaker.id));
+  const plain = withoutSpokenMarks(text);
+  const tagged = taggedLines(plain, reading.speakers, reading.options);
+  const companions = (campaign.gameSettings.tableLanguage === "german" ? germanLines(plain, tagged, reading.speakers) : tagged).filter((entry) => reading.companions.has(entry.speaker.id));
   return mergeLines(companions, readLines(campaign, text, reading).filter((entry) => entry.speaker.kind !== "pc"));
 }
 
@@ -209,12 +217,14 @@ export function modelTextLines(campaign: Table, written: string, read: readonly 
     reading && newcomers.length
       ? linesOf(attributeSpeech(text, [...reading.speakers, ...newcomers], reading.options)).filter((entry) => newcomers.some((newcomer) => textKey(newcomer.name) === textKey(entry.speaker.name)))
       : [];
+  const found = mergeLines(
+    mergeLines(given, theirs.map((entry) => ({ line: entry.line, speaker: { ...entry.speaker, proposed: true } }))),
+    modelWordLines(campaign, text, reading ?? undefined),
+  );
+  // "...", sagt er: held to the people around it, whom the reader passed over.
   const stored = seated(
     campaign,
-    mergeLines(
-      mergeLines(given, theirs.map((entry) => ({ line: entry.line, speaker: { ...entry.speaker, proposed: true } }))),
-      modelWordLines(campaign, text, reading ?? undefined),
-    ),
+    campaign.gameSettings.tableLanguage === "german" && found.length ? germanLines(text, found, (reading ?? structuralReading(campaign)).speakers) : found,
   );
   // How the reader heard each line said, whoever the checks above gave it to.
   const told = new Map(read.map((entry) => [entry.line, entry.how]));

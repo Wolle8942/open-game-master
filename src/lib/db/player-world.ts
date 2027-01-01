@@ -10,6 +10,7 @@ import { publishEphemeral } from "@/lib/events";
 import { writtenIn } from "@/lib/language/table-dictionaries";
 import { placeStateForSeat } from "@/lib/world/place-state-logic";
 import { placesReachedByParty } from "@/lib/overworld/place-visibility";
+import { linksAsHeard } from "@/lib/world/war-ends";
 import type { WorldDoc } from "@/lib/worldforge/model";
 import { partyWebAnswer, type PartyWebAnswer } from "@/lib/worldforge/party-web";
 import { playerWorld, type PlayerWorld } from "@/lib/worldforge/player-view-logic";
@@ -44,14 +45,15 @@ export function ordinaryPlayerWorld(campaignId: string): PlayerWorld {
 // world's entries, the links marked as learned and the projection above. It
 // is the party's web, not one player's: an entry written for one player by
 // name is no part of it. `links`: the document's, or the ones it held before
-// a change. `shielded`: for a seat behind its spoiler shield, which is shown
-// only the places the party has been to (placesReachedByParty).
+// a change. An alliance ended by a war the party has not heard of is drawn as
+// they knew it. `shielded`: for a seat behind its spoiler shield, which is
+// shown only the places the party has been to (placesReachedByParty).
 export function partyWebFor(campaignId: string, links: WorldDoc["links"] = getWorldDoc(campaignId).links, shielded = false): PartyWebAnswer {
   const world = ordinaryPlayerWorld(campaignId);
   const reached = shielded ? new Set(placesReachedByParty(listLocations(campaignId)).map((place) => place.id)) : null;
   return partyWebAnswer({
     entries: worldEntities(campaignId).map((entity) => entity.ref),
-    links,
+    links: linksAsHeard(campaignId, links),
     world: reached ? { ...world, places: world.places.filter((place) => reached.has(place.id)) } : world,
   });
 }
