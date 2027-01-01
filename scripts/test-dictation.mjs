@@ -33,6 +33,7 @@ const {
   levelFromWaveform,
   pickDictationEngine,
   pickRecorderType,
+  releaseKeepsTake,
 } = await import("../src/lib/dictation.ts");
 const { decodeWav, encodeWav, splitForUpload, SPEECH_CHUNK_SECONDS, SPEECH_SAMPLE_RATE } = await import("../src/lib/speech-wav.ts");
 const { pickSttBackend, sttWantsWav, whisperNeedsModel, whisperSwitchedOff } = await import("../src/lib/stt-logic.ts");
@@ -99,6 +100,16 @@ test("the recorder asks for Opus first and falls back", () => {
     }),
     "",
   );
+});
+
+test("a tap leaves the take going, a hold ends it, and the permission question ends nothing", () => {
+  const press = { heldMs: 2_000, cancelled: false, starting: false };
+  assert.equal(releaseKeepsTake(press), false);
+  assert.equal(releaseKeepsTake({ ...press, starting: true }), false, "let go before the microphone opened: said, not recorded");
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120 }), true);
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120, starting: true }), true);
+  assert.equal(releaseKeepsTake({ ...press, cancelled: true, starting: true }), true);
+  assert.equal(releaseKeepsTake({ ...press, heldMs: 120, cancelled: true }), false, "a call or a gesture ends it");
 });
 
 test("the file name matches the container", () => {

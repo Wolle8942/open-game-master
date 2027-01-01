@@ -63,6 +63,12 @@ export function useDictation({
   const nativeLiveRef = useRef(false);
   const discardRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
+  // The microphone being opened, shared by every take that waits for it, and
+  // the latest take's number. A press let go and made again before it was
+  // open used to open two and record both: the first was never stopped, and
+  // on an iPad, where only one capture runs at a time, one of them was mute.
+  const openingRef = useRef<Promise<MediaStream> | null>(null);
+  const takeRef = useRef(0);
   // When the speaker finished, for the wait the server logs with the clip.
   const finishedAtRef = useRef(0);
   const teardownRef = useRef<(() => void) | null>(null);
@@ -318,23 +324,44 @@ export function useDictation({
     discardRef.current = false;
     setHint("");
     setState("starting");
+    takeRef.current += 1;
+    const take = takeRef.current;
     let stream: MediaStream;
     try {
-      ({ stream } = await openMic(readMicId(), {
+      openingRef.current ??= openMic(readMicId(), {
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true,
-      }));
+      })
+        .then((opened) => opened.stream)
+        .finally(() => {
+          openingRef.current = null;
+        });
+      stream = await openingRef.current;
     } catch {
+      if (take !== takeRef.current) {
+        return;
+      }
       activeRef.current = false;
       setHint("Microphone unavailable. Check the permission for this page.");
       setState("error");
       return;
     }
-    // Let go (or cancelled) while the permission prompt was up.
+    // A later press waits for the same microphone and takes it from here.
+    if (take !== takeRef.current) {
+      return;
+    }
+    // Let go (or cancelled) before it was open. Said, unless the take was
+    // thrown away: a player who spoke all the while would otherwise see
+    // nothing come of it and not know why.
     if (!activeRef.current) {
       stream.getTracks().forEach((track) => track.stop());
-      setState("idle");
+      if (discardRef.current) {
+        setState("idle");
+      } else {
+        setHint("The microphone was not open yet. Try again, and speak once the button turns red.");
+        setState("error");
+      }
       return;
     }
 
@@ -349,12 +376,14 @@ export function useDictation({
       recorder = new MediaRecorder(stream);
     }
 
-    // The level meter: an analyser on the same stream, read once a frame.
+    // The level meter: an analyser on the same stream, read once a frame,
+    // for the button that shows one. An iPad allows few audio contexts and
+    // each one can disturb the capture, so none is made for nothing.
     let context: AudioContext | null = null;
     let frame = 0;
     try {
       const Context = window.AudioContext;
-      if (Context) {
+      if (Context && meterRef.current) {
         context = new Context();
         const analyser = context.createAnalyser();
         analyser.fftSize = 512;
@@ -393,12 +422,15 @@ export function useDictation({
     recorder.onstop = () => {
       teardown();
       recorderRef.current = null;
+      // The recorder may end on its own (a call, the screen locking), and
+      // the next press has to find the take over.
+      activeRef.current = false;
       if (discardRef.current) {
         return;
       }
       const blob = new Blob(chunks, { type: recorder.mimeType || type || "audio/webm" });
       if (blob.size < DICTATION_MIN_BYTES) {
-        setState("idle");
+        deliver("");
         return;
       }
       void send(blob, blob.type, asWav);
@@ -406,7 +438,7 @@ export function useDictation({
     recorderRef.current = recorder;
     recorder.start();
     setState("recording");
-  }, [send, setLevel, startNative, startTimer, stop, stopTimer]);
+  }, [deliver, send, setLevel, startNative, startTimer, stop, stopTimer]);
 
   // Leaving the page or closing the editor mid-take drops it.
   useEffect(
