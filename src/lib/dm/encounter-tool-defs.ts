@@ -83,12 +83,12 @@ export const startEncounterTool: ToolDef = {
           type: "string",
           enum: sceneIds(),
           description:
-            "The map's ground, if not the place's own. Such as the road outside town for an ambush. Omit it and the map follows the place.",
+            "The map's ground, if not the place's own: the road outside town, say.",
         },
         stands: {
           type: "array",
           items: { type: "string" },
-          description: "Where the story has them: 'Mira behind counter', 'enemies at entrance'. Fill it whenever the story says.",
+          description: "Where the story has them: 'Mira behind counter', 'enemies at entrance'.",
         },
         distanceFeet: {
           type: "integer",
@@ -104,7 +104,7 @@ export const startEncounterTool: ToolDef = {
           type: "string",
           enum: ["ahead", "behind"],
           description:
-            "Against the travel formation: 'ahead' (the default) or 'behind'. The formation (GAME STATE) only places the party, with no surprise or bonus: ahead puts its front nearest them, behind its rear.",
+            "Against the travel formation: 'ahead' (the default) or 'behind'. It only places the party by its formation (GAME STATE): ahead puts its front nearest them, behind its rear.",
         },
         building: {
           type: "object",

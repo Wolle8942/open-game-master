@@ -109,7 +109,7 @@ export const socialTools: ToolDef[] = [
           name: { type: "string", description: "The NPC's name, unique within the campaign." },
           sameAs: {
             type: "string",
-            description: "Tracked NPC this is another name of",
+            description: "Tracked NPC who this is",
           },
           attitude: {
             type: "string",
