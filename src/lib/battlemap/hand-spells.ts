@@ -478,7 +478,7 @@ export function spellCard(sheet: CharacterSheet, turn: HandTurn, riders: CombatR
         : slotPlan(sheet, name, facts, fact.level)
       : null;
   const asAttack = !stored && !beam && holdsCantripAttack(sheet);
-  if (asAttack && fact.level === 0 && cost === "action") notes.push("Extra Attack: this cantrip can take the place of one attack of your Attack action.");
+  if (asAttack && fact.level === 0 && cost === "action") notes.push(t("Extra Attack: this cantrip can take the place of one attack of your Attack action."));
   const charge = turnCharge({
     who: sheet.name,
     // Not a casting: charged as cast-repeat.ts charges it.
@@ -677,7 +677,8 @@ export function freeUseOf(sheet: CharacterSheet, name: string, facts: ReturnType
       const castAt = grant.castAt ?? facts?.level;
       // A cast priced in a shared pool (a monk's ki) says its price.
       if (uses && grant.cost && grant.counter) {
-        return { free: true, castAt, line: `${grant.cost} ${resourceName(grant.counter)}`, note: `No slot: ${grant.cost} ${resourceName(grant.counter)} a cast, ${uses.left} more until a ${grant.rest ?? "long"} rest.` };
+        const pool = resourceDisplayName(grant.counter, (t as { locale?: Locale }).locale ?? "en") ?? resourceName(grant.counter);
+        return { free: true, castAt, line: `${grant.cost} ${pool}`, note: t(grant.rest === "short" ? "No slot: {cost} {resource} a cast, {left} more until a short rest." : "No slot: {cost} {resource} a cast, {left} more until a long rest.", { cost: grant.cost, resource: pool, left: uses.left }) };
       }
       return uses
         ? { free: true, castAt, line: t("Free {left}/{max}", { left: uses.left, max: uses.max }), note: t("No slot: {left} of {max} free uses left until a {rest} rest.", { left: uses.left, max: uses.max, rest: t(grant.rest === "short" ? "short" : "long") }) }
@@ -690,7 +691,7 @@ export function freeUseOf(sheet: CharacterSheet, name: string, facts: ReturnType
   // A feat's free cast: at will (no counter), or a short or long rest's.
   const held = heldFreeCastId(sheet.features, facts?.name ?? name);
   if (held && freeCastRestOf(held) === "at will") {
-    return { free: true, castAt: facts?.level, line: "Free · at will" };
+    return { free: true, castAt: facts?.level, line: t("Free · at will") };
   }
   const id = held ?? freeCastResourceId(facts?.name ?? name);
   const state = sheet.resources?.[id];
@@ -926,6 +927,9 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
       ...(effect.kind === "inspire" && effect.othersOnly ? { othersOnly: true } : {}),
       // Hand of Ultimate Mercy returns the dead (src/lib/srd/dead-targets.ts).
       ...(takesTheDead({ counterId: id }) ? { takesTheDead: true } : {}),
+      // Terror of the Trade Winds: the spend refuses a creature that cannot
+      // see the holder (counter-saves.ts), so the chips leave it out.
+      ...((effect.kind === "aoe" || effect.kind === "enemy_save") && effect.seesHolder ? { sight: "seesHolder" as const } : {}),
       intent:
         cost === "reaction"
           ? { card: "reaction", feature: def.displayName }
@@ -945,7 +949,7 @@ export function featureCards(sheet: CharacterSheet, turn: HandTurn, t: T = enT, 
           ? { reason: t("Action Surge is used once a turn; the other use waits for a later turn."), spent: true }
           : null,
         costGate(cost, turn, sheet, name, t),
-        id === "indomitable" ? failedSaveGate(def.displayName, turn) : null,
+        id === "indomitable" ? failedSaveGate(def.displayName, turn, t) : null,
         // What the counter's own row asks first (counter-rules.ts): Rage while
         // raging, Unearthly Recovery above half, a minute's work in a fight.
         gateOf(counterGate(def, sheet, inFightOf(turn))),

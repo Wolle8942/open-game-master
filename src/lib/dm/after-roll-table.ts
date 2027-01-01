@@ -100,9 +100,20 @@ export type AfterRollRow = {
   // Only a spell's attack roll (Seeking Spell).
   spellAttack?: boolean;
   // The Hand deals no card for it: one played after the roll had landed
-  // spent a use and changed nothing (hand-spells.ts, hand-options.ts).
-  // use_resource still takes it, for a roll that cannot wait.
+  // spent a use and changed nothing (hand-spells.ts, hand-options.ts). No
+  // tool call of its own spends it either: with no roll to ride, the call
+  // took the use and changed nothing (the ruling on issue #1732,
+  // after-roll.ts bareSpendRefusal).
   cardOnly?: boolean;
+  // The file whose door takes a bare use_resource for a cardOnly row, on a
+  // hit already on record this turn and refusing before one (Orcish Fury):
+  // that call never spends for nothing, so it is not refused.
+  bareDoor?: string;
+  // Fail-turning, and so applied by the server at the roll for a seat with
+  // no card, as a held Bardic Inspiration die is (after-roll-settle.ts, the
+  // ruling on issue #1732): only when the roll fails as it stands and the
+  // row would carry it.
+  settles?: boolean;
   // The holder's own use is offered among the helpers' choices, after
   // theirs, where whether its reaction is free is read from the fight
   // (after-roll.ts allyChoicesFor), not with the roller's own options.
@@ -198,6 +209,7 @@ export const AFTER_ROLL_ROWS = [
     amount: { kind: "flat", value: 10 },
     when: "short",
     cardOnly: true,
+    settles: true,
     label: "Guided Strike: add {amount}",
     note: "Spend a use of Channel Divinity: add {amount} to this attack roll.",
   },
@@ -214,6 +226,7 @@ export const AFTER_ROLL_ROWS = [
     effect: "reroll_edge",
     when: "short",
     cardOnly: true,
+    settles: true,
     label: "Master Duelist: roll again with advantage",
     note: "Spend your use of Master Duelist: roll this attack again with advantage, and the new roll stands.",
   },
@@ -251,6 +264,7 @@ export const AFTER_ROLL_ROWS = [
     amount: { kind: "ability", ability: "int" },
     when: "short",
     cardOnly: true,
+    settles: true,
     ownAmongHelpers: true,
     watch: {
       hint: "add your Intelligence modifier to a save that fails",
@@ -275,6 +289,7 @@ export const AFTER_ROLL_ROWS = [
     amount: { kind: "dice", count: 2, sides: 4 },
     when: "short",
     cardOnly: true,
+    settles: true,
     watch: {
       hint: "add 2d4 to your save if it fails",
       button: "Add {amount} {when}",
@@ -350,6 +365,7 @@ export const AFTER_ROLL_ROWS = [
     when: "hit",
     hitBy: "weapon",
     cardOnly: true,
+    bareDoor: "orcish-fury.ts",
     label: "Orcish Fury: add a weapon die",
     note: "Spend your use of Orcish Fury: this hit rolls one of the weapon's damage dice once more and adds it.",
   },
@@ -447,6 +463,7 @@ export const AFTER_ROLL_ROWS = [
     module: "mt-mr-offers-logic.ts",
     when: "short",
     cardOnly: true,
+    settles: true,
     label: "Psi-Bolstered Knack: add 1{amount}",
     note: "Roll a Psionic Energy die and add it to this check. The die is spent only if it turns the failure into a success.",
   },
@@ -813,6 +830,12 @@ export const AFTER_ROLL_CHANNEL_OPTIONS: readonly string[] = AFTER_ROLL_ROWS.fla
 // (Psionic Energy's Homing Strikes and Psi-Bolstered Knack, whose die goes
 // only when it carries the roll).
 export const AFTER_ROLL_OWN_OPTIONS: readonly string[] = AFTER_ROLL_ROWS.flatMap((row) => ("cardOnly" in row && row.cardOnly && row.cost === "own" ? [row.feature] : []));
+// The rows no use_resource or use_reaction call of its own spends: chosen on
+// the card, with no door that rides a roll on record.
+export const BARE_REFUSED_ROWS: readonly AfterRollRow[] = (AFTER_ROLL_ROWS as readonly AfterRollRow[]).filter((row) => row.cardOnly && !row.bareDoor);
+// The rows the server applies at the roll for a seat with no card
+// (after-roll-settle.ts), in the order they are tried.
+export const SETTLED_ROWS: readonly AfterRollRow[] = (AFTER_ROLL_ROWS as readonly AfterRollRow[]).filter((row) => row.settles);
 
 // The roll's kind in the table's words.
 export function kindOf(rollKind: string): AfterRollKind | null {

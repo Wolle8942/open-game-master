@@ -1,15 +1,18 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { isPrivateBackendHost } from "@/lib/backend-host";
 import path from "node:path";
+import { versionedRoot } from "@/lib/api-root-logic";
 import { configValue, getGlobalConfig } from "@/lib/app-config";
 import { endpointKind } from "@/lib/dm/sampling-logic";
-import { sniffImage } from "@/lib/image-format";
+import { imageSize, sniffImage } from "@/lib/image-format";
 import { scheduleImageVariants } from "@/lib/image-variants";
 import { serverEnv } from "@/lib/server-env";
 import type { AspectPreset, GeneratedImage, ImageMode, StorySettings } from "@/lib/types";
 import { recordMediaFile } from "@/lib/media-access";
 import { FIRST_SIZES, pickImageSize, readSupportedSizes, type ImageSize } from "@/lib/openai-image-size-logic";
 import { asciiSlugOf } from "@/lib/language/text-logic";
+import { isOpenRouter, pictureOffer } from "@/lib/openrouter-media";
+import { pictureFields } from "@/lib/openrouter-media-logic";
 
 // OpenAI Images backend: the paid escape hatch for a server (or an app-only
 // host) whose hardware cannot run a local image model. The key is the server
@@ -21,13 +24,9 @@ import { asciiSlugOf } from "@/lib/language/text-logic";
 // defaults to api.openai.com. The model has no default: it is the admin's
 // pick from what the server lists (Admin > Images), so no retired model is
 // ever asked for by name.
-//
-// OpenRouter speaks the same request at an address of its own, /images, where
-// a picture to change is sent along with the words (isOpenRouter below).
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const GENERATE_TIMEOUT_MS = 4 * 60 * 1000;
-const WEBP_QUALITY = 85;
 
 // The story backend's key, but only when that backend IS OpenAI. Images are a
 // different API on the same account, so a table already paying OpenAI for its
@@ -58,10 +57,9 @@ function borrowedTextKey(story?: TextBackendKey): string {
 function resolveConfig(story?: TextBackendKey) {
   const images = getGlobalConfig().images;
   return {
-    baseUrl: configValue(images.openaiBaseUrl, "OPENAI_IMAGE_BASE_URL", DEFAULT_BASE_URL).replace(
-      /\/+$/,
-      "",
-    ),
+    // Read the way the model list reads it (listImageModels), so an address
+    // that lists its models also paints with them.
+    baseUrl: versionedRoot(configValue(images.openaiBaseUrl, "OPENAI_IMAGE_BASE_URL", DEFAULT_BASE_URL)),
     model: configValue(images.openaiModel, "OPENAI_IMAGE_MODEL"),
     // OPENAI_API_KEY before the borrowed text key because it is the name
     // every other tool trains people to set, and an image-specific setting
@@ -72,19 +70,6 @@ function resolveConfig(story?: TextBackendKey) {
       serverEnv("OPENAI_API_KEY") ||
       borrowedTextKey(story),
   };
-}
-
-// OpenRouter's pictures are made and changed at one address, POST /images
-// (https://openrouter.ai/docs/guides/overview/multimodal/image-generation).
-function isOpenRouter(baseUrl: string): boolean {
-  return endpointKind(baseUrl) === "openrouter";
-}
-
-// The request in OpenRouter's words: the shape as a ratio, which every model
-// behind it understands, where some of them refuse a size in pixels.
-function routedRequest(request: Record<string, unknown>): Record<string, unknown> {
-  const { size, ...rest } = request;
-  return { ...rest, aspect_ratio: Object.values(FIRST_SIZES).find((known) => known.size === size)?.ratio };
 }
 
 // Whether the "openai" picture backend bills the host: a key to a public
@@ -134,6 +119,25 @@ function sizeFor(aspect: AspectPreset, sizesKey: string): ImageSize | null {
   return listed ? pickImageSize(aspect, listed) : FIRST_SIZES[aspect];
 }
 
+// A picture from OpenRouter, new or made from another. It says what each of
+// its models takes (openrouter-media-logic.ts), so nothing here is learnt
+// from a refusal, and it has no edit door: the picture to change goes with
+// the request, to a model that takes one.
+async function openRouterBody(
+  baseUrl: string,
+  model: string,
+  options: { prompt: string; mode: ImageMode; aspect: AspectPreset; source?: Buffer },
+): Promise<Record<string, unknown>> {
+  const offer = await pictureOffer(baseUrl, model);
+  const body = { model, prompt: options.prompt, ...pictureFields(offer, options.aspect, options.mode === "slow") };
+  if (!options.source) return body;
+  if (offer && !offer.references) {
+    noEdits.add(`${baseUrl}::${model}`);
+    throw new Error(`OpenAI image editing failed: ${model} takes no picture to work from.`);
+  }
+  const mime = sniffImage(options.source)?.mime ?? "image/png";
+  return { ...body, input_references: [{ type: "image_url", image_url: { url: `data:${mime};base64,${options.source.toString("base64")}` } }] };
+}
 
 export async function generateOpenAiImage(
   options: {
@@ -156,49 +160,39 @@ export async function generateOpenAiImage(
 
   const startedAt = Date.now();
   const sizesKey = `${baseUrl}::${model}`;
+  const router = isOpenRouter(baseUrl);
   let chosen = sizeFor(options.aspect, sizesKey);
   if (!chosen) {
     throw new Error(`OpenAI image generation failed: ${model} offers no ${options.aspect} or square size.`);
   }
-  const body: Record<string, unknown> = {
-    model,
-    prompt: options.prompt,
-    size: chosen.size,
-    n: 1,
-    // The app's fast/slow dial maps onto the quality tiers; "high" is
-    // several times the price of "medium", which is exactly what the slow
-    // switch is for.
-    quality: options.mode === "slow" ? "high" : "medium",
-    // WebP straight from the API, a fifth the bytes of the PNG it defaults
-    // to. A compatible proxy that rejects the fields gets one more try
-    // without (below).
-    output_format: "webp",
-    output_compression: WEBP_QUALITY,
-  };
+  const body: Record<string, unknown> = router
+    ? await openRouterBody(baseUrl, model, options)
+    : {
+        model,
+        prompt: options.prompt,
+        size: chosen.size,
+        n: 1,
+        // The app's fast/slow dial maps onto the quality tiers; "high" is
+        // several times the price of "medium", which is exactly what the slow
+        // switch is for.
+        quality: options.mode === "slow" ? "high" : "medium",
+        // WebP straight from the API, a fifth the bytes of the PNG it defaults
+        // to. A compatible proxy that rejects the fields gets one more try
+        // without (below).
+        output_format: "webp",
+        output_compression: 85,
+      };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GENERATE_TIMEOUT_MS);
   let payload: ImagesAnswer;
-  const routed = isOpenRouter(baseUrl);
-  const post = async (request: Record<string, unknown>) => {
-    const response = await fetch(routed ? `${baseUrl}/images` : `${baseUrl}/images/generations`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(routed ? routedRequest(request) : request),
-      signal: controller.signal,
-    });
-    const answer = (await response.json().catch(() => ({}))) as typeof payload;
-    return { ok: response.ok, status: response.status, answer, request };
-  };
+  const post = generationsDoor(baseUrl, apiKey, controller.signal);
   try {
     let result = await askPlainly(post, body);
     // A refused size names the sizes the model takes: one is picked from
     // that list for this shape, remembered, and asked for once more, without
     // whatever the tries above dropped.
-    const listed = result.ok ? null : readSupportedSizes(result.answer.error?.message ?? "");
+    const listed = result.ok || router ? null : readSupportedSizes(result.answer.error?.message ?? "");
     if (listed) {
       learnedSizes.set(sizesKey, listed);
       const picked = pickImageSize(options.aspect, listed);
@@ -214,7 +208,7 @@ export async function generateOpenAiImage(
     // paints is remembered as the one size the model takes, so later
     // pictures skip the refused shape; a square refused too leaves the first
     // answer to be reported.
-    if (!result.ok && result.status === 400 && !listed && !result.answer.error?.param && !learnedSizes.has(sizesKey) && chosen.width !== chosen.height) {
+    if (!router && !result.ok && result.status === 400 && !listed && !result.answer.error?.param && !learnedSizes.has(sizesKey) && chosen.width !== chosen.height) {
       const square = FIRST_SIZES.square;
       const retried = await post({ ...result.request, size: square.size });
       if (retried.ok) {
@@ -244,7 +238,7 @@ export async function generateOpenAiImage(
     clearTimeout(timer);
   }
 
-  return keepPicture(payload, options, chosen, startedAt);
+  return keepPicture(payload, options, router ? null : chosen, startedAt);
 }
 
 type ImagesAnswer = {
@@ -253,6 +247,19 @@ type ImagesAnswer = {
 };
 
 type Asked<R> = { ok: boolean; status: number; answer: ImagesAnswer; request: R };
+
+// Where new pictures are asked for, one request at a time.
+const generationsDoor =
+  (baseUrl: string, apiKey: string, signal: AbortSignal) =>
+  async (request: Record<string, unknown>): Promise<Asked<Record<string, unknown>>> => {
+    const response = await fetch(`${baseUrl}/images/generations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify(request),
+      signal,
+    });
+    return { ok: response.ok, status: response.status, answer: (await response.json().catch(() => ({}))) as ImagesAnswer, request };
+  };
 
 // Whether a refusal names a body field, in its words or its `param`.
 const refused = (answer: ImagesAnswer, field: RegExp) => field.test(answer.error?.message ?? "") || field.test(answer.error?.param ?? "");
@@ -282,7 +289,9 @@ async function askPlainly<R extends Record<string, unknown>>(post: (request: R) 
 async function keepPicture(
   payload: ImagesAnswer,
   options: { prompt: string; mode: ImageMode; aspect: AspectPreset; hasReferences?: boolean },
-  chosen: ImageSize,
+  // The size asked for; null when the model was only asked for a shape, and
+  // the picture says its own.
+  chosen: ImageSize | null,
   startedAt: number,
 ): Promise<GeneratedImage> {
   const entry = payload.data?.[0];
@@ -305,6 +314,8 @@ async function keepPicture(
   // Named by what came back, not what was asked for: a proxy may answer
   // a WebP request with PNG, and the file must open under its own name.
   const extension = sniffImage(bytes)?.ext ?? "png";
+  const measured = chosen ?? imageSize(bytes);
+  const { width, height } = measured.width > 0 ? measured : FIRST_SIZES[options.aspect];
   const filename = `${[Date.now(), "openai", asciiSlugOf(options.prompt).slice(0, 50)].filter((part) => part !== "").join("-")}.${extension}`;
   const saved = path.join(/*turbopackIgnore: true*/ generatedDir, filename);
   writeFileSync(saved, bytes);
@@ -318,8 +329,8 @@ async function keepPicture(
     mode: options.mode,
     backend: "openai",
     aspect: options.aspect,
-    width: chosen.width,
-    height: chosen.height,
+    width,
+    height,
     elapsedSeconds: Math.round((Date.now() - startedAt) / 100) / 10,
     warnings: options.hasReferences
       ? ["Character reference images are not used by the OpenAI backend."]
@@ -333,16 +344,16 @@ async function keepPicture(
 const noEdits = new Set<string>();
 
 // Whether a picture can be changed into another here: the images API's
-// edit endpoint, which OpenAI's own models all have. A proxy without it is
-// found out by its first refusal.
+// edit endpoint, which OpenAI's own models all have. A proxy without it, or
+// an OpenRouter model that only paints from words, is found out the first
+// time.
 export function openAiEditsReady(story?: TextBackendKey): boolean {
   const config = resolveConfig(story);
   return config.apiKey !== "" && config.model !== "" && !noEdits.has(`${config.baseUrl}::${config.model}`);
 }
 
 // A picture made from another: the source is sent with what should change,
-// and the answer keeps its framing (POST /images/edits, or OpenRouter's
-// /images with the source as its one input reference). The pop scare's
+// and the answer keeps its framing (POST /images/edits). The pop scare's
 // second still is made this way (src/lib/dm/images.ts).
 export async function editOpenAiImage(
   options: {
@@ -375,26 +386,10 @@ export async function editOpenAiImage(
     n: "1",
     quality: options.mode === "slow" ? "high" : "medium",
     output_format: "webp",
-    output_compression: String(WEBP_QUALITY),
+    output_compression: "85",
   };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GENERATE_TIMEOUT_MS);
-  const postReference = async (request: Record<string, string>) => {
-    const response = await fetch(`${baseUrl}/images`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        ...routedRequest(request),
-        // Numbers in a JSON body, where a form has only text.
-        n: 1,
-        ...(request.output_compression ? { output_compression: WEBP_QUALITY } : {}),
-        input_references: [{ type: "image_url", image_url: { url: `data:${kind.mime};base64,${options.source.toString("base64")}` } }],
-      }),
-      signal: controller.signal,
-    });
-    const answer = (await response.json().catch(() => ({}))) as ImagesAnswer;
-    return { ok: response.ok, status: response.status, answer, request };
-  };
   const postForm = async (request: Record<string, string>) => {
     const form = new FormData();
     for (const [name, value] of Object.entries(request)) {
@@ -410,15 +405,15 @@ export async function editOpenAiImage(
     const answer = (await response.json().catch(() => ({}))) as ImagesAnswer;
     return { ok: response.ok, status: response.status, answer, request };
   };
+  const router = isOpenRouter(baseUrl);
   let payload: ImagesAnswer;
   try {
     // The same second tries as a new picture gets.
-    const result = await askPlainly(isOpenRouter(baseUrl) ? postReference : postForm, fields);
+    const result = router ? await askPlainly(generationsDoor(baseUrl, apiKey, controller.signal), await openRouterBody(baseUrl, model, options)) : await askPlainly(postForm, fields);
     payload = result.answer;
     if (!result.ok) {
       // No such door here: not asked again until the server restarts.
-      // On OpenRouter it is the model that takes no picture, and says so.
-      if (result.status === 404 || result.status === 405 || result.status === 501 || refused(payload, /input_references/i)) {
+      if (result.status === 404 || result.status === 405 || result.status === 501) {
         noEdits.add(sizesKey);
       }
       const detail = payload.error?.message || `the API answered ${result.status}`;
@@ -435,7 +430,7 @@ export async function editOpenAiImage(
   } finally {
     clearTimeout(timer);
   }
-  return keepPicture(payload, options, chosen, startedAt);
+  return keepPicture(payload, options, router ? null : chosen, startedAt);
 }
 
 // Far past any picture these models return (a 1536px PNG is a few MB), and

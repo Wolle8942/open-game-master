@@ -2,7 +2,7 @@ import { currentUser, unauthorized } from "@/lib/auth";
 import { openAiSpeechConfig } from "@/lib/openai-images";
 import { decodeWav, SPEECH_BYTES_PER_SECOND, SPEECH_SAMPLE_RATE } from "@/lib/speech-wav";
 import { currentSttBackend } from "@/lib/stt-backend";
-import { whisperModelFor, whisperUrl } from "@/lib/stt";
+import { whisperDoor, whisperModelFor, whisperUrl } from "@/lib/stt";
 import { builtinSpeechInstalled, transcribeBuiltin } from "@/lib/stt-builtin";
 import { whisperLanguageCode, type SttBackend } from "@/lib/stt-logic";
 import { namesAtTable, transcribePaid } from "@/lib/transcription-api";
@@ -105,7 +105,7 @@ async function listen(backend: SttBackend, audio: File, language: string | null,
     upstream.set("language", language);
   }
   try {
-    const response = await fetch(`${whisperUrl()}/v1/audio/transcriptions`, {
+    const response = await fetch(whisperDoor(whisperUrl()), {
       method: "POST",
       body: upstream,
       signal: AbortSignal.timeout(TIMEOUT_MS),

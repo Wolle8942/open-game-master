@@ -34,6 +34,7 @@ import {
   paintOverworldTerrain,
   restoreKingdomLand,
   setOverworldKingdom,
+  setOverworldKingdomRuler,
 } from "@/lib/db/overworld";
 import { OVERWORLD_SIZE_LIMITS } from "@/lib/overworld/features";
 import { KINGDOM_LIMITS } from "@/lib/overworld/kingdoms";
@@ -47,6 +48,7 @@ import {
 import { recordsChanged } from "@/lib/workshop/record-events";
 import { recordClash, recordSaved, takeBase } from "@/lib/workshop/record-guard";
 import { getRealm, partyRealm } from "@/lib/db/realms";
+import { requestT } from "@/lib/request-locale";
 import { takeWorkshopSnapshot } from "@/lib/db/workshop-snapshots";
 
 export const runtime = "nodejs";
@@ -146,6 +148,8 @@ const patchSchema = z.object({
   // hold ("." gives land up), and the land put back as an undo sends it.
   kingdom: z.object({ id: z.string().length(1).optional(), name: z.string().trim().min(1).max(KINGDOM_LIMITS.nameLength) }).optional(),
   dropKingdom: z.string().length(1).optional(),
+  // Who rules a kingdom's land: a faction's id, or "" for nobody said.
+  kingdomRuler: z.object({ id: z.string().length(1), ruler: z.string().max(64) }).optional(),
   kingdomStrokes: z
     .array(
       z.object({
@@ -266,6 +270,7 @@ export async function PATCH(
   const claims = [
     patch.kingdom ? () => setOverworldKingdom(campaignId, patch.kingdom!, realmId) : null,
     patch.dropKingdom ? () => setOverworldKingdom(campaignId, { drop: patch.dropKingdom! }, realmId) : null,
+    patch.kingdomRuler ? () => setOverworldKingdomRuler(campaignId, patch.kingdomRuler!, realmId) : null,
     patch.kingdomStrokes?.length
       ? () => paintOverworldKingdoms(campaignId, { strokes: patch.kingdomStrokes!, sea: patch.kingdomSea }, realmId)
       : null,
@@ -274,7 +279,7 @@ export async function PATCH(
   for (const claim of claims) {
     const claimed = claim?.();
     if (claimed && "error" in claimed) {
-      return Response.json({ error: claimed.error }, { status: 400 });
+      return Response.json({ error: requestT(request)(claimed.error) }, { status: 400 });
     }
   }
   if (patch.places) {

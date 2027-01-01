@@ -919,6 +919,7 @@ export function campaignReducer(state: CampaignState, action: Action): CampaignS
           next.narrationHeard = { ...state.narrationHeard, [String(payload.messageId ?? "")]: payload.state === "done" ? "done" : "playing" };
           return next;
         case "ambience_changed":
+        case "ambience_song":
           next.ambience = payload.ambience as AmbienceState;
           return next;
         case "ambience_sting":
@@ -1626,6 +1627,9 @@ const EPHEMERAL_EVENTS = [
   "map_ping",
   // One sound, once. Worthless after the fact, so never replayed.
   "ambience_sting",
+  // The table's next song. A device that missed one asks at its own song's
+  // end (useAmbienceAudio.ts).
+  "ambience_song",
   // A pop scare is a moment: late is worse than never.
   "scare",
   // Who is on the call right now. Worthless after the fact, so it is never

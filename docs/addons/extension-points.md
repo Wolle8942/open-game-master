@@ -424,12 +424,17 @@ area (`{ kind: "sphere" | "cone" | "line" | "cube", sizeFeet, tiles }`);
 the sound. Draw the swing, the bolt, the burst; the snapshot that follows has
 the result.
 
-A character's or a visible creature's spell carries `spell`, its English name,
-on `attack`, `spell`, `heal`, `condition` and area effects, so a view can draw
-Fire Bolt and Eldritch Blast apart. A `condition` that marks a creature
-(Hunter's Mark, Hex) is laid on its caster and carries `mark: { at, tokenId }`
-for the marked one. Both are optional: without them draw by `kind` and
-`damageType`.
+A resolved direct spell carries `spell` (its public catalog name, in English)
+and `mapId` on the existing `spell` or `attack` event; heals, conditions and
+area effects can carry `spell` too, so a view can draw Fire Bolt and Eldritch
+Blast apart. A spell attack stays an attack, including on a miss. The name is
+optional. The server checks the caster and target against this viewer's board
+at resolution and can withhold the event. Keep the ordinary effect when the
+name is absent. Do not infer a spell from damage, a weapon, or an earlier
+action. These effects are live-only, like area events.
+
+A `condition` that marks a creature (Hunter's Mark, Hex) is laid on its caster
+and carries `mark: { at, tokenId }` for the marked one.
 
 Resolved area spell events may include optional `mapId`, `spell`, `amounts`
 and `landings`. When present, `from` is the impact origin and `fromTokenId`

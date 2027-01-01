@@ -1,3 +1,4 @@
+import { ritualBooksOf } from "@/lib/srd/ritual-book";
 import { dragonAncestorType } from "@/lib/srd/dragon-ancestor";
 import { subclassChoicePickDescription } from "@/lib/srd/subclass-choice-picks";
 import { ADVANCE_RULE } from "@/lib/dm/advance-logic";
@@ -27,10 +28,7 @@ import { selectedCharacter } from "@/lib/player-characters";
 import "@/lib/classes/feature-text-all";
 import { rechargeOf, resourceDef } from "@/lib/srd/class-resources";
 import { foretoldStateLine } from "@/lib/dm/foretold-logic";
-import { featEngineTag } from "@/lib/srd/feat-combat";
-import { featFactsFor } from "@/lib/characters/catalog";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
-import { featTwinOf } from "@/lib/srd/feat-effects";
 import { subclassFeatureDescription } from "@/lib/srd/features";
 import { subclassExtrasForTable } from "@/lib/db/subclass-extras";
 import { authoredFeatureTags } from "@/lib/srd/authored-effects";
@@ -107,6 +105,8 @@ import { describeIntent, ENGINE_RESOLVED } from "@/lib/dm/intent-logic";
 import { withoutServerLines } from "@/lib/dm/tool-text";
 import { withoutWrittenCalls } from "@/lib/dm/written-calls";
 import { describeEquipmentItem } from "@/lib/dm/equipment-line";
+import { featPromptLine } from "@/lib/dm/feat-line";
+import { entriesAt } from "@/lib/dm/item-text";
 import { summonStateLine } from "@/lib/dm/summon-rules";
 import { owedSummonLines } from "@/lib/dm/standing-summons";
 import { owedFeatureLines } from "@/lib/dm/owed-feature-lines";
@@ -126,6 +126,7 @@ import { CREATURE_TYPES } from "@/lib/bestiary/creature-type";
 import { CHECK_KEY_PROPERTIES, NONE, SAVE_AGAINST } from "@/lib/dm/roll-about";
 import { stopWordsFor } from "@/lib/language/language";
 import { separateQuestLogTail, textKey } from "@/lib/language/text-logic";
+import { spellStyleFor } from "@/lib/srd/spell-prep";
 import { conversationNote, type Conversation } from "@/lib/dm/conversation-logic";
 import { declaredAgain, declaredAgainNote } from "@/lib/dm/declared-again-logic";
 import { ADVANTAGE_SOURCES } from "@/lib/dm/pc-attack-options";
@@ -403,6 +404,9 @@ export type DmGameState = {
     // Whose land this is and what the region map draws close by (issue 1590,
     // src/lib/db/overworld-here.ts); none while nobody has drawn on it.
     regionLines?: string[];
+    // Who rules here, by name (src/lib/world/ruler.ts): absent where nobody
+    // has said, and for a ruler the party has not heard of.
+    ruledBy?: string;
     // What has happened to this place and the places its routes lead to
     // (src/lib/world/place-changes.ts placeStateLinesFor); none on most tables.
     placeLines?: string[];
@@ -558,6 +562,9 @@ export type DmGameState = {
   // The newest lines, for which tracked NPCs the roster lists first when it
   // cannot list them all (src/lib/dm/npc-rank-logic.ts).
   npcMomentText?: string;
+  // The whole text of the items and feats the players' newest lines name
+  // (src/lib/dm/named-rules.ts), usually none: the sheet's lines sum them up.
+  namedRulesBlock?: string;
   // Each lasting companion's values, conscience rung and any ultimatum
   // (issue 503, src/lib/dm/conscience.ts), in the moment: rungs move turn
   // to turn.
@@ -692,12 +699,15 @@ function spellListLabel(lists: {
   cantrips?: string[];
   pending?: string[];
   spellbook?: string[];
-}, ritualOptionsShown = false): string {
+}, classId: string, ritualOptionsShown = false, readsRitualBook = true): string {
   const cantrips = lists.cantrips ?? [];
   const spells = [...lists.known, ...lists.prepared];
   const ready = new Set([...spells, ...cantrips].map((name) => textKey(name)));
   const pending = lists.pending ?? [];
-  const bookOnly = (lists.spellbook ?? []).filter(
+  // The Ritual Caster feat's book or a warlock's Book of Shadows
+  // (src/lib/srd/ritual-book.ts): the same list, never prepared from.
+  const wizard = spellStyleFor(classId) === "spellbook";
+  const bookOnly = (wizard ? (lists.spellbook ?? []) : []).filter(
     (name) => !ready.has(textKey(name)) && !pending.some((entry) => textKey(entry) === textKey(name)),
   );
   const normally = ritualOptionsShown ? " normally" : "";
@@ -706,6 +716,7 @@ function spellListLabel(lists: {
     spells.length ? `spells: ${spells.join(", ")}` : "",
     pending.length ? `prepared after the next long rest (NOT castable${normally} yet): ${pending.join(", ")}` : "",
     bookOnly.length ? `in spellbook, not prepared (NOT castable${normally}): ${bookOnly.join(", ")}` : "",
+    !wizard && readsRitualBook && lists.spellbook?.length ? `in ritual book (cast ONLY with ritual true: no slot, 10 minutes longer): ${lists.spellbook.join(", ")}` : "",
   ].filter(Boolean);
   return parts.join("; ") || "none";
 }
@@ -1053,6 +1064,8 @@ function sheetLines(sheet: CharacterSheet, playedBy: string, options: DescribeSh
   if (sheet.spellcasting) {
     const rituals = companionRitualOptions(sheet, options.authors, extras);
     const ritualOptionsShown = rituals.length > 0;
+    // One whose invocation was given up is on the sheet, and casts nothing.
+    const readsRitualBook = ritualBooksOf(sheet).length > 0;
     const pact = sheet.spellcasting.pact;
     const pactLabel = pact
       ? ` | Pact slots (short-rest): L${pact.level} ${pact.max - pact.used}/${pact.max}`
@@ -1062,7 +1075,7 @@ function sheetLines(sheet: CharacterSheet, playedBy: string, options: DescribeSh
       // pool is shared across them (Pact Magic apart).
       now(`  Spell slots (SHARED across their caster classes): ${slots || "none"}${pactLabel}`);
       for (const caster of sheet.spellcasting.casters) {
-        const casterSpells = spellListLabel(caster, ritualOptionsShown);
+        const casterSpells = spellListLabel(caster, caster.classId, ritualOptionsShown, readsRitualBook);
         // The sheet's derived DC with this class's ability in place of the
         // first one's, so what a worn item adds (Robe of the Archmagi's +2)
         // stays in, as the engine rolls it (spellSaveDcFor). Worked out as
@@ -1084,7 +1097,7 @@ function sheetLines(sheet: CharacterSheet, playedBy: string, options: DescribeSh
         now(`${beyond}${sheet.concentratingOn ? ` Concentrating on: ${sheet.concentratingOn}` : ""}`);
       }
     } else {
-      const spellList = spellListLabel(sheet.spellcasting, ritualOptionsShown);
+      const spellList = spellListLabel(sheet.spellcasting, sheet.class, ritualOptionsShown, readsRitualBook);
       const slotWords = `  Spell slots: ${slots || "none"}${pactLabel}`;
       const listWords = `Save DC ${derived.spellSaveDc} | Spells (complete list${besides}, they can cast nothing else): ${spellList}`;
       const holds = sheet.concentratingOn ? ` | Concentrating on: ${sheet.concentratingOn}` : "";
@@ -1110,10 +1123,11 @@ function sheetLines(sheet: CharacterSheet, playedBy: string, options: DescribeSh
   // The purse always prints, even with an empty pack: the model cannot keep a
   // purse it never sees (missed modify_gold calls on purchases). All of it, so
   // a hero with only silver left does not read as having nothing.
+  const entryOf = entriesAt(sheet.campaignId);
   now(
     `  Equipment (complete inventory, they carry nothing else): ${
       sheet.equipment.length
-        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment)).join(", ")
+        ? sheet.equipment.map((item) => describeEquipmentItem(item, sheet.equipment, entryOf)).join(", ")
         : "none"
     } | Purse: ${formatPrice(purseCopper({ gold: sheet.gold, copper: sheet.copper ?? 0 }))}`,
   );
@@ -1560,7 +1574,7 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
   }
   if (state.currentLocation) {
     const location = state.currentLocation;
-    const lines = [`Current location: ${location.name}${location.partOf ? ` (part of ${location.partOf})` : ""}`];
+    const lines = [`Current location: ${location.name}${location.partOf ? ` (part of ${location.partOf})` : ""}${location.ruledBy ? `, ruled by ${location.ruledBy}` : ""}`];
     if (location.realmLine) {
       lines.push(location.realmLine);
     }
@@ -1906,6 +1920,9 @@ export function buildGameStateBlock(state: DmGameState, playerText = ""): string
     if (aboutNew.length) {
       now.push(`On file about who and what the table's last lines name (canon; keep to it):\n${aboutNew.join("\n")}`);
     }
+  }
+  if (state.namedRulesBlock) {
+    (nowApart ? now : moment).push(state.namedRulesBlock);
   }
   if (state.npcs?.length) {
     // The ones here and the ones just named first (src/lib/dm/npc-rank-logic.ts).
@@ -3019,19 +3036,4 @@ export function buildDmMessages(
   };
   state.contextTrace.historyEvicted = fitted.dropped;
   return messages;
-}
-
-
-// A feat on the prompt: its name, the tag of what the server applies, the
-// feat ODM knows it as when a content pack's feat has the same rules, and
-// its rules text (ODM's own words, or the pack's) cut at a sentence near
-// 360 characters. The model used to see the name alone, and a Level Up or
-// Tome of Heroes feat meant nothing to it (issue #147).
-function featPromptLine(feat: string, ownerUserId: string | string[] | undefined, campaignId?: string): string {
-  const tag = featEngineTag(feat, campaignId);
-  const twin = featTwinOf(feat, campaignId);
-  const known = twin !== textKey(feat) ? ` (${twin.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}'s rules)` : "";
-  const text = (featFactsFor(feat, ownerUserId)?.desc ?? "").replace(/\s+/g, " ").trim();
-  const cut = text.length <= 360 ? text : `${text.slice(0, 360).replace(/\s+\S*$/, "")}...`;
-  return `${feat}${known}${tag ? ` ${tag}` : ""}${cut ? `: ${cut}` : ""}`;
 }

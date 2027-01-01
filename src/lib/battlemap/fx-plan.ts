@@ -46,7 +46,7 @@ export type FxEvent = {
   outcome?: FxOutcome;
   // Per-target outcomes for an area, parallel to `to` when it is a list.
   outcomes?: FxOutcome[];
-  // Resolved area metadata. Arrays are parallel to the target squares/IDs.
+  // Resolved spell metadata. Area arrays are parallel to the target squares/IDs.
   // The server projects these per viewer before anything reaches the wire.
   mapId?: string;
   // The spell this is, by its English name, for a board view that draws a
@@ -57,7 +57,7 @@ export type FxEvent = {
   amounts?: Array<number | null>;
   landings?: boolean[];
   damageType?: string;
-  // Tokens in this area only the GM sees. Sent to the seats that see the
+  // Tokens in this effect only the GM sees. Sent to the seats that see the
   // whole map, so a TV opened from the GM's seat can leave them out
   // (tv-projection.ts tableFx).
   tableHides?: string[];
@@ -134,6 +134,8 @@ function spellSting(damageType: string | undefined): string {
 }
 
 export type AttackPlan = {
+  // The verified spell behind a spell attack, never a weapon's name.
+  spell?: string;
   from: XY;
   to: XY;
   fromTokenId?: string;
@@ -144,8 +146,6 @@ export type AttackPlan = {
   ranged?: boolean;
   damage?: number;
   damageType?: string;
-  // The spell a spell attack is made with.
-  spell?: string;
   visibility?: RollVisibility;
   // True when the number is a DM secret (the target is an enemy); the
   // client strips it for seats without real enemy numbers.
@@ -169,13 +169,13 @@ export function planAttackFx(input: AttackPlan): FxEvent | null {
   return {
     id: fxId("atk"),
     kind: "attack",
+    ...(input.spell && input.visibility !== "self" ? { spell: input.spell } : {}),
     from: input.from,
     to: input.to,
     ...(input.fromTokenId ? { fromTokenId: input.fromTokenId } : {}),
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome,
     ranged,
-    ...(input.spell ? { spell: input.spell } : {}),
     ...(input.hit && input.damage ? { amount: input.damage } : {}),
     ...(input.damageType ? { damageType: input.damageType } : {}),
     sting: attackSting(outcome, ranged),
@@ -185,6 +185,8 @@ export function planAttackFx(input: AttackPlan): FxEvent | null {
 }
 
 export type SpellPlan = {
+  // A canonical name supplied by the resolver, never inferred from damage.
+  spell?: string;
   from?: XY;
   to: XY;
   fromTokenId?: string;
@@ -197,7 +199,6 @@ export type SpellPlan = {
   halfOnSave?: boolean;
   damage?: number;
   damageType?: string;
-  spell?: string;
   visibility?: RollVisibility;
   secretNumbers?: boolean;
 };
@@ -219,13 +220,13 @@ export function planSpellFx(input: SpellPlan): FxEvent | null {
   return {
     id: fxId("spl"),
     kind: "spell",
+    ...(input.spell && input.visibility !== "self" ? { spell: input.spell } : {}),
     ...(input.from ? { from: input.from } : {}),
     to: input.to,
     ...(input.fromTokenId ? { fromTokenId: input.fromTokenId } : {}),
     ...(input.toTokenId ? { toTokenId: input.toTokenId } : {}),
     outcome,
     ranged: true,
-    ...(input.spell ? { spell: input.spell } : {}),
     ...(landed && input.damage ? { amount: input.damage } : {}),
     ...(input.damageType ? { damageType: input.damageType } : {}),
     sting: spellSting(input.damageType),

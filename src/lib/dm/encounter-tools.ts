@@ -1,4 +1,5 @@
 import { fitWords } from "@/lib/srd/encounter-math";
+import { takeSettledLines } from "@/lib/dm/after-roll-settle";
 import { dominationOrderOf, otherSide } from "@/lib/dm/combat-sides-logic";
 import { FIGHT_CAST_NOTE } from "@/lib/dm/foe-carry-logic";
 import { layStandingWards } from "@/lib/dm/genre-gh-wards";
@@ -39,6 +40,7 @@ import {
   endEncounter,
   getActiveEncounter,
   getWaitingFight,
+  getEnemy,
   getLatestEndedEncounter,
   insertEnemy,
   listEnemies,
@@ -79,7 +81,7 @@ import { suggestEnemies } from "@/lib/bestiary";
 import { paintFightingCast } from "@/lib/dm/fight-portraits";
 import { arrivalSounds, carriedIndexes, enemyRequestSchema, enterHidden, fieldedCopies, fieldedStats, groupInitiatives, ledIndexes, pairLine, resolveEnemyRequests, UNSEEN_SPAWN_NOTE } from "@/lib/dm/encounter-spawn";
 import { linkPairs, onOwnToken, seatFreedMounts, takingOwnTurn, unseatLedMounts } from "@/lib/dm/enemy-riders";
-import { companionInRoster } from "@/lib/dm/one-body";
+import { doubleInRoster } from "@/lib/dm/one-body";
 import { arrivalsFor, unknownReturning } from "@/lib/dm/foe-return";
 import { fieldPartyNpcs, partyNpcRows, straysNote } from "@/lib/dm/party-npcs-fight";
 import { foeHealth, isKnockedOut } from "@/lib/dm/knockout";
@@ -133,6 +135,8 @@ import {
 } from "@/lib/dm/enemy-damage";
 import { enemyFalls } from "@/lib/dm/enemy-fall";
 import { rallyTurn } from "@/lib/dm/rally-turn";
+import { potionTurn } from "@/lib/dm/carried";
+import { fieldRolledItems } from "@/lib/dm/rolled-items";
 import { searchTurn } from "@/lib/dm/enemy-search-turn";
 import { enemyCallOutOfTurn, enemyTurnRefusal, onItsOwnTurn } from "@/lib/dm/enemy-turn-order";
 import { forgetEnemyTurns } from "@/lib/dm/enemy-turn-logic";
@@ -176,7 +180,7 @@ import { endTurnSaves, tickEncounterConditions } from "@/lib/dm/condition-tick";
 import { endTurns } from "@/lib/dm/turn-end";
 import { isHeldPark, registerNamedHeldRunner, runHeld } from "@/lib/dm/held-call";
 import { BACKSTOP_CALL, backstopWaiting } from "@/lib/dm/backstop-calls";
-import { beginFirstTurns, beginTurnsOf, carryStoredSaves, costLostTurns } from "@/lib/dm/turns-begin";
+import { beginFirstTurns, beginTurnsOf, carryStoredSaves, costLostTurns, keepingReactions } from "@/lib/dm/turns-begin";
 import { castingTurnBudget } from "@/lib/dm/long-casting";
 import { laterPlaceBoard } from "@/lib/dm/place-board";
 import { endEncounterTool, endTurnTool, enemyAttackTool, startEncounterTool, type ToolDef } from "@/lib/dm/encounter-tool-defs";
@@ -397,12 +401,12 @@ function handleStartEncounter(
     return { error: "Every character in the party is dead: there is nobody to fight.", retry: true };
   }
 
-  const double = companionInRoster(campaign, args.enemies);
+  // Resolve every requested enemy before creating anything.
+  const outcome = resolveEnemyRequests(campaign.gameSettings, args.enemies, spellAuthorsFor(campaign), campaign.id);
+  const double = doubleInRoster(campaign, outcome);
   if (double) {
     return double;
   }
-  // Resolve every requested enemy before creating anything.
-  const outcome = resolveEnemyRequests(campaign.gameSettings, args.enemies, spellAuthorsFor(campaign), campaign.id);
   if ("unknownMonster" in outcome) {
     return unknownMonsterRefusal(campaign.id, outcome.unknownMonster, args.enemies.length, `Good picks for this world: ${suggestionLines(campaign, sheets)}.`);
   }
@@ -521,7 +525,7 @@ function handleStartEncounter(
     names,
     ledIndexes(rows),
   );
-  const made = rows.map((entry, index) => {
+  const inserted = rows.map((entry, index) => {
     const carry = arrivals.carries[index];
     return insertEnemy({
       encounterId: encounter.id,
@@ -537,6 +541,14 @@ function handleStartEncounter(
       ...(carry ? { arrives: carry.arrives } : {}),
     });
   });
+  // What a creature new to the story's fights is found with (issue 1500,
+  // magic items on enemies, step 2; rolled-items.ts): its lots after its
+  // group's initiative die and its own hit dice, so those fall as they
+  // always did. A prepared fight throws them once its plan is laid
+  // (template-apply.ts), when it is known who its author armed and who
+  // leads.
+  const fresh = inserted.flatMap((enemy, index) => (!arrivals.carries[index] && !rows[index].npcId && !rows[index].sheetFoe ? [enemy.id] : []));
+  const made = !prepared && fieldRolledItems(campaign, encounter.id, fresh) ? inserted.map((enemy) => getEnemy(enemy.id) ?? enemy) : inserted;
   // Each rider on its mount (issue 1055, enemy-riders.ts).
   const enemies = linkPairs(made, carriedIndexes(rows), rows.map((entry) => entry.led));
   // Surprise: the ambushed side loses its first turn. Stored as ids the
@@ -2268,7 +2280,7 @@ function advancePointer(
     ...walkedBefore,
   ]);
   const heldAtStart = encounter.legendary.walkedHolds ? { holders: walkedBefore, keys: encounter.legendary.walkedHolds } : undefined;
-  endTurnSaves(campaign, encounter, [...savers], heldAtStart);
+  keepingReactions(encounter, () => endTurnSaves(campaign, encounter, [...savers], heldAtStart));
   encounter.legendary.walked = starting.filter((id) => enemiesById.has(id));
   // Initiative count 20, losing ties: the lair acts in the DM turn that
   // follows the move that passes it, or that round it does not
@@ -2536,10 +2548,15 @@ function playSkippedEnemy(
   sheetsById: Map<string, CharacterSheet>,
 ): string[] | null {
   const played = runHeld(campaign, turn, { name: BACKSTOP_CALL, rawArguments: JSON.stringify({ enemyId }), toolCallId: null }, () =>
-    onItsOwnTurn(enemyId, () => playSkippedEnemyNow(campaign, turn, encounter, enemyId, hidden, sheets, sheetsById)),
+    withSettled(onItsOwnTurn(enemyId, () => playSkippedEnemyNow(campaign, turn, encounter, enemyId, hidden, sheets, sheetsById))),
   );
   return isHeldPark(played) ? null : (played as string[]);
 }
+
+// The turn's lines, with what the server spent for a seat with no card on a
+// roll the creature forced (after-roll-settle.ts): this call answers in lines
+// and has no result to say it on.
+const withSettled = (lines: string[]) => [...lines, ...takeSettledLines().map((line) => `${line}.`)];
 
 // The held call run again once its roll or its watcher has answered: that
 // creature's turn, played and said in a note of its own. The pass goes on
@@ -2551,8 +2568,10 @@ registerNamedHeldRunner(BACKSTOP_CALL, (campaign, turn, call) => {
     return { ok: true, lines: [] };
   }
   const sheets = listSheets(campaign.id);
-  const lines = onItsOwnTurn(enemyId, () =>
-    playSkippedEnemyNow(campaign, turn, encounter, enemyId, hiddenNow(encounter.id), sheets, new Map(sheets.map((sheet) => [sheet.id, sheet]))),
+  const lines = withSettled(
+    onItsOwnTurn(enemyId, () =>
+      playSkippedEnemyNow(campaign, turn, encounter, enemyId, hiddenNow(encounter.id), sheets, new Map(sheets.map((sheet) => [sheet.id, sheet]))),
+    ),
   );
   postSkippedNote(campaign, turn, lines, true);
   return { ok: true, lines };
@@ -2611,6 +2630,13 @@ function playSkippedEnemyNow(
   const broke = brokenTurn(campaign, turn, enemy, sheets, sheetsById);
   if (broke) {
     return [broke];
+  }
+  // Badly hurt and carrying a healing potion its author placed on it, it
+  // drinks (issue 1500, carried.ts): its action, in place of anything below.
+  // Never an NPC at the party's side, who is the party's to tend.
+  const drank = ally ? null : potionTurn(campaign, turn, enemy, name);
+  if (drank) {
+    return [drank];
   }
   // A leader whose nerve held calls its broken side back (issue 1501,
   // rally-turn.ts): its action, in place of the attack played below.

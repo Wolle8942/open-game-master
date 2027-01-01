@@ -6,9 +6,9 @@ import { blastCells, blastTemplate } from "@/lib/battlemap/area-shape";
 import { spellAreaShape } from "@/lib/dm/aoe-shape";
 import { footprintTiles } from "@/lib/battlemap/footprint";
 import { tokenFootprint } from "@/lib/dm/board-reach";
-import { planAreaFx, type AreaTarget, type FxShape } from "@/lib/battlemap/fx-plan";
+import { planAreaFx, type AreaTarget, type FxEvent, type FxShape } from "@/lib/battlemap/fx-plan";
 import { tableSightKey, type AreaSight, type ResolvedAreaFx } from "@/lib/battlemap/area-fx-view";
-import { buildPlayerMapView } from "@/lib/battlemap/view";
+import { buildPlayerMapView, getActiveBattleMap } from "@/lib/battlemap/view";
 import { capsFor, listMembers, type Campaign } from "@/lib/db/campaigns";
 import { publishFx } from "@/lib/dm/fx";
 import type { XY } from "@/lib/battlemap/types";
@@ -25,37 +25,70 @@ type CapturedArea = {
   seen: Record<string, AreaSight>;
 };
 
-function sightOf(view: ReturnType<typeof buildPlayerMapView>): AreaSight | null {
-  return view
-    ? {
-        mapId: view.mapId,
-        width: view.width,
-        height: view.height,
-        visible: view.visible,
-        tokens: view.tokens.map(({ id, x, y }) => ({ id, x, y })),
-      }
-    : null;
+// Allies can appear on the board by position alone. A direct cast also needs
+// actual sight of both parties, including through invisibility (`known`).
+function sightOf(view: ReturnType<typeof buildPlayerMapView>, known = false): AreaSight | null {
+  if (!view) {
+    return null;
+  }
+  const unseen = known ? new Set(view.unseen) : null;
+  return {
+    mapId: view.mapId,
+    width: view.width,
+    height: view.height,
+    visible: view.visible,
+    tokens: view.tokens.filter((token) => !unseen?.has(token.refId)).map(({ id, x, y }) => ({ id, x, y })),
+  };
 }
 
 // What each seat sees of the board now. Read only: looking on behalf of an
 // effect is not a visit to the board, and adds to nobody's fog memory.
-function sightBySeat(campaign: Campaign): Record<string, AreaSight> {
+function sightBySeat(campaign: Campaign, direct = false): Record<string, AreaSight> {
   const seen: Record<string, AreaSight> = {};
   for (const { userId } of listMembers(campaign.id)) {
     const caps = capsFor(campaign, userId);
-    const own = sightOf(buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, partySight: isShielded(caps), readOnly: true }));
+    const own = sightOf(buildPlayerMapView(campaign.id, userId, { fullVision: caps.fullMap, enemyNumbers: caps.enemyNumbers, partySight: isShielded(caps), readOnly: true }), direct && !caps.fullMap);
     if (!own) {
       continue;
     }
     seen[userId] = own;
     // Their TV shows the same board, but for a seat that sees all of it or,
     // with no hero there, nothing: the TV then has the party's eyes.
-    const table = caps.fullMap || !own.visible.length ? sightOf(buildPlayerMapView(campaign.id, userId, { table: true, readOnly: true })) : own;
+    const table = caps.fullMap || !own.visible.length ? sightOf(buildPlayerMapView(campaign.id, userId, { table: true, readOnly: true }), direct) : own;
     if (table) {
       seen[tableSightKey(userId)] = table;
     }
   }
   return seen;
+}
+
+// Capture before a killing blow can remove the target. Only the already
+// resolved spell path asks for this snapshot, never a weapon swing.
+export function captureDirectFx(campaign: Campaign, spell: string | undefined, casterId: string, targetId: string) {
+  if (!spell) return;
+  const map = getActiveBattleMap(campaign.id);
+  if (!map) return;
+  const caster = getTokenByRef(map.id, casterId);
+  const target = getTokenByRef(map.id, targetId);
+  if (!caster || !target) return;
+  const tableHides = [caster, target].filter((token) => token.hidden).map((token) => token.id);
+  return {
+    spell,
+    mapId: map.id,
+    from: { x: caster.x, y: caster.y },
+    to: { x: target.x, y: target.y },
+    fromTokenId: caster.id,
+    toTokenId: target.id,
+    seen: sightBySeat(campaign, true),
+    ...(tableHides.length ? { tableHides } : {}),
+  };
+}
+
+export function publishDirectFx(campaignId: string, fx: FxEvent | null, capture: ReturnType<typeof captureDirectFx>) {
+  if (!fx) return;
+  // A redirected strike cannot borrow a different victim's captured sight.
+  if (capture && (fx.fromTokenId !== capture.fromTokenId || fx.toTokenId !== capture.toTokenId)) return;
+  publishFx(campaignId, fx.spell && capture ? { ...fx, ...capture } : fx);
 }
 
 export function captureAreaFx(input: {

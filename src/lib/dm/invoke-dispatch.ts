@@ -121,6 +121,10 @@ export type DispatchContext = {
   aiCall?: boolean;
   // The server's own call (ai-gate.ts GateContext.engine).
   engine?: boolean;
+  // A start_encounter that opens a fight a person prepared
+  // (encounter-templates.ts deployTemplate), as the storyteller's
+  // run_prepared_encounter says of its own (encounter-tools.ts).
+  prepared?: boolean;
 };
 
 export async function dispatchAdjudication(
@@ -144,7 +148,9 @@ export async function dispatchAdjudication(
   // Their owners' creatures come along (pet-walk.ts), and what that drew is
   // told with the call that drew it.
   const { notes } = settleBoard(context.campaign.id);
-  return landed.length || notes.length ? { ...result, ...(landed.length ? { answersLanded: landed } : {}), ...(notes.length ? { petsOnTheWay: notes } : {}) } : result;
+  return landed.length || notes.length
+    ? { ...result, ...(landed.length ? { answersLanded: landed } : {}), ...(notes.length ? { petsOnTheWay: notes } : {}) }
+    : result;
 }
 
 async function dispatchCall(
@@ -249,6 +255,7 @@ function engineCall(
     return applyEncounterCall(campaign, turn, name, rawArguments, sheets, sheetsById, {
       realDiceUserIds: context.realDiceUserIds,
       toolCallId: context.toolCallId ?? null,
+      ...(context.prepared ? { prepared: true } : {}),
     }).result;
   }
 
