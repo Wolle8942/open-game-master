@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { GameIcon } from "@/components/ui/GameIcon";
 import { Sheet } from "@/components/ui/Sheet";
 import { handCardArtwork } from "@/lib/battlemap/card-art";
-import { castRefusalLine } from "@/lib/battlemap/cast-refusal-words";
+import { castRefusalLine } from "@/lib/i18n/line-readers";
 import type { HandCard } from "@/lib/battlemap/hand";
 import { cardDisplayName } from "@/lib/battlemap/hand-display";
 import { costLabel, type PreviewRow } from "@/lib/battlemap/hand-play";
