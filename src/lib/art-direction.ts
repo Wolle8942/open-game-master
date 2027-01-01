@@ -149,13 +149,9 @@ export const MAP_NO_TEXT = "no text or lettering";
 // the side, standing on a floor seen from above.
 export const MAP_PEOPLE = "only these people, small, at true scale and seen from directly above like the furniture";
 
-// On a map inside a building or underground: the paper the next rooms are
-// drawn on later, so one map grows instead of one being painted per room.
-export const MAP_MARGIN = "the rooms sit small in the middle of the sheet, surrounded on every side by wide empty plain parchment left blank for rooms not yet explored";
-
-export function locationMapPrompt(style: string, place: { name: string; layout: string; people?: string; margin?: boolean }): string {
+export function locationMapPrompt(style: string, place: { name: string; layout: string; people?: string }): string {
   const people = place.people?.trim();
-  return [MAP_VIEW, style, "clear pathways", place.margin ? MAP_MARGIN : "", MAP_NO_TEXT, place.name, place.layout, people ? `${MAP_PEOPLE}: ${people}` : ""]
+  return [MAP_VIEW, style, "clear pathways", MAP_NO_TEXT, place.name, place.layout, people ? `${MAP_PEOPLE}: ${people}` : ""]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");

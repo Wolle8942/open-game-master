@@ -61,7 +61,7 @@ export type PlacePlan = {
 
 // ---- the question ----
 
-export function planQuestion(place: { name: string; layout: string; margin: boolean }): string {
+export function planQuestion(place: { name: string; layout: string }): string {
   return `You draw the ground plan of a place in a tabletop RPG, seen from straight above. An illustrator paints over it and figures fight on it, so it has to be exact. The sheet is ${PLAN_COLUMNS} squares wide and ${PLAN_ROWS} high, one square is five feet; x runs from 0 at the left (west) to ${PLAN_COLUMNS} at the right, y from 0 at the top (north) to ${PLAN_ROWS} at the bottom. Fractions are welcome. Answer with exactly one JSON object and nothing else: {"setting":"","areas":[],"houses":[],"water":[],"doors":[],"things":[]}.
 setting: "indoors" for rooms, "cave" for caves and tunnels, "street" for a street, square or yard between houses, "nature" for everything else outdoors.
 A shape is a list of at least three corners in order, [[x,y],[x,y],[x,y]], or an oval {"at":[x,y],"size":[width,height],"angle":0}.
@@ -70,9 +70,8 @@ houses: on a street, each building as {"at":[x,y],"size":[width,height],"angle":
 water: streams, ponds, pools, the sea.
 doors: the middle of each door as [x,y]: indoors in the middle of the wall between two rooms or of an outer wall, on a street on a house's outline. Each room has one, and all rooms can be reached.
 things: furniture and large objects, each [kind, middle x, middle y, width, height, angle], the size before it is turned, the angle in degrees clockwise. kind is one of ${PLAN_KINDS.join(", ")}. Name each piece by itself: a table with two benches is three things. Sizes are true: a table for four 2 by 1, a bench 2 by 0.4, a stool 0.6, a barrel 0.9, a bed 1.2 by 2, a bar counter 1 deep, a pillar 1, a tree 2 to 3. Things stand on the ground without overlapping, clear of doors, with a square to walk between them. Behind a bar counter lies a strip of free floor at least one square deep, before any shelf, and a gap at one end leads there. A bridge lies over the water it crosses.
-Build what the description says, all of it and where it says, and only what belongs in such a place. Give it the shape a real place has: rooms with bays, corners cut off, rounded ends or a wing at an angle, banks and clearings with ten or more uneven corners, tables a little turned and unevenly spaced. Upright rectangles only where the place would truly have them, such as a cellar or a barracks. Houses are plain: straight walls, square corners. Next to each other they stand in a row at nearly the same angle, with narrow gaps or none; a street bends or narrows because the houses along it are turned a few degrees as a whole, never because a wall has a kink.${
-    place.margin ? `\nOnly the rooms the description names, kept to the middle of the sheet: leave three squares or more free on every side for rooms found later.` : ""
-  }
+Build what the description says, all of it and where it says, and only what belongs in such a place. Give it the shape a real place has: rooms with bays, corners cut off, rounded ends or a wing at an angle, banks and clearings with ten or more uneven corners, tables a little turned and unevenly spaced. Upright rectangles only where the place would truly have them, such as a cellar or a barracks. Houses are plain: straight walls, square corners. Next to each other they stand in a row at nearly the same angle, with narrow gaps or none; a street bends or narrows because the houses along it are turned a few degrees as a whole, never because a wall has a kink.
+Indoors draw only the rooms the description is of, at their true size in the middle of the sheet. A door that leads on to another room is an outer door: nothing is drawn behind it.
 The place: ${place.name}
 ${place.layout}`;
 }
