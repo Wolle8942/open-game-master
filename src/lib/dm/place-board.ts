@@ -103,12 +103,14 @@ function fightAsItStands(campaignId: string, encounterId: string): Standing | nu
     return null;
   }
   return {
-    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""}`,
+    ground: `${map.id} ${map.width} ${map.terrain} ${map.backdrop?.path ?? ""} ${JSON.stringify(map.zones)}`,
     places: new Map(listTokens(map.id).map((token) => [token.refId, `${token.x},${token.y}`])),
     bodies: JSON.stringify([listEnemies(encounterId).map((enemy) => [enemy.id, enemy.currentHp, enemy.status, enemy.conditions]), listSheets(campaignId).map((sheet) => [sheet.id, sheet.currentHp, sheet.conditions])]),
     turn: encounter.orderReady ? `${encounter.round} ${encounter.turnIndex}` : null,
     spent: JSON.stringify([encounter.turnBudget, encounter.targets.pairs]),
-    clear: !map.zones.length && !map.spellZones.length,
+    // The light a fight opens in lies on the board as zones (fight-light.ts)
+    // and goes with it onto the painted map.
+    clear: map.zones.every((zone) => zone.kind === "light") && !map.spellZones.length,
   };
 }
 

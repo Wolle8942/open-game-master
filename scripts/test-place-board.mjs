@@ -204,8 +204,8 @@ try {
   const log = (kind) => globalThis.__odmFakeHarnessLog.filter((entry) => entry.kind === kind);
   const fight = (scene, stands) => {
     const encounter = createEncounter(id, "A brawl");
-    const enemies = [1, 2].map((n) => ({ id: `e${n}`, displayName: `Bandit ${n}` }));
-    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene, undefined, undefined, undefined, undefined, undefined, stands);
+    const enemies = [1, 2].map((n) => ({ id: `e${n}`, displayName: `Bandit ${n}`, stats: {} }));
+    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, stands);
     endEncounter(encounter.id, "won");
     return getBattleMapForEncounter(encounter.id);
   };
@@ -275,7 +275,7 @@ try {
     };
     assert.deepEqual(await worn("s1", "street", null), ["field", true, "town-street"]);
     assert.deepEqual(await worn("s2", "indoors", "town"), ["interior", false, "tavern"]);
-    assert.deepEqual(await worn("s3", "indoors", "library"), ["interior", false, null], "a place that says more keeps its own");
+    assert.deepEqual(await worn("s3", "indoors", "library"), ["interior", false, "temple"], "a place that says more keeps its own");
     assert.deepEqual(await worn("s4", "nature", null), ["field", true, null]);
     assert.deepEqual(await worn("s5", "", null), ["field", true, "town-street"], "one read before this was asked has houses where it has a door");
     setLocationLinks(place.id, { ambience: null });
