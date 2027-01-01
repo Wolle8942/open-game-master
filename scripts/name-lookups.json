@@ -9,6 +9,7 @@
     "authoring": "the workshop's and WorldForge's authoring tools, which read what an author writes as they go"
   },
   "sites": {
+    "app/campaigns/[campaignId]/TvFaces.tsx#partial": [["parse", 1, "the words of a shown name counted for the size it is set in; names no record"]],
     "lib/db/messages.ts#helper": [["key", 1, "a stored line found again in its own passage"]],
     "lib/dm/distant-voice-logic.ts#helper": [["search", 1, "whether the narrator's words show the speaker since a noise from elsewhere was told, only for a face beside the TV's map and the note of where they are; a miss leaves the face away until their next line"]],
     "lib/dm/distant-voice-logic.ts#partial": [["search", 11, "whether the narrator's words show the speaker since a noise from elsewhere was told, only for a face beside the TV's map and the note of where they are; a miss leaves the face away until their next line"]],
