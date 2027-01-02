@@ -64,6 +64,7 @@ import {
   sceneTheme,
   spawnsOnGround,
   spotAtDistance,
+  spotOnTheirOwn,
   spotsBesideParty,
   spotsForTokens,
   tilesBetweenSides,
@@ -109,6 +110,7 @@ import { isConditionNamed } from "@/lib/srd/feature-names";
 import { canAct, canEnemyAct } from "@/lib/dm/can-act";
 import { heldTurnRefusal, ownTurnOf } from "@/lib/dm/held-turn";
 import { afterMoveLeashes, leashRefusal } from "@/lib/dm/condition-leash";
+import { duelRefusal } from "@/lib/dm/compelled-duel";
 import { auraMenaceAsk } from "@/lib/dm/aura-menace";
 import { awayFromFear, enemyMoveTraits, fearSourcesAt, standUpCost, standUpIfProne } from "@/lib/dm/enemy-approach";
 import { enemyMoveBudget } from "@/lib/dm/enemy-speed";
@@ -135,6 +137,7 @@ import { longRangeTilesOf, pastNormalRange } from "@/lib/dm/attack-rules";
 import { dragLandings, draggedWords, enemyDrag, setDownDragged } from "@/lib/dm/drag-move";
 import { walkCostFactor } from "@/lib/dm/drag";
 import { flightOf, markSqueezing } from "@/lib/dm/token-state";
+import { friendInTheLine } from "@/lib/dm/walk-cover";
 import { livePurchase } from "@/lib/dm/legendary-logic";
 import { swallowRowWalk } from "@/lib/dm/swallow";
 import { badArguments, toolError, type ToolError, type ToolResult } from "@/lib/dm/tool-errors";
@@ -202,7 +205,13 @@ export type FightOpening = {
   farther?: ReadonlyMap<string, number>;
   // How the words have the enemies lit.
   foeLight?: AmbientLight | null;
+  // Enemies the story has well behind the nearest ones, and whoever it has
+  // away from the rest of the party, both in feet.
+  foesFarther?: ReadonlyMap<string, number>;
+  ownPlaces?: ReadonlyMap<string, OwnPlace>;
 };
+
+type OwnPlace = { others: number | null; foes: number | null };
 
 // Somebody has to be at the front for one to be behind it, and in a building
 // the walls say who stands where.
@@ -212,6 +221,24 @@ function hangingBack(opening: Pick<FightOpening, "sheets" | "building" | "farthe
     return feet === undefined ? [] : [[sheet.id, Math.max(1, Math.round(feet / TILE_FEET))] as const];
   });
   return new Map(back.length < opening.sheets.length ? back : []);
+}
+
+// Enemies well behind the nearest ones, in tiles. A building's yard is laid
+// out for everyone in it, and one enemy has to be near for another to be far.
+function farFoes(opening: Pick<FightOpening, "enemies" | "building" | "foesFarther">): Map<string, number> {
+  const far = opening.building ? [] : opening.enemies.flatMap((enemy) => {
+    const feet = opening.foesFarther?.get(enemy.id);
+    return feet === undefined ? [] : [[enemy.id, Math.max(1, Math.round(feet / TILE_FEET))] as const];
+  });
+  return new Map(far.length < opening.enemies.length ? far : []);
+}
+
+// Who stands on their own, as long as a hero is left for them to be away from.
+function onTheirOwn(opening: FightOpening): (id: string) => boolean {
+  const backTiles = hangingBack(opening);
+  const own = opening.ownPlaces;
+  const left = !opening.building && own?.size ? opening.sheets.some((sheet) => !backTiles.has(sheet.id) && !own.has(sheet.id)) : false;
+  return (id) => left && !backTiles.has(id) && Boolean(own?.has(id));
 }
 
 function askedDistance(distanceFeet: number | undefined): number | undefined {
@@ -258,12 +285,24 @@ function litPlace(onPlace: GeneratedMap, place: PlaceBoard, light: FightLight): 
 function standSides(campaign: Campaign, encounter: Encounter, generated: GeneratedMap, opening: FightOpening, walled: boolean, marks: Landmark[]) {
   const { sheets, allies, enemies } = opening;
   const backTiles = hangingBack(opening);
-  const together = sheets.filter((sheet) => !backTiles.has(sheet.id));
+  const farTiles = farFoes(opening);
+  const alone = onTheirOwn(opening);
+  const together = sheets.filter((sheet) => !backTiles.has(sheet.id) && !alone(sheet.id));
+  const besides = allies.filter((ally) => !alone(ally.id));
+  const nearFoes = enemies.filter((enemy) => !farTiles.has(enemy.id));
   const taken = new Set<number>();
-  const partySpots = spotsForTokens(generated, generated.pcSpawns, together.length + allies.length, taken);
+  const partySpots = spotsForTokens(generated, generated.pcSpawns, together.length + besides.length, taken);
   // The side's leader stands in front of its own or behind them, by its
   // kind (leader-stand.ts): a trade of squares within the side.
-  const enemySpots = leaderStoodSpots(encounter, enemies, spotsForTokens(generated, generated.enemySpawns, enemies.length, taken), partySpots, walled);
+  const nearSpots = leaderStoodSpots(encounter, nearFoes, spotsForTokens(generated, generated.enemySpawns, nearFoes.length, taken), partySpots, walled);
+  // And the ones well behind those, on the enemies' own side of the board.
+  const spotOfFoe = new Map(nearFoes.map((enemy, index) => [enemy.id, nearSpots[index]]));
+  for (const [id, tiles] of farTiles) {
+    const spot = spotAtDistance(generated, partySpots, nearSpots, tiles, taken) ?? nearSpots[0];
+    taken.add(tileIndex(generated.width, spot.x, spot.y));
+    spotOfFoe.set(id, spot);
+  }
+  const enemySpots = enemies.map((enemy) => spotOfFoe.get(enemy.id) as { x: number; y: number });
   // The party stands by its travel formation: the front of it nearest the
   // enemy, or the rear when they came from behind (formation-logic.ts).
   const formed = placeByFormation(together, partySpots, enemySpots, getParty(campaign.id).marchingOrder, opening.from);
@@ -274,8 +313,8 @@ function standSides(campaign: Campaign, encounter: Encounter, generated: Generat
   for (const spot of leftOver) {
     taken.delete(tileIndex(generated.width, spot.x, spot.y));
   }
-  const beside = spotsBesideParty(generated, [...formed.spots.values()], allies.map((ally) => enemyFootprint(ally)), taken);
-  const allySpots = beside.length ? beside : leftOver;
+  const nextTo = spotsBesideParty(generated, [...formed.spots.values()], besides.map((ally) => enemyFootprint(ally)), taken);
+  const besideSpots = nextTo.length ? nextTo : leftOver;
   const spots = new Map(formed.spots);
   for (const [id, tiles] of backTiles) {
     const spot = spotAtDistance(generated, enemySpots, partySpots, tiles, taken);
@@ -284,9 +323,23 @@ function standSides(campaign: Campaign, encounter: Encounter, generated: Generat
       spots.set(id, spot);
     }
   }
+  const company = [...formed.spots.values(), ...besideSpots.slice(0, besides.length)];
+  const least = askedDistance(opening.distanceFeet) ?? tilesBetweenSides(company, enemySpots);
+  const aloneSpots = new Map<string, { x: number; y: number }>();
+  for (const { id } of [...sheets, ...allies].filter((each) => alone(each.id))) {
+    const { others, foes } = opening.ownPlaces?.get(id) as OwnPlace;
+    const tilesOf = (feet: number | null) => (feet === null ? null : Math.max(1, Math.round(feet / TILE_FEET)));
+    const spot = spotOnTheirOwn(generated, enemySpots, company, { others: tilesOf(others), foes: tilesOf(foes), least }, taken);
+    if (spot) {
+      taken.add(tileIndex(generated.width, spot.x, spot.y));
+      aloneSpots.set(id, spot);
+      spots.set(id, spot);
+    }
+  }
+  const allySpots = allies.map((ally) => aloneSpots.get(ally.id) ?? besideSpots[besides.indexOf(ally)]);
   const formation = { ...formed, spots };
   if (walled || !opening.stands?.length) {
-    return { partySpots, enemySpots, formation, allySpots, told: null };
+    return { partySpots, enemySpots, formation, allySpots, aloneSpots, company, told: null };
   }
   const allyAt = (index: number) => allySpots[index] ?? partySpots[partySpots.length - 1];
   const people: Stander[] = [
@@ -301,6 +354,8 @@ function standSides(campaign: Campaign, encounter: Encounter, generated: Generat
     enemySpots: enemies.map((enemy, index) => at(enemy.id, enemySpots[index])),
     formation: { ...formation, spots: new Map([...formation.spots].map(([id, spot]) => [id, at(id, spot)])) },
     allySpots: allies.map((ally, index) => at(ally.id, allyAt(index))),
+    aloneSpots: new Map([...aloneSpots].map(([id, spot]) => [id, at(id, spot)])),
+    company,
     told,
   };
 }
@@ -357,7 +412,7 @@ export function moveOntoPlaceBoard(campaign: Campaign, encounter: Encounter, ope
   })();
   seatMountedParty(map.id);
   if (seatBigFoes(map.id)) {
-    restandLeader(encounter, getBattleMapForEncounter(encounter.id) ?? map, new Set());
+    restandLeader(encounter, getBattleMapForEncounter(encounter.id) ?? map, new Set(farFoes(opening).keys()));
   }
   publishBattleMapUpdate(campaign.id);
   return true;
@@ -397,6 +452,12 @@ export function createBattleMapForEncounter(
   foeLight: AmbientLight | null = null,
   // A place the words make cramped or vast.
   room?: RoomSize,
+  // Enemies the story has well behind the nearest ones, in feet from the
+  // nearest hero (foes-farther-logic.ts): the guards still out in the boat.
+  foesFartherFeet: ReadonlyMap<string, number> = new Map(),
+  // Whoever the story has away from the rest of the party, by sheet or fight
+  // row: feet from the nearest of the others, and from the nearest enemy.
+  ownPlaces: ReadonlyMap<string, OwnPlace> = new Map(),
   // Where the story has them (stand-logic.ts).
   stands?: string[],
 ): { map: BattleMap; formation: string; distance?: string; building?: string; features?: string; positions?: string } | null {
@@ -404,20 +465,30 @@ export function createBattleMapForEncounter(
   const outsideSheets = building ? sheets.filter((sheet) => outsideIds.has(sheet.id)) : [];
   const outsideAllies = building ? allies.filter((ally) => outsideIds.has(ally.id)) : [];
   const inside = sheets.filter((sheet) => !outsideSheets.includes(sheet));
-  const beside = allies.filter((ally) => !outsideAllies.includes(ally));
-  const opening: FightOpening = { sheets: inside, enemies, allies: beside, distanceFeet, scene, from, ambush, building, stands, farther: fartherFeet, foeLight };
+  const standing = allies.filter((ally) => !outsideAllies.includes(ally));
+  const opening: FightOpening = { sheets: inside, enemies, allies: standing, distanceFeet, scene, from, ambush, building, stands, farther: fartherFeet, foesFarther: foesFartherFeet, ownPlaces, foeLight };
   const askedTiles = askedDistance(distanceFeet);
   const backTiles = hangingBack(opening);
-  const together = inside.filter((sheet) => !backTiles.has(sheet.id));
+  const farTiles = farFoes(opening);
+  const alone = onTheirOwn(opening);
+  const withOthers = inside.filter((sheet) => !backTiles.has(sheet.id));
+  const together = withOthers.filter((sheet) => !alone(sheet.id));
+  const beside = standing.filter((ally) => !alone(ally.id));
+  const nearFoes = enemies.filter((enemy) => !farTiles.has(enemy.id));
   const { ground, place, painted, onPlace } = openingGround(campaign, encounter, opening);
   // As big as the story's distance needs (battlemap/generate.ts): a shot from
   // 120 feet off used to open at 65 to 85, the most the one size held.
   const light = openingLight(campaign, opening, onPlace ? painted : ground);
-  const bodies = [...enemies, ...beside].map((row) => enemyFootprint(row));
+  // Ground for whoever is on their own: past the enemies for one the words have
+  // near them, else behind the party.
+  const aside = [...withOthers, ...standing].filter((each) => alone(each.id)).map((each) => ownPlaces.get(each.id) as OwnPlace);
+  const groundFor = (near: boolean) => aside.filter((each) => (each.foes !== null && each.others !== null) === near).map((each) => Math.round(((each.others ?? each.foes) as number) / TILE_FEET));
+  const bodies = [...enemies, ...standing].map((row) => enemyFootprint(row));
   const board = boardForOpening(sceneTheme(ground), {
     tiles: askedTiles,
     dark: light.level === "dark" && !light.onFoes,
-    farther: Math.max(0, ...backTiles.values()),
+    farther: Math.max(0, ...backTiles.values(), ...groundFor(false)),
+    foesFarther: Math.max(0, ...farTiles.values(), ...groundFor(true)),
     close: ambush,
     room,
     squares: together.length + bodies.reduce((sum, side) => sum + side ** 2, 0),
@@ -430,12 +501,13 @@ export function createBattleMapForEncounter(
     width: board.width,
     height: board.height,
     behindTiles: board.behind,
+    beyondTiles: board.beyond,
     oneRoom: Boolean(room),
     scene: ground,
     building: Boolean(building),
     ...(light.ambient ? { ambient: light.ambient } : {}),
     pcCount: together.length + beside.length,
-    enemyCount: enemies.length,
+    enemyCount: nearFoes.length,
     enemyDistanceTiles: board.tiles,
     ambush,
   });
@@ -455,16 +527,16 @@ export function createBattleMapForEncounter(
   // GM named instead of it nor a building drawn around the party, and not the
   // painted map, which shows where these things stand already.
   const features = !scene && !house && !onPlace ? readPlaceFeatures(location?.layoutDescription ?? "", location?.name ?? "") : [];
-  const dressed = features.length ? dressBoard({ ...base, enemyFootprints: enemies.map((enemy) => enemyFootprint(enemy)) }, features, fnv1a(encounter.id)) : null;
+  const dressed = features.length ? dressBoard({ ...base, enemyFootprints: nearFoes.map((enemy) => enemyFootprint(enemy)) }, features, fnv1a(encounter.id)) : null;
   const generated = dressed ? { ...base, terrain: dressed.terrain } : base;
   // Every token's tile is settled before anything is written, and the map and
   // its tokens are written together: a failure leaves no board without its
   // tokens (issue 741).
   const marks = house ? [] : boardMarks(onPlace ? place : null, generated, dressed?.placed ?? []);
   const stoodAs = standSides(campaign, encounter, generated, opening, house !== null, marks);
-  const { partySpots, enemySpots, formation, told } = stoodAs;
+  const { partySpots, enemySpots, formation, aloneSpots, company, told } = stoodAs;
   const outsideSpots = new Map([...outsideSheets, ...outsideAllies].map((each, index) => [each.id, house?.outsideSpawns[index]] as const));
-  const allySpots = allies.map((ally) => outsideSpots.get(ally.id) ?? stoodAs.allySpots[beside.indexOf(ally)]);
+  const allySpots = allies.map((ally) => outsideSpots.get(ally.id) ?? stoodAs.allySpots[standing.indexOf(ally)]);
   // Where each said they stand, on a board that now holds the thing they
   // named (battlemap/declared-positions-logic.ts): "behind the desk".
   const stood = new Map<string, { x: number; y: number }>();
@@ -475,7 +547,7 @@ export function createBattleMapForEncounter(
     }
   }
   allies.forEach((ally, index) => {
-    const spot = allySpots[index] ?? partySpots[partySpots.length - 1];
+    const spot = aloneSpots.get(ally.id) ?? allySpots[index] ?? partySpots[partySpots.length - 1];
     if (spot) {
       stood.set(ally.displayName, spot);
     }
@@ -508,7 +580,7 @@ export function createBattleMapForEncounter(
         kind: "pc" as const,
         refId: sheet.id,
         name: sheet.name,
-        spot: (backTiles.has(sheet.id) ? formation.spots.get(sheet.id) : undefined) ?? declaredAt.get(sheet.name) ?? outsideSpots.get(sheet.id) ?? formation.spots.get(sheet.id) ?? partySpots[0],
+        spot: (backTiles.has(sheet.id) || aloneSpots.has(sheet.id) ? formation.spots.get(sheet.id) : undefined) ?? declaredAt.get(sheet.name) ?? outsideSpots.get(sheet.id) ?? formation.spots.get(sheet.id) ?? partySpots[0],
         ...carriedLightFields(campaign.id, sheet, created),
       })),
       ...enemies.map((enemy, index) => ({
@@ -519,7 +591,7 @@ export function createBattleMapForEncounter(
         ...(hiddenIds.has(enemy.id) ? { hidden: true } : {}),
       })),
       ...allies.flatMap((ally, index) => {
-        const spot = declaredAt.get(ally.displayName) ?? allySpots[index] ?? partySpots[partySpots.length - 1];
+        const spot = aloneSpots.get(ally.id) ?? declaredAt.get(ally.displayName) ?? allySpots[index] ?? partySpots[partySpots.length - 1];
         return spot ? [{ kind: "enemy" as const, refId: ally.id, name: ally.displayName, spot }] : [];
       }),
     ]);
@@ -529,7 +601,7 @@ export function createBattleMapForEncounter(
   // a big creature its own.
   seatMountedParty(map.id);
   if (seatBigFoes(map.id)) {
-    restandLeader(encounter, map, new Set());
+    restandLeader(encounter, map, new Set(farTiles.keys()));
   }
   publishBattleMapUpdate(campaign.id);
   // The tool promises the board places them at the distance asked, so a
@@ -547,6 +619,18 @@ export function createBattleMapForEncounter(
     const spot = backTiles.has(sheet.id) ? formation.spots.get(sheet.id) : undefined;
     return spot && seated.length ? [`${sheet.name} stands farther back, ${tilesBetweenSides([spot], seated) * TILE_FEET} feet from the nearest enemy.`] : [];
   });
+  for (const [id, spot] of aloneSpots) {
+    const name = sheets.find((sheet) => sheet.id === id)?.name ?? allies.find((ally) => ally.id === id)?.displayName;
+    hanging.push(`${name} stands apart, ${tilesBetweenSides([spot], company) * TILE_FEET} feet from the nearest of the party and ${tilesBetweenSides([spot], seated) * TILE_FEET} feet from the nearest enemy.`);
+  }
+  // The far ones by the distance they were given on the board, each once.
+  const farOff = Map.groupBy(
+    enemies.filter((enemy) => farTiles.has(enemy.id)),
+    (enemy) => tilesBetweenSides(partySpots, seated.filter((token) => token.refId === enemy.id)) * TILE_FEET,
+  );
+  for (const [feet, group] of farOff) {
+    hanging.push(`${group.map((enemy) => enemy.displayName).join(" and ")} ${group.length === 1 ? "stands" : "stand"} farther off, ${feet} feet from the party.`);
+  }
   const featuresLine = dressed ? placedFeaturesLine(dressed.placed) : "";
   const positions = [...declaredAt].map(([name, spot]) => {
     const said = declared.find((entry) => entry.who === name);
@@ -555,7 +639,7 @@ export function createBattleMapForEncounter(
   // A storyteller who did not say where anyone stands, or named what is not
   // here, is told what is, and how to put it right before anybody acts.
   const holds = marks.length && !house && (!told?.lines.length || told.unknown.length) ? landmarksLine(marks, generated) : "";
-  const standing = [
+  const whereabouts = [
     ...(told?.lines.length ? [`Standing as told: ${told.lines.join("; ")}.`] : []),
     ...(told?.unknown.length ? [`Not on this board: ${told.unknown.join("; ")}.`] : []),
     ...(holds ? [`The board holds: ${holds}. If the story has anyone elsewhere than GAME STATE says, put them there before the first turn with move_token teleport:true cause:"hazard".`] : []),
@@ -566,7 +650,7 @@ export function createBattleMapForEncounter(
     ...(distance || hanging.length ? { distance: [distance, ...hanging].filter(Boolean).join(" ") } : {}),
     ...(house ? { building: `${house.building.line}${outsideSpots.size ? ` ${[...outsideSheets.map((sheet) => sheet.name), ...outsideAllies.map((ally) => ally.displayName)].join(" and ")} ${outsideSpots.size === 1 ? "stands" : "stand"} outside with the enemies: the walls are between them and those inside.` : ""}` } : {}),
     ...(featuresLine ? { features: featuresLine } : {}),
-    ...(positions.length || standing ? { positions: [...(positions.length ? [`Standing where they said: ${positions.join("; ")}.`] : []), standing].filter(Boolean).join(" ") } : {}),
+    ...(positions.length || whereabouts ? { positions: [...(positions.length ? [`Standing where they said: ${positions.join("; ")}.`] : []), whereabouts].filter(Boolean).join(" ") } : {}),
   };
 }
 
@@ -1059,7 +1143,8 @@ export function handleMoveToken(
       // opportunity attack (provoking-move-logic.ts); a companion it plays
       // is its own to risk.
       const askFirst = turn.actor === "ai" && !aiPlaysSheet(campaign, fresh) ? turn.id : undefined;
-      return walkCharacter(campaign, encounter, map, fresh, resolved.token, { x: args.x, y: args.y }, { drag: args.drag, careful: args.careful, ...(askFirst ? { askFirst } : {}) });
+      const walked = walkCharacter(campaign, encounter, map, fresh, resolved.token, { x: args.x, y: args.y }, { drag: args.drag, careful: args.careful, ...(askFirst ? { askFirst } : {}) });
+      return askFirst && !("error" in walked) ? { ...walked, ...friendInTheLine(campaign, encounter, map, fresh) } : walked;
     }
     // The move a character readied releases off their turn, by whoever runs
     // the table (readied-release.ts: their reaction, up to their speed).
@@ -1335,7 +1420,7 @@ export function handleMoveToken(
     clamped = !walk.reachedEnd || aggressiveCut || approachCut;
     // Its own walk keeps to a leash on it (condition-leash.ts): Champion
     // Challenge's "cannot move more than 30 feet away".
-    const leashed = !args.forced && resolved.enemy ? leashRefusal(map.id, resolved.enemy, resolved.token, landing) : null;
+    const leashed = !args.forced && resolved.enemy ? (leashRefusal(map.id, resolved.enemy, resolved.token, landing) ?? duelRefusal(campaign, map.id, resolved.enemy.id, resolved.token, landing)) : null;
     if (leashed) {
       return leashed;
     }

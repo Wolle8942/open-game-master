@@ -15,7 +15,7 @@ import { givesAway, jobAlreadyLogged, parseQuestCheck, QUEST_CHECK_STEPS, questS
 import { payQuestReward, promiseReward } from "@/lib/dm/quest-reward";
 import { readReward } from "@/lib/dm/quest-reward-logic";
 import { tableNoteSeq } from "@/lib/dm/narration-slot";
-import { objectiveUnproven } from "@/lib/dm/story-evidence-logic";
+import { questUnproven, type StepClaim } from "@/lib/dm/story-evidence-logic";
 import { passageLines, playSince, storyRecord, unseenPlaces } from "@/lib/dm/story-evidence";
 import { hasHumanDm, narratorIsAi } from "@/lib/dm/viewer";
 import { insertCampaignMessage } from "@/lib/db/messages";
@@ -36,10 +36,10 @@ import { stripReasoningArtifacts } from "@/lib/story-prompt";
 // so a quest that mirrors a thread of the arc closes that thread too. With no
 // model, or a reply that cannot be read, no quest changes.
 
-const QUEST_CHECK_SYSTEM = `You keep the quest log of a D&D campaign true to its story. The log is what the PARTY knows and has lived, not what was planned for them. You are given the open quests with their open steps, numbered, and what the story has told: the chapters so far, the newest chapter, and its last lines. A quest marked [plan] was written before play: the party may never have heard of it. Reply with ONLY a strict JSON object, no code fences, shaped exactly: {"done": [{"step": int, "quote": string}], "lost": [{"step": int, "quote": string}], "told": [{"step": int, "quote": string, "title": string, "goal": string}], "taken": [{"title": string, "goal": string, "pay": string}], "promised": [{"step": int, "pay": string}]}
+const QUEST_CHECK_SYSTEM = `You keep the quest log of a D&D campaign true to its story. The log is what the PARTY knows and has lived, not what was planned for them. You are given the open quests with their open steps, numbered, and what the story has told: the chapters so far, the newest chapter, and its last lines. A quest marked [plan] was written before play: the party may never have heard of it. Reply with ONLY a strict JSON object, no code fences, shaped exactly: {"done": [{"step": int, "quote": string, "answer": string}], "lost": [{"step": int, "quote": string}], "told": [{"step": int, "quote": string, "title": string, "goal": string}], "taken": [{"title": string, "goal": string, "pay": string}], "promised": [{"step": int, "pay": string}]}
 
 Every quote is a sentence or two copied word for word from the play given to you.
-done: the steps the story shows as finished, at any time so far, each with the quote that tells of it happening. A step you cannot quote is not finished. A step is finished when what it asks for has happened, however it came about: found, learned, delivered, settled, or made impossible to need because the party resolved it another way. Working toward a step is not the step, and neither is planning it, being offered it or hearing of it. An act or a chapter ending finishes no quest by itself. ${GUESS_IS_NOT_EVENT} Reply [] when none is.
+done: the steps the story shows as finished, at any time so far, each with the quote that tells of it happening, and as answer, in a few words, what the story gave for everything the step asks for: the name, the place, the reason, the thing. A step you cannot quote is not finished, nor is one that still has a part without an answer. A step is finished when what it asks for has happened, however it came about: found, learned, delivered, settled, or made impossible to need because the party resolved it another way. Working toward a step is not the step, and neither is planning it, being offered it or hearing of it. An act or a chapter ending finishes no quest by itself. ${GUESS_IS_NOT_EVENT} Reply [] when none is.
 lost: a step of each quest that can never be finished now, or that the party turned down for good, with the quote that shows it. Putting it off is not turning it down. Reply [] when there is none.
 told: first, a step of each quest marked [plan] that the party knows of: somebody asked it of them, they took it on, or they set out to do it themselves; the quote shows it. Hearing a name or seeing a place that belongs to it is not knowing of the quest. Leave out every [plan] quest the party does not know of. Second, a step of any other listed quest whose words are no longer true to the story (another person, place or aim than the story gave it); leave out one that merely could be worded better. For each, title and goal are the quest as the party would write it in their own log: only what they have learned, no secret, no hint of what lies ahead, no note for the GM.
 taken: the jobs somebody asked of the party and the party agreed to take, or that they set themselves and are still pursuing, when they are on no quest listed above: a short title, and as goal one line saying what is to be done, for whom, and what was promised for it; and as pay the coin promised for it, as the story gave it and by whom ("50 gp each from Mira", or "200 gp from Mira" for a sum to share), or "" when no coin was named. Only what is still open. Reply [] when there is none, when the party did not agree, or when a listed quest already covers it.
@@ -212,9 +212,13 @@ async function readList(campaignId: string, chapter: ClosedChapter, reach: Reach
   if (!campaign) {
     return false;
   }
-  const steps = questSteps(list, planned);
+  const chapters = listChapters(campaignId);
+  // At a chapter's close the next one opened as this one was sealed: a quest
+  // written since then waits for the next reading.
+  const sealed = chapter.seqEnd === null ? "" : (chapters.find((entry) => entry.index === chapter.index + 1)?.createdAt ?? "");
+  const steps = questSteps(list, sealed, planned);
   const arc = campaign.storyArc;
-  const earlier = listChapters(campaignId).filter((entry) => entry.status === "closed" && entry.index < chapter.index).slice(-reach.chapters);
+  const earlier = chapters.filter((entry) => entry.status === "closed" && entry.index < chapter.index).slice(-reach.chapters);
   const chapterLines: string[] = [];
   let spent = 0;
   for (const entry of [...earlier].reverse()) {
@@ -239,7 +243,10 @@ async function readList(campaignId: string, chapter: ClosedChapter, reach: Reach
   // The whole play, for the lines that speak of each step and for the words
   // the answer gives. A planned quest's title counts too: its goal is the
   // planner's, and the story may have used only the name.
-  const passages = steps.length ? passageLines(steps.map((step) => (step.planned ? `${step.quest} ${step.text}` : step.text)), play, campaign, reach.passages) : [];
+  // What was told before a quest was made is no answer to it, but for one the
+  // plan wrote: the story may have told of that one before it was filed.
+  const since = steps.map((step) => (step.planned ? play : play.filter((line) => (line.at ?? "") > step.since)));
+  const passages = steps.length ? passageLines(steps.map((step) => (step.planned ? `${step.quest} ${step.text}` : step.text)), play, campaign, reach.passages, since.map((lines) => lines[0]?.seq ?? Infinity)) : [];
   // What the arc itself knows is done: the beats of the act in play that
   // the story has finished, and a saga whose central conflict is settled.
   const act = arc ? currentAct(arc) : 0;
@@ -281,10 +288,11 @@ async function readList(campaignId: string, chapter: ClosedChapter, reach: Reach
   const told = (check.told ?? []).filter((claim) => toldInPlay(claim, steps[claim.at], play, language));
   // A finished step is proved by its own words or by the ones the story has
   // just given it: the plan's may share nothing with what was played.
-  const proven = (claim: { at: number; quote: string }, places: readonly string[]) => {
-    const own = objectiveUnproven(steps[claim.at].text, claim.quote, record, places);
+  const proven = (claim: StepClaim, places: readonly string[]) => {
+    const lived = { ...record, play: since[claim.at] };
+    const own = questUnproven(steps[claim.at].text, claim, lived, places);
     const words = own ? told.find((entry) => steps[entry.at].questId === steps[claim.at].questId) : undefined;
-    return words ? objectiveUnproven(`${words.title} ${words.goal}`, claim.quote, record, places) : own;
+    return words ? questUnproven(`${words.title} ${words.goal}`, claim, lived, places) : own;
   };
   const claims = check.done.map((claim) => ({ at: claim.at, missing: proven(claim, unseen) }));
   // Turning a job down takes few words of it ("the bell is no longer your

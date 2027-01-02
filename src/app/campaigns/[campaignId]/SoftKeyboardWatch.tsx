@@ -5,7 +5,7 @@ import { useSoftKeyboard } from "@/app/campaigns/[campaignId]/useSoftKeyboard";
 
 // Marks the table while a phone's keyboard is up for any of its fields: a
 // die's face, a note, a line being edited. The styles give it the tab bar's
-// room (phone.css). Its own small component, so a keyboard opening does not
+// room (hand.css). Its own small component, so a keyboard opening does not
 // draw the whole table again.
 export function SoftKeyboardWatch() {
   const markRef = useRef<HTMLSpanElement>(null);

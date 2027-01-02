@@ -1,5 +1,6 @@
 "use client";
 
+import { dueStings, type DueSting, type HeardTo, type Sting } from "@/lib/ambience/sting-queue-logic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { boardHasSoundFor, onBoardSound } from "@/app/campaigns/[campaignId]/boardSounds";
 import { readStored } from "@/lib/safe-storage";
@@ -113,7 +114,7 @@ const SILENT: PlayerSnapshot = {
 
 export function useAmbienceAudio(
   ambience: AmbienceState,
-  sting: { cue: string; at: number; of?: { kind: string; spell?: string }; url?: string } | null,
+  stings: readonly Sting[],
   enabled: boolean,
   // A sting about to sound at a set moment, "" for none (a pop scare's).
   soon = "",
@@ -132,8 +133,9 @@ export function useAmbienceAudio(
   const [counts, setCounts] = useState<AmbienceCounts | null>(null);
   const [playing, setPlaying] = useState<PlayerSnapshot>(SILENT);
   const playerRef = useRef<AmbiencePlayer | null>(null);
-  // The last sting timestamp acted on, so a re-render never sounds it twice.
-  const stingAtRef = useRef(0);
+  // How far through the stings this device is, so a re-render never sounds
+  // one twice.
+  const heardRef = useRef<HeardTo>({ n: 0, at: 0 });
   const { campaignId, steers } = table;
   const campaignRef = useRef(campaignId);
   useEffect(() => {
@@ -313,16 +315,28 @@ export function useAmbienceAudio(
   }, [enabled, unlock]);
 
   useEffect(() => {
-    if (!sting || sting.at <= stingAtRef.current) {
+    const due = dueStings(stings, heardRef.current);
+    heardRef.current = due.heard;
+    if (!enabled) {
       return;
     }
-    stingAtRef.current = sting.at;
-    if (enabled && sting.url) {
-      playerRef.current?.playFile(sting.url);
-    } else if (enabled && !(sting.of && boardHasSoundFor(sting.of))) {
-      playerRef.current?.sting(sting.cue);
+    // A file of its own (the TV's level-up, a board view's), or nothing where
+    // a board view has its own sound for the moment (boardSounds.ts).
+    const play = ({ cue, at, of, url }: DueSting) => {
+      if (url) {
+        playerRef.current?.playFile(url);
+      } else if (!(of && boardHasSoundFor(of))) {
+        playerRef.current?.sting(cue, at);
+      }
+    };
+    for (const sting of due.play) {
+      if (sting.wait) {
+        window.setTimeout(() => play(sting), sting.wait);
+      } else {
+        play(sting);
+      }
     }
-  }, [sting, enabled]);
+  }, [stings, enabled]);
 
   useEffect(() => (enabled ? onBoardSound((url) => playerRef.current?.playFile(url)) : undefined), [enabled]);
 

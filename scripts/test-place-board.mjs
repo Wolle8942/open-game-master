@@ -205,7 +205,7 @@ try {
   const fight = (scene, stands) => {
     const encounter = createEncounter(id, "A brawl");
     const enemies = [1, 2].map((n) => ({ id: `e${n}`, displayName: `Bandit ${n}`, stats: {} }));
-    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, stands);
+    createBattleMapForEncounter(campaign(), encounter, enemies, [mira], undefined, scene, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, stands);
     endEncounter(encounter.id, "won");
     return getBattleMapForEncounter(encounter.id);
   };

@@ -26,8 +26,8 @@ await test("News about a person retires the other news about them and leaves the
   const now = active("vesh");
   assert.equal(now.length, 2, `the news before was not retired, or the founding fact was: ${JSON.stringify(now)}`);
   assert.ok(now.includes(IS));
-  // Read as word tells it (news-told-logic.ts), not as the GM's note.
-  assert.ok(now.some((fact) => /^Vesh is said to have got what they were after/.test(fact)), JSON.stringify(now));
+  // As the party heard it, without the goal (src/lib/world/news-told-logic.ts).
+  assert.ok(now.includes("Vesh is said to have got what they were after."));
 });
 
 await test("An update of the founding statement itself replaces it, as before.", () => {

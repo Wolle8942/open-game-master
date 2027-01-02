@@ -7,7 +7,7 @@ import { GameIcon } from "@/components/ui/GameIcon";
 import type { AuditEntry, CampaignLocation } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { carriedItemLabel } from "@/lib/content/item-labels";
 import { prefersReducedMotion, useLowEffects } from "@/lib/effects-mode";
-import { useLocale, useT } from "@/lib/locale";
+import { useT } from "@/lib/locale";
 import type { CharacterSheet, EquipmentItem } from "@/lib/schemas/sheet";
 import { magicItemBonus } from "@/lib/srd/item-row";
 import { isMagicItem } from "@/lib/srd/magic-items";
@@ -107,7 +107,6 @@ export function RestMoment({ auditLog, sheets }: { auditLog: AuditEntry[]; sheet
   const skipRest = useCallback(() => setSeen(stamp), [stamp]);
   useEscapeToSkip(fresh.length > 0, skipRest);
   const t = useT();
-  const locale = useLocale();
 
   if (!fresh.length) {
     return null;
@@ -135,7 +134,7 @@ export function RestMoment({ auditLog, sheets }: { auditLog: AuditEntry[]; sheet
                 <Face sheet={sheet} />
               </PortraitMedallion>
               <span className="font-display text-sm text-amber-50">{sheet.name}</span>
-              <span className="text-[11px] text-amber-200/80">{entry ? restLine(entry, sheet, t, (reason) => translateAuditReason(t, locale, reason)) : ""}</span>
+              <span className="text-[11px] text-amber-200/80">{entry ? restLine(entry, sheet, t, (reason) => translateAuditReason(t, reason)) : ""}</span>
             </li>
           );
         })}

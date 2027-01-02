@@ -11,6 +11,7 @@ import { describeSpeechFailure, speechVoice, synthesizeSpeech, ttsBackend, withN
 import { getCampaignMessage, listMessagesInSeqRange, listRecentMessages } from "@/lib/db/messages";
 import type { Speaker, SpokenLine } from "@/lib/dm/speech";
 import { localeOfTableLanguage } from "@/lib/i18n/locale";
+import { companionSpeechWords } from "@/lib/i18n/line-readers";
 import { translate, type TranslateVars } from "@/lib/i18n/translate";
 import { cutSpoken, cutWords } from "@/lib/scene-bridge-logic";
 import { closeLiveNarration, keepLiveNarration, openLiveNarration, pushLiveNarration, renderSpeech } from "@/lib/tts-render";
@@ -249,7 +250,7 @@ export function enqueueNarrationAudio(
   messageId: string,
   text: string,
   // Who speaks the text's quoted lines, as stored with the message.
-  lines: readonly SpokenLine[],
+  spoken: readonly SpokenLine[],
   // The campaign's narration settings, or just the narrator's voice.
   narration: NarrationSettings | string,
   // The person the whole message is spoken as, when the DM said so.
@@ -258,7 +259,13 @@ export function enqueueNarrationAudio(
   options: { onDemand?: boolean } = {},
 ) {
   const settings: NarrationSettings = typeof narration === "string" ? { ttsVoice: narration } : narration;
-  const speech = speechText(text);
+  // A companion's set speech is stored in English and shown in the reader's
+  // language; the one recording speaks the table's.
+  const locale = localeOfTableLanguage(settings.tableLanguage);
+  const t = Object.assign((english: string, vars?: TranslateVars) => translate(locale, english, vars), { locale });
+  const said = companionSpeechWords(t, { text, lines: spoken });
+  const lines = said.lines;
+  const speech = speechText(said.text);
   // Narration switched off server-wide is not a failure: nothing is asked
   // for, so nothing is announced.
   if (!speech || ttsBackend().provider === "off") {

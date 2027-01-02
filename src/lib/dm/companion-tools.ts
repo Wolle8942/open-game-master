@@ -47,8 +47,7 @@ import { portraitStatus, queueCompanionPortrait } from "@/lib/portrait";
 import { settingClassIds } from "@/lib/classes";
 import { TOLD_GENDER_HELP, TOLD_GENDERS, toldGender } from "@/lib/gender";
 import { attractionFromTold, TOLD_ATTRACTION } from "@/lib/attraction";
-import { castPortraitFor, companionNpcFor, lastingCompanion, rememberDepartingSheet } from "@/lib/db/companion-npcs";
-import { setCampaignVoice } from "@/lib/db/voices";
+import { bringVoice, portraitOnFile, companionNpcFor, lastingCompanion, rememberDepartingSheet } from "@/lib/db/companion-npcs";
 import { getNpcByName, listNpcs, setNpcState, type Npc } from "@/lib/db/npcs";
 import { companionAlready, personNamed, standsInFight } from "@/lib/dm/one-body";
 import { stateAfterFight } from "@/lib/dm/party-npcs-fight-logic";
@@ -640,16 +639,12 @@ export function finalizeNewCompanion(
   // Someone the party already met keeps the face they were met with; a sheet
   // that brings its own portrait keeps that one. One who comes back wears
   // what the table saw of them last: away from the party that was their row's.
-  const knownFace = () => castPortraitFor(campaign.id, input.name, personality);
+  const knownFace = () => portraitOnFile(campaign.id, input.name, personality);
   const portrait = formerSheetIds.length ? (knownFace() ?? input.portrait) : (input.portrait ?? knownFace());
   const created = createSheet(campaign.id, botUser.id, level, { ...input, portrait }, libraryCharacterId, { companion: true });
   const marked = markSheetAsCompanion(created.id, kind, personality) ?? created;
-  // And the voice they were heard in: a sheet's voice is kept apart from an
-  // NPC's (src/lib/tts-roster.ts), so without it the reader cast them anew.
-  const voice = getNpcByName(campaign.id, input.name, personality)?.voice;
-  if (voice) {
-    setCampaignVoice(campaign.id, `pc:${created.id}`, created.name, voice);
-  }
+  // And the voice they were heard in.
+  bringVoice(created, personality);
   // The class features' picks it owes, a fighting style or invocations.
   settleCompanionPicks(campaign, marked.id);
   // At a one-player table the AI runs, a party companion follows that player
