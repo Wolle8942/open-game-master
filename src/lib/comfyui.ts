@@ -581,6 +581,11 @@ export async function generateComfyImage(options: {
   // otherwise keeps. The prompt is the picture's own description, not an
   // instruction: a repaint reads no instructions.
   source?: Buffer;
+  // A whole picture to paint over, a ground plan or a map with something
+  // changed: shown to the model at its own size, and the new one comes back
+  // in that size, so that both lie on each other. Only for a model that can
+  // be shown pictures.
+  over?: Buffer;
 }): Promise<GeneratedImage> {
   const url = resolveComfyUrl(options.url);
   const { model, files } = await modelToPaintWith(url, options.checkpoint);
@@ -601,8 +606,14 @@ export async function generateComfyImage(options: {
       mask: await uploadToComfy(url, turnMaskPng(width, height), `ogm-turn-mask-${width}x${height}.png`, "image/png"),
     };
   }
+  if (options.over) {
+    if (!takesReferences(model) || pixelBudget(options.over) !== "ok") {
+      throw new Error(`${model.label} cannot paint over this picture.`);
+    }
+    ({ width, height } = imageSize(options.over));
+  }
   const references: string[] = [];
-  for (const bytes of (options.references ?? []).slice(0, takesReferences(model))) {
+  for (const bytes of (options.over ? [options.over] : options.references ?? []).slice(0, takesReferences(model))) {
     const kind = sniffImage(bytes);
     if (kind) {
       references.push(await uploadToComfy(url, bytes, `ogm-face-${crypto.randomUUID()}.${kind.ext}`, kind.mime));
@@ -611,7 +622,7 @@ export async function generateComfyImage(options: {
   // A model that runs without a negative prompt has nowhere to put a table
   // boundary's picture negatives, and they are not folded into the prompt:
   // "Leave out: blood, wounds" in a positive prompt paints blood and wounds.
-  const workflow = buildModelWorkflow(model, { prompt: options.prompt, negative: options.negative, width, height, seed, files, turn, references });
+  const workflow = buildModelWorkflow(model, { prompt: options.prompt, negative: options.negative, width, height, seed, files, turn, references, over: Boolean(options.over) });
 
   // Painted when the storyteller on this machine is quiet, and stopped for a
   // turn where one card holds both (src/lib/comfy-beside-storyteller.ts).

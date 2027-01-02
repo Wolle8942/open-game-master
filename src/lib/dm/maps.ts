@@ -1,4 +1,4 @@
-import { editStoryImage, generateStoryImage, imageEditsReady } from "@/lib/image-generate";
+import { editStoryImage, generateStoryImage, paintsOverPictures } from "@/lib/image-generate";
 import { getLocation, getLocationPeople, replaceMapPicture, setLocationMap, setMapBoard, setLocationMapFailed, setLocationMapPending } from "@/lib/db/locations";
 import { presetFor } from "@/lib/worlds/preset";
 // The realm the party is in may carry its own world pack and look (issue 1352).
@@ -59,12 +59,6 @@ export function announceLocationMap(campaignId: string, locationId: string) {
   publishMediaStatus(campaignId, "map", locationId, "queued");
 }
 
-// Whether a painted map can be changed in place. ComfyUI repaints one fixed
-// region of a picture, which is not where the door is.
-export function mapEditsReady(settings: Campaign["settings"]): boolean {
-  return settings.imageBackend !== "comfyui" && imageEditsReady(settings);
-}
-
 // How much of the picture one change may take up. Past it the model painted
 // another map.
 const CHANGE_SHARE = 0.35;
@@ -84,7 +78,7 @@ const CHANGE_SHARE = 0.35;
 // for; a restart that drops the queue turns it into the failure
 // (src/lib/dm/restart-recovery.ts). Queuing a new render clears a failure.
 export function enqueueLocationMap(campaign: Campaign, locationId: string, reading?: MapOrder) {
-  if (reading?.map === "change" && getLocation(locationId)?.mapImage && !mapEditsReady(campaign.settings) && !waitingMapPlan(locationId)?.layout) {
+  if (reading?.map === "change" && getLocation(locationId)?.mapImage && !paintsOverPictures(campaign.settings) && !waitingMapPlan(locationId)?.layout) {
     // Painted anew, the whole room would change for the sake of one door.
     return Promise.resolve();
   }
@@ -134,10 +128,10 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
       const place = layout
         ? { ...(await toEnglishForImage(campaign, { name: location.name, style: typed })), layout, people: inSight }
         : await toEnglishForImage(campaign, { name: location.name, layout: location.layoutDescription, style: typed, people: inSight });
-      const drawable = mapEditsReady(current.settings);
+      const drawable = paintsOverPictures(current.settings);
       const shows = [place.layout, ...(plan?.changes ?? [])].filter(Boolean).join(" ");
       const words = locationMapPrompt(typed ? place.style : look.map, { ...place, layout: shows });
-      const planned = drawable ? await paintFromPlan(current, { name: place.name, layout: shows, people: Boolean(inSight) }, words) : null;
+      const planned = drawable ? await paintFromPlan(current, { name: place.name, layout: shows, look: typed ? place.style : look.map, people: inSight }, words) : null;
       const image = planned?.image ?? await generateStoryImage(current.settings, {
         prompt: words,
         mode: current.settings.imageMode,
@@ -180,6 +174,7 @@ export function enqueueLocationMap(campaign: Campaign, locationId: string, readi
 async function changedMap(campaign: Campaign, source: GeneratedImage, plan: MapPlan): Promise<GeneratedImage | null> {
   const edited = await editStoryImage(campaign.settings, {
     source,
+    whole: true,
     prompt: mapChangePrompt(plan.changes),
     mode: campaign.settings.imageMode,
     aspect: "landscape",

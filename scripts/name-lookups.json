@@ -5247,10 +5247,10 @@
     "lib/battlemap/stand-logic.ts#partial": [["search",9,"where the storyteller said each side stands (standAsTold): a combatant by whole name or first word through namesPattern, a thing on the board by its kind; a miss moves nobody and is said back with what the board holds"]],
     "lib/battlemap/stand-logic.ts#first": [["search",3,"where the storyteller said each side stands (standAsTold): a combatant by whole name or first word through namesPattern, a thing on the board by its kind; a miss moves nobody and is said back with what the board holds"]],
     "lib/battlemap/stand-logic.ts#whole": [["search",2,"where the storyteller said each side stands (standAsTold): a combatant by whole name or first word through namesPattern, a thing on the board by its kind; a miss moves nobody and is said back with what the board holds"]],
-    "lib/battlemap/place-plan-logic.ts#keyed": [["key",7,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
-    "lib/battlemap/place-plan-logic.ts#first": [["key",6,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
+    "lib/battlemap/place-plan-logic.ts#keyed": [["key",9,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
+    "lib/battlemap/place-plan-logic.ts#first": [["key",7,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
     "lib/battlemap/place-plan-logic.ts#fallback": [["key",1,"a square of the plan by its place, a point of an outline, or a fixed kind of thing the plan knows; names no record"]],
-    "lib/battlemap/place-plan-logic.ts#partial": [["key",4,"a fixed kind of thing the plan knows, found in a list of such kinds; names no record"]],
+    "lib/battlemap/place-plan-logic.ts#partial": [["key",5,"a fixed kind of thing the plan knows, found in a list of such kinds; names no record"]],
     "lib/battlemap/place-board-logic.ts#number": [["key",2,"digits drawn on the reader's picture and the columns and rows it answers with; names no record"]],
     "lib/dm/map-read.ts#whole": [["identity",1,"two places of the record by their whole stored names and the names they are filed under, for which painted maps are listed first"],["identity",1,"the bigger place a place is filed under, by its whole stored name through textKey, for the map it hangs (drawnAlready)"]],
     "lib/dm/same-site-logic.ts#whole": [["identity",1,"the new place's own whole name, which is no area around it"]]

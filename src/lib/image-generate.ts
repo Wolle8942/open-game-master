@@ -57,6 +57,17 @@ export function imageReferencesMax(
   return settings.imageBackend === "comfyui" && model ? Math.min(FACES_MAX, takesReferences(model)) : 0;
 }
 
+// Whether the painter can be shown a whole picture and paint it over, the
+// ground plan of a place or a map with one thing changed: whatever edits
+// pictures, and of ComfyUI's models those that take a picture beside the
+// words. The others repaint one fixed region (turn-mask.ts), which is not
+// where the door is.
+export function paintsOverPictures(
+  settings: Pick<StorySettings, "imageBackend" | "customBaseUrl" | "customApiKey" | "comfyCheckpoint">,
+): boolean {
+  return settings.imageBackend === "comfyui" ? imageReferencesMax(settings) > 0 : imageEditsReady(settings);
+}
+
 export async function generateStoryImage(
   settings: StorySettings,
   options: {
@@ -133,9 +144,11 @@ export function imageEditsReady(
 // itself for the painter to work from (`drawing`: a place's ground plan,
 // src/lib/dm/place-plan.ts). Asks the same
 // leave of the shared-host policy as a new picture and is counted the same.
+// `whole`: the change may be anywhere in it, where a pop scare's is in the
+// one region ComfyUI repaints; asked only of a painter paintsOverPictures names.
 export async function editStoryImage(
   settings: StorySettings,
-  options: ({ source: Pick<GeneratedImage, "url">; drawing?: undefined } | { drawing: Buffer; source?: undefined }) & { prompt: string; mode: ImageMode; aspect: AspectPreset; negative?: string },
+  options: ({ source: Pick<GeneratedImage, "url">; whole?: boolean; drawing?: undefined } | { drawing: Buffer; whole?: undefined; source?: undefined }) & { prompt: string; mode: ImageMode; aspect: AspectPreset; negative?: string },
 ): Promise<GeneratedImage> {
   if (!imageEditsReady(settings)) {
     throw new Error("This campaign's picture backend cannot change a picture.");
@@ -152,17 +165,19 @@ export async function editStoryImage(
   }
   const started = Date.now();
   const source = options.drawing ?? readFileSync(path.join(/*turbopackIgnore: true*/ process.cwd(), "public", options.source.url));
-  const request = { prompt: options.prompt, mode: options.mode, aspect: options.aspect, source };
+  const request = { prompt: options.prompt, mode: options.mode, aspect: options.aspect };
+  const over = Boolean(options.drawing || options.whole);
   const image = await (backend === "harness"
-    ? generateHarnessImage({ ...request, negative: options.negative })
+    ? generateHarnessImage({ ...request, source, negative: options.negative })
     : backend === "comfyui"
       ? generateComfyImage({
           url: settings.comfyUrl || undefined,
           checkpoint: settings.comfyCheckpoint || undefined,
           ...request,
+          ...(over ? { over: source } : { source }),
           negative: options.negative,
         })
-      : editOpenAiImage(request, settings));
+      : editOpenAiImage({ ...request, source }, settings));
   recordUsage({
     kind: "image",
     role: options.mode,

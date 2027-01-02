@@ -6,7 +6,7 @@
 // before there were plans.
 import { readFile } from "node:fs/promises";
 import { MAP_NEGATIVE } from "@/lib/art-direction";
-import { drawPlan, paintedPlanPrompt, parsePlan, planBoard, planFurniture, planOnPicture, planQuestion, type PlacePlan } from "@/lib/battlemap/place-plan-logic";
+import { drawPlan, paintedPlanPrompt, parsePlan, shownPlanPrompt, planBoard, planFurniture, planOnPicture, planQuestion, type PlacePlan } from "@/lib/battlemap/place-plan-logic";
 import type { PlaceBoard } from "@/lib/battlemap/place-board-logic";
 import type { Campaign } from "@/lib/db/campaigns";
 import { boardOf, pictureFile } from "@/lib/dm/place-board";
@@ -34,7 +34,7 @@ async function writePlan(campaign: Campaign, place: { name: string; layout: stri
 // `words` alone.
 export async function paintFromPlan(
   campaign: Campaign,
-  place: { name: string; layout: string; people: boolean },
+  place: { name: string; layout: string; look: string; people: string },
   words: string,
 ): Promise<{ image: GeneratedImage; board: PlaceBoard | null } | null> {
   try {
@@ -45,14 +45,16 @@ export async function paintFromPlan(
     const drawing = Buffer.from(await encodePng(drawPlan(plan)));
     const painted = await editStoryImage(campaign.settings, {
       drawing,
-      prompt: paintedPlanPrompt(plan, words),
+      // ComfyUI's models paint whatever the words name, rules and warnings
+      // included; the others follow the long instruction.
+      prompt: campaign.settings.imageBackend === "comfyui" ? shownPlanPrompt(plan, place) : paintedPlanPrompt(plan, words),
       mode: campaign.settings.imageMode,
       aspect: "landscape",
       negative: MAP_NEGATIVE,
     });
     // What the map shows, for who compares it with the story (map-read.ts).
     const image = { ...painted, prompt: words };
-    const board = await boardFromPlan(plan, image, place.people).catch((error: unknown) => {
+    const board = await boardFromPlan(plan, image, Boolean(place.people)).catch((error: unknown) => {
       console.error("[place-plan] the map stands, its board does not", error);
       return null;
     });

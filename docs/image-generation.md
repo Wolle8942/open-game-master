@@ -33,8 +33,11 @@ hardware ComfyUI supports. Nothing else needs installing.
 
 Notes:
 
-- A character's portrait is not sent to this backend as a reference: a scene
-  with saved characters is painted from its prompt alone.
+- A model that can be shown pictures beside the words (Qwen Image 2.1 and its
+  Turbo) is handed the portraits of the people in a scene, paints a new map
+  over the place's ground plan and changes a painted map in place. Every other
+  model paints from the words alone, and a fight on its map reads the walls
+  and doors off the picture.
 - A picture waits its turn behind anything else that ComfyUI is painting.
 - Beside a local storyteller on the same machine a picture also waits for
   the storyteller; see

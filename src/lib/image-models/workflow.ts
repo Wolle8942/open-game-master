@@ -60,6 +60,9 @@ export type WorkflowRequest = {
   // The names ComfyUI stored pictures to work from under (/upload/image): the
   // faces of the people in the scene. Only for a model takesReferences names.
   references?: readonly string[];
+  // The one reference is painted over, line on line, instead of being looked
+  // at for who somebody is: the encoder keeps its full size.
+  over?: boolean;
 };
 
 // How many pictures this model can be handed beside the words, so the people
@@ -146,7 +149,7 @@ export function buildModelWorkflow(model: ComfyModel, request: WorkflowRequest):
         .slice(0, takesReferences(model))
         .map((image, index) => [`images.image_${index + 1}`, [add("LoadImage", { image }), 0]]),
     );
-    const encoded = add("TextEncodeQwenImage21", { clip, prompt: text, negative_prompt: negativeText, resolution: 1024, vae, ...shown });
+    const encoded = add("TextEncodeQwenImage21", { clip, prompt: text, negative_prompt: negativeText, resolution: request.over ? 0 : 1024, vae, ...shown });
     positive = [encoded, 0];
     negative = [encoded, 1];
   } else if (recipe.encode === "mage-flow") {

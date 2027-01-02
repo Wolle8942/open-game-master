@@ -636,6 +636,78 @@ export function paintedPlanPrompt(plan: PlacePlan, words: string): string {
     .join(" ");
 }
 
+const FLOOR_LOOKS: Record<Floor, string> = {
+  wood: "worn, uneven floorboards with scratches and stains", stone: "worn flagstones, cracked and uneven", cobble: "worn cobblestones with moss and puddles in the joints",
+  earth: "trodden earth with stones and roots", grass: "tall uneven grass with wildflowers and bare patches", sand: "rippled sand with stones and driftwood", snow: "deep snow with drifts and trodden tracks",
+};
+// The dressing a place may be given freely: none of it is in a figure's way.
+const DRESSING = {
+  indoors: "Small things that belong in such a place lie on the furniture.",
+  street: "Ivy, weeds and flower pots grow along the house walls. Of the houses only the roofs can be seen, weathered, with broken and mossy tiles, each filling its outline to the edge.",
+  nature: "Crowns in many sizes and many greens overlap irregularly, from nearly black shade to sunlit gold. Ferns, mushrooms and fallen leaves cover the ground between them.",
+  cave: "Rough, jagged rock with cracks and mineral veins surrounds the open ground.",
+};
+
+const ONE: Record<string, string> = { drawers: "chest of drawers", stairs: "staircase", rubble: "heap of rubble", sarcophagus: "stone sarcophagus" };
+const MANY: Record<string, string> = {
+  drawers: "chests of drawers", stairs: "staircases", rubble: "heaps of rubble", sarcophagus: "stone sarcophagi",
+  bench: "benches", shelf: "shelves", bush: "bushes",
+};
+
+// The same order for a painter that reads the picture well and the words
+// literally (Qwen Image 2.1, tried on 2027-01-02 on four places): it painted
+// every wall, door and person a rule forbade, and a legend's colors as
+// things. So only what is there is named, first what stands fixed, then what
+// it is made of, and the light.
+export function shownPlanPrompt(plan: PlacePlan, place: { name: string; layout: string; look: string; people: string }): string {
+  const counts = new Map<string, number>();
+  for (const thing of plan.things) {
+    counts.set(thing.kind, (counts.get(thing.kind) ?? 0) + 1);
+  }
+  const named = [...counts].map(([kind, count]) => (count === 1 ? `1 ${ONE[kind] ?? kind.replace("-", " ")}` : `${count} ${MANY[kind] ?? `${kind.replace("-", " ")}s`}`));
+  const fixed = [plan.setting === "street" ? "houses, street" : plan.setting === "nature" ? "open ground, edge of the wood" : plan.setting === "cave" ? "rock, open ground" : "walls, rooms", ...(plan.doors.length && plan.setting !== "nature" ? ["doors"] : []), ...(plan.water.length ? ["water"] : []), ...(named.length ? [plan.setting === "indoors" ? "furniture" : "large objects"] : [])].join(", ");
+  const floors = [...new Set(plan.areas.map((area) => area.floor))];
+  const ground = plan.setting === "street" ? [FLOOR_LOOKS.cobble] : floors.map((floor) => FLOOR_LOOKS[floor]);
+  return [
+    `Repaint this ground plan as a richly detailed, lived-in hand-painted fantasy battle map of ${place.name}, seen from directly above, orthographic, the camera looking straight down like an architect's plan.`,
+    `The ${fixed} keep their exact position, size and direction.`,
+    plan.setting === "nature" ? "" : doorWords(plan),
+    `The place: ${place.layout}`,
+    ground.length ? `The ground: ${ground.join("; ")}.` : "",
+    named.length ? `On it stand ${named.join(", ")}.` : "",
+    DRESSING[plan.setting],
+    place.people ? `Small, seen from directly above: ${place.people}.` : "",
+    `${place.look}. Bright, warm light on all of it, soft shadows, intricate texture.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+// How many doors there are and, in a single room, which wall each is in.
+function doorWords(plan: PlacePlan): string {
+  const count = plan.doors.length;
+  if (!count) {
+    return "";
+  }
+  const doors = `exactly ${count} ${count === 1 ? "door" : "doors"}`;
+  if (plan.setting === "street") {
+    return `The houses have ${doors}, at the small brown bars on the edge of the roofs.`;
+  }
+  if (plan.areas.length !== 1) {
+    return `There ${count === 1 ? "is" : "are"} ${doors}, at the small brown bars; the rest of the walls is solid and unbroken.`;
+  }
+  const points = plan.areas[0].points;
+  const [xs, ys] = [points.map((point) => point[0]), points.map((point) => point[1])];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const walls = new Map<string, number>();
+  for (const [x, y] of plan.doors) {
+    const [wall] = ([["top", Math.abs(y - top)], ["right", Math.abs(x - right)], ["bottom", Math.abs(y - bottom)], ["left", Math.abs(x - left)]] as Array<[string, number]>).sort((a, b) => a[1] - b[1])[0];
+    walls.set(wall, (walls.get(wall) ?? 0) + 1);
+  }
+  const where = [...walls].map(([wall, many]) => `${many} in the ${wall} wall`).join(", ");
+  return `The outer wall has ${doors}: ${where}; the rest of it is solid and unbroken.`;
+}
+
 // ---- where the painter put it ----
 
 // How the plan lies on the picture that came back: the painter likes to

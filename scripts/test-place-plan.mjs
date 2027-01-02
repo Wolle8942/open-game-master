@@ -138,6 +138,17 @@ try {
     assert.doesNotMatch(logic.paintedPlanPrompt(read(TAPROOM), "a taproom"), /only the crown/);
   });
 
+  await test("a painter that takes every word literally is told only what is there", () => {
+    const place = { name: "the Ford", layout: "An inn's taproom.", look: "ink and watercolor", people: "" };
+    const order = logic.shownPlanPrompt(read(TAPROOM), place);
+    assert.match(order, /^Repaint this ground plan[^]*exactly \d+ doors?[^]*An inn's taproom\.[^]*ink and watercolor/);
+    assert.doesNotMatch(order, /\b(no|not|never|without)\b|blank paper|undefined/i);
+    assert.doesNotMatch(order, /seen from directly above: /, "nobody is there");
+    assert.match(logic.shownPlanPrompt(read(TAPROOM), { ...place, people: "two guards" }), /two guards/);
+    const wood = logic.shownPlanPrompt({ setting: "nature", areas: [], houses: [], water: [], doors: [], things: [{ kind: "log", x: 5, y: 5, w: 2, h: 0.6, angle: 0 }] }, place);
+    assert.doesNotMatch(wood, /\b(walls?|doors?)\b/, "a wood told of walls gets some");
+  });
+
   await test("a table turned a little keeps its lean for a view that builds it", () => {
     const plan = read(TAPROOM);
     const { things } = logic.planFurniture(plan, logic.planBoard(plan));

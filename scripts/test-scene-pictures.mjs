@@ -80,14 +80,16 @@ await test("the TV shows the newest picture told of the place, and holds the las
 });
 
 await test("a ComfyUI model that takes pictures is handed the portraits, any other is not", () => {
-  const graph = (id, references) => {
+  const graph = (id, references, more = {}) => {
     const model = comfyModel(id);
     const files = Object.fromEntries(Object.keys(model.files ?? {}).map((slot) => [slot, `${slot}.safetensors`]));
-    return Object.values(buildModelWorkflow(model, { prompt: "x", width: 1024, height: 768, seed: 1, files, references }));
+    return Object.values(buildModelWorkflow(model, { prompt: "x", width: 1024, height: 768, seed: 1, files, references, ...more }));
   };
   const encode = graph("qwen_image_21_turbo", ["one.png", "two.png"]).find((node) => node.class_type === "TextEncodeQwenImage21");
   assert.ok(encode.inputs["images.image_1"] && encode.inputs["images.image_2"] && !encode.inputs["images.image_3"]);
   assert.equal(Object.keys(graph("qwen_image_21_turbo").find((node) => node.class_type === "TextEncodeQwenImage21").inputs).some((key) => key.startsWith("images.")), false);
+  const sheet = graph("qwen_image_21_turbo", ["plan.png"], { over: true }).find((node) => node.class_type === "TextEncodeQwenImage21");
+  assert.deepEqual([encode.inputs.resolution, sheet.inputs.resolution], [1024, 0], "a plan is painted over at its own size");
   const plain = ["z_image_turbo", "flux2_klein_4b"].map(comfyModel).find(Boolean);
   if (plain) assert.equal(takesReferences(plain), 0);
 });
