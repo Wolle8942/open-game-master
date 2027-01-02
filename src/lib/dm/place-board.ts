@@ -38,7 +38,7 @@ import { moveOntoPlaceBoard, onPlacesGround, type FightOpening } from "@/lib/dm/
 import { requestDmMessage } from "@/lib/dm/model";
 import { runningDmJob } from "@/lib/dm/queue";
 import { publishEphemeral } from "@/lib/events";
-import { editStoryImage, paintsOverPictures } from "@/lib/image-generate";
+import { editStoryImage, imageEditsReady } from "@/lib/image-generate";
 import { imageSize } from "@/lib/image-format";
 import { decodePicture, encodePng, scheduleImageVariants } from "@/lib/image-variants";
 import { recordMediaFile } from "@/lib/media-access";
@@ -226,7 +226,7 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
   if (!image || !board?.peopled || fought?.backdrop?.path !== board.path) {
     return;
   }
-  if (!isGeneratedImagePath(image.url) || !paintsOverPictures(campaign.settings)) {
+  if (!isGeneratedImagePath(image.url) || campaign.settings.imageBackend === "comfyui" || !imageEditsReady(campaign.settings)) {
     return;
   }
   const { grid, column, row } = board.peopled;
@@ -234,7 +234,6 @@ export async function emptyPlaceBoard(campaign: Campaign, encounterId: string): 
     await enqueueMediaJob(`board ${image.url}`, async () => {
       const edited = await editStoryImage(campaign.settings, {
         source: image,
-        whole: true,
         prompt:
           "Take every person and animal out of this top-down map and paint the floor or furniture that was under them. Change nothing else: every wall, door, table and object stays exactly where it is, in the same style and light.",
         mode: campaign.settings.imageMode,

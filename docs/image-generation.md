@@ -34,10 +34,11 @@ hardware ComfyUI supports. Nothing else needs installing.
 Notes:
 
 - A model that can be shown pictures beside the words (Qwen Image 2.1 and its
-  Turbo) is handed the portraits of the people in a scene, paints a new map
-  over the place's ground plan and changes a painted map in place. Every other
-  model paints from the words alone, and a fight on its map reads the walls
-  and doors off the picture.
+  Turbo) is handed the portraits of the people in a scene and paints a new map
+  over the place's ground plan. Every other model paints from the words alone,
+  and a fight on its map reads the walls and doors off the picture.
+- A painted map is never changed in place on this backend: a door that opens
+  in the story stays as it was painted until the map is redrawn.
 - A picture waits its turn behind anything else that ComfyUI is painting.
 - Beside a local storyteller on the same machine a picture also waits for
   the storyteller; see

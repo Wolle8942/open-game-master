@@ -581,8 +581,7 @@ export async function generateComfyImage(options: {
   // otherwise keeps. The prompt is the picture's own description, not an
   // instruction: a repaint reads no instructions.
   source?: Buffer;
-  // A whole picture to paint over, a ground plan or a map with something
-  // changed: shown to the model at its own size, and the new one comes back
+  // A ground plan to paint over: shown to the model at its own size, and the new one comes back
   // in that size, so that both lie on each other. Only for a model that can
   // be shown pictures.
   over?: Buffer;

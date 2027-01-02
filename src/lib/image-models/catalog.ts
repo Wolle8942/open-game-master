@@ -203,8 +203,9 @@ export const COMFY_MODELS: readonly ComfyModel[] = [
       encode: "qwen-image-21",
       negative: "zero",
       latent: "EmptyLatentImage",
-      // Quick enough at 8 steps for a picture that fills a television.
-      longSide: { fast: 1536, slow: 2048 },
+      // At 1536 a 16 GB card ran full beside the encoder and some pictures
+      // took four times as long.
+      longSide: { fast: 1280, slow: 1536 },
       sampler: { kind: "ksampler", steps: 8, cfg: 1, sampler: "euler", scheduler: "simple" },
     },
   },
