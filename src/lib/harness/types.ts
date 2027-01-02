@@ -193,6 +193,10 @@ export type HarnessAdapter = {
   // what to keep). A pop scare that turns the scene's last picture is made
   // that way.
   edits?: boolean;
+  // How many pictures a picture run can be handed with its request (data
+  // URLs, HarnessSession.send) for the image tool to work from: the faces of
+  // the people to paint. Absent for a program that takes none.
+  references?: number;
   // Whether the older transcript may join the system prompt in whole chunks
   // (src/lib/harness/render.ts renderTurn): only a program that reads its
   // system prompt from a file and caches it in blocks gains by it, and only

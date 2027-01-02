@@ -126,7 +126,7 @@ function sizeFor(aspect: AspectPreset, sizesKey: string): ImageSize | null {
 async function openRouterBody(
   baseUrl: string,
   model: string,
-  options: { prompt: string; mode: ImageMode; aspect: AspectPreset; source?: Buffer },
+  options: { prompt: string; mode: ImageMode; aspect: AspectPreset; source?: Buffer; references?: readonly Buffer[] },
 ): Promise<Record<string, unknown>> {
   const offer = await pictureOffer(baseUrl, model);
   const body = { model, prompt: options.prompt, ...pictureFields(offer, options.aspect, options.mode === "slow") };
@@ -135,8 +135,13 @@ async function openRouterBody(
     noEdits.add(`${baseUrl}::${model}`);
     throw new Error(`OpenAI image editing failed: ${model} takes no picture to work from.`);
   }
-  const mime = sniffImage(options.source)?.mime ?? "image/png";
-  return { ...body, input_references: [{ type: "image_url", image_url: { url: `data:${mime};base64,${options.source.toString("base64")}` } }] };
+  return {
+    ...body,
+    input_references: [options.source, ...(options.references ?? [])].map((bytes) => ({
+      type: "image_url",
+      image_url: { url: `data:${sniffImage(bytes)?.mime ?? "image/png"};base64,${bytes.toString("base64")}` },
+    })),
+  };
 }
 
 export async function generateOpenAiImage(
@@ -144,7 +149,6 @@ export async function generateOpenAiImage(
     prompt: string;
     mode: ImageMode;
     aspect: AspectPreset;
-    hasReferences?: boolean;
   },
   story?: TextBackendKey,
 ): Promise<GeneratedImage> {
@@ -288,7 +292,7 @@ async function askPlainly<R extends Record<string, unknown>>(post: (request: R) 
 // What either endpoint answered, checked and saved where the tables load it.
 async function keepPicture(
   payload: ImagesAnswer,
-  options: { prompt: string; mode: ImageMode; aspect: AspectPreset; hasReferences?: boolean },
+  options: { prompt: string; mode: ImageMode; aspect: AspectPreset },
   // The size asked for; null when the model was only asked for a shape, and
   // the picture says its own.
   chosen: ImageSize | null,
@@ -332,9 +336,6 @@ async function keepPicture(
     width,
     height,
     elapsedSeconds: Math.round((Date.now() - startedAt) / 100) / 10,
-    warnings: options.hasReferences
-      ? ["Character reference images are not used by the OpenAI backend."]
-      : undefined,
   };
 }
 
@@ -362,6 +363,8 @@ export async function editOpenAiImage(
     aspect: AspectPreset;
     // The picture to change, as its file's bytes.
     source: Buffer;
+    // More pictures to work from, after the first (generateStoryImage's faces).
+    references?: readonly Buffer[];
   },
   story?: TextBackendKey,
 ): Promise<GeneratedImage> {
@@ -396,6 +399,12 @@ export async function editOpenAiImage(
       form.set(name, value);
     }
     form.set("image[]", new Blob([new Uint8Array(options.source)], { type: kind.mime }), `source.${kind.ext}`);
+    for (const [index, bytes] of (options.references ?? []).entries()) {
+      const also = sniffImage(bytes);
+      if (also) {
+        form.append("image[]", new Blob([new Uint8Array(bytes)], { type: also.mime }), `reference-${index + 2}.${also.ext}`);
+      }
+    }
     const response = await fetch(`${baseUrl}/images/edits`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}` },

@@ -5,6 +5,7 @@ import { imageProducerReady } from "@/lib/image-generate";
 import { cueIds } from "@/lib/ambience/catalog";
 import { fulfillAutoImage } from "@/lib/dm/images";
 import { askReader } from "@/lib/dm/reader-call";
+import { stagesScenes, stageScene } from "@/lib/dm/scene-picture";
 import { isStartleSting, scareForRequest } from "@/lib/dm/scare";
 import { stripReasoningArtifacts } from "@/lib/story-prompt";
 import type { ImageRequest } from "@/lib/types";
@@ -143,6 +144,10 @@ export async function judgeTurnScare(campaign: Campaign, messageId: string, narr
     }
   } catch (error) {
     console.error("[pop-scare] the read of the turn failed; its picture is an ordinary one", error);
+  }
+  // No scare: an ordinary passage, whose picture is the server's to stage.
+  if (!request?.scare && stagesScenes(campaign)) {
+    return stageScene(campaign, messageId, held);
   }
   if (!request || !setMessageImageRequest(messageId, request)) {
     return;

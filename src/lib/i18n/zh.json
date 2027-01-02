@@ -8590,7 +8590,6 @@
     "Auto scenes": "自动场景",
     "Pop scares": "突然惊吓",
     "A sudden full-screen picture at a frightening moment. Off until you switch it on. A device set to reduce motion never plays it.": "在惊悚时刻突然出现的全屏图片。默认关闭，需要你手动开启。设置了减弱动态效果的设备永远不会播放。",
-    "An AI Game Master uses it only with Auto scenes on.": "AI 主持人只有在开启自动场景时才会使用。",
     "Close the picture": "关闭图片",
     "No picture model is saved on this device, so nothing is painted. Save your key again from Story AI on the app's home screen, which picks one from the key's list, or pick one in Admin > Image generation.": "此设备上没有保存图片模型，所以不会绘制任何图片。请在应用主屏幕的故事 AI 中重新保存你的密钥，系统会从密钥的列表里选一个；或者在管理 > 图像生成中选择一个。",
     "No picture model is picked on this server, so nothing is painted. An admin picks one in Admin > Image generation.": "此服务器上没有选择图片模型，所以不会绘制任何图片。管理员可在管理 > 图像生成中选择一个。",
@@ -19402,7 +19401,21 @@
     "Tick a box when its slot is spent.": "法术位用掉后，勾选一个方框。",
     "Unarmed strike": "徒手打击",
     "Unlimited": "无限",
-    "{n} hr": "{n} 小时"
+    "{n} hr": "{n} 小时",
+    "Scene pictures": "场景图片",
+    "No picture comes by itself. Anyone can still ask for one under the newest passage.": "不会自动生成图片。任何人仍可在最新段落下请求一张。",
+    "A picture at each new place and after a fight. The table's screen shows it in place of the map.": "每到一个新地点和每场战斗之后各一张图片。桌面屏幕会用它代替地图。",
+    "A picture at each new place, after a fight and at a big turn of the story. The table's screen shows it in place of the map.": "每到一个新地点、每场战斗之后以及故事出现重大转折时各一张图片。桌面屏幕会用它代替地图。",
+    "A picture whenever the scene changes. The table's screen shows it in place of the map. Each one is a picture your image service may charge for.": "场景一有变化就生成图片。桌面屏幕会用它代替地图。每张图片都可能由你的图片服务收费。",
+    "An AI Game Master uses it only while scene pictures are on.": "AI 主持人只有在开启场景图片时才会使用。",
+    "Paint this moment": "画下这一刻",
+    "Paint this moment: a picture of what was just told, here and on the table's screen": "画下这一刻：为刚刚讲述的内容生成图片，显示在这里和桌面屏幕上",
+    "The picture could not be asked for.": "无法请求图片。",
+    "That passage is no longer there.": "该段落已不存在。",
+    "Image generation is off for this campaign.": "此战役已关闭图片生成。",
+    "A picture is already being painted. Wait for it to finish.": "已有一张图片正在绘制，请等它完成。",
+    "Nothing is set up to paint pictures at this table.": "此桌尚未设置图片生成。",
+    "The passage could not be read for a picture. Try again in a moment.": "无法为图片读取该段落。请稍后再试。"
   },
   "contexts": {
     "this": {
@@ -25088,6 +25101,15 @@
     },
     "dice": {
       "roll.record.kind": "骰子"
+    },
+    "Rarely": {
+      "ai.scenePace": "很少"
+    },
+    "Normal": {
+      "ai.scenePace": "普通"
+    },
+    "Often": {
+      "ai.scenePace": "经常"
     }
   },
   "plurals": {

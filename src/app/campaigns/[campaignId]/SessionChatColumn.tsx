@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { offerCorrectionReason } from "@/lib/correction-offer";
 import { appConfirm } from "@/components/ui/ConfirmDialog";
-import { hostOffers, useCapabilities } from "@/lib/use-capabilities";
+import { hostOffers, offersImages, useCapabilities } from "@/lib/use-capabilities";
 import type { ChronicleJumpRequest } from "@/app/campaigns/[campaignId]/chronicle-jump";
 import { MessageList } from "@/app/campaigns/[campaignId]/MessageList";
 import { HaltedTurnBanner } from "@/app/campaigns/[campaignId]/HaltedTurnBanner";
@@ -106,6 +106,19 @@ export function SessionChatColumn({
   const capabilities = useCapabilities();
   const offersTakeBack = hostOffers(capabilities, "takeBackMove");
   const t = useT();
+  const offersPaint = Boolean(campaign?.settings.imageGenerationEnabled) && offersImages(capabilities) && hostOffers(capabilities, "scenePictures") && !state.encounter;
+  const paintMoment = useCallback(
+    async (message: CampaignMessage) => {
+      try {
+        const response = await fetch(`/api/campaigns/${campaignId}/messages/${message.id}/paint`, { method: "POST" });
+        const answer = await response.json().catch(() => ({}));
+        return response.ok ? null : answer.error || t("The picture could not be asked for.");
+      } catch {
+        return t("The picture could not be asked for.");
+      }
+    },
+    [campaignId, t],
+  );
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   // The passage a player is objecting to (DisputeDialog.tsx); only a table
   // the AI narrates has rulings to dispute this way.
@@ -151,6 +164,7 @@ export function SessionChatColumn({
         campaignId={campaignId}
         canRetryTurn={steersStory}
         canIllustrate={steersStory}
+        onPaint={offersPaint ? paintMoment : undefined}
         rolls={rolls}
         sheets={sheets}
         departing={state.departingSheets}

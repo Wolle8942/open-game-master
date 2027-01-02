@@ -1,11 +1,12 @@
 import { getGlobalConfig } from "@/lib/app-config";
 import { comfyModelPicked, generateComfyImage } from "@/lib/comfyui";
 import { comfyModel } from "@/lib/image-models/catalog";
+import { takesReferences } from "@/lib/image-models/workflow";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { editOpenAiImage, generateOpenAiImage, openAiEditsReady, openAiImagesConfigured, openAiImagesPaid } from "@/lib/openai-images";
 import { isGeneratedImagePath } from "@/lib/uploads";
-import { generateHarnessImage, harnessEditsReady, harnessImagesReady } from "@/lib/harness/images";
+import { generateHarnessImage, harnessEditsReady, harnessImagesReady, harnessReferencesMax } from "@/lib/harness/images";
 import { PaidAiRefusedError, paidAiAllowedNow } from "@/lib/shared-host";
 import { recordUsage } from "@/lib/usage/ledger";
 import type { AspectPreset, GeneratedImage, ImageMode, StorySettings } from "@/lib/types";
@@ -38,6 +39,24 @@ export function imageProducerReady(
   return false;
 }
 
+// How many pictures of people this campaign's painter can be shown, so the
+// heroes in a scene look like their portraits. 0: it reads words alone, and
+// whoever asks describes them instead.
+const FACES_MAX = 4;
+
+export function imageReferencesMax(
+  settings: Pick<StorySettings, "imageBackend" | "customBaseUrl" | "customApiKey" | "comfyCheckpoint">,
+): number {
+  if (settings.imageBackend === "harness") {
+    return Math.min(FACES_MAX, harnessReferencesMax());
+  }
+  if (settings.imageBackend === "openai") {
+    return openAiEditsReady(settings) ? FACES_MAX : 0;
+  }
+  const model = comfyModel(getGlobalConfig().images.comfyWorkflowPreset);
+  return settings.imageBackend === "comfyui" && model ? Math.min(FACES_MAX, takesReferences(model)) : 0;
+}
+
 export async function generateStoryImage(
   settings: StorySettings,
   options: {
@@ -45,7 +64,9 @@ export async function generateStoryImage(
     mode: ImageMode;
     aspect: AspectPreset;
     seed?: number;
-    hasReferences?: boolean;
+    // Pictures of the people in it, at most imageReferencesMax of them. The
+    // prompt says who each one is.
+    references?: readonly Buffer[];
     // What the picture must leave out, from the table's boundary.
     negative?: string;
     // The admin's test picture (src/lib/harness/picture-test.ts): the agent
@@ -64,7 +85,9 @@ export async function generateStoryImage(
   }
   const started = Date.now();
   const image = await (settings.imageBackend === "openai"
-    ? generateOpenAiImage(request, settings)
+    ? request.references?.length
+      ? editOpenAiImage({ ...request, source: request.references[0], references: request.references.slice(1) }, settings)
+      : generateOpenAiImage(request, settings)
     : settings.imageBackend === "harness"
       ? generateHarnessImage({ ...request, force: Boolean(verifying) })
       : // Everything else lands on ComfyUI, which was the previous behavior

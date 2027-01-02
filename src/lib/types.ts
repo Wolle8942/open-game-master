@@ -62,7 +62,14 @@ export type ImageRequest = {
   // no placeholder gives it away, and it lands on every screen at once with
   // this sound, if the table plays sounds.
   scare?: { sting?: string };
+  // A scene picture the server asked for itself from what the passage told
+  // (src/lib/dm/scene-picture.ts): who is in it, with the words the prompt
+  // has for them and the portrait they are painted after. Its prompt is
+  // English already.
+  staged?: { people: StagedPerson[]; asked?: boolean };
 };
+
+export type StagedPerson = { who: string; portrait: string };
 
 // A picture once painted: where it is served from and what made it.
 export type GeneratedImage = {
@@ -110,6 +117,11 @@ type StorytellerSettings = {
   utilityApiKey: string;
 };
 
+// "rare": a new place and the end of a fight. "normal": a big turn of the
+// story too. "often": any change one would see.
+export const SCENE_PACES = ["rare", "normal", "often"] as const;
+export type ScenePace = (typeof SCENE_PACES)[number];
+
 // What paints a campaign's pictures, and how they look.
 type PictureSettings = {
   imageMode: ImageMode;
@@ -122,6 +134,9 @@ type PictureSettings = {
   aspect: AspectPreset;
   imageGenerationEnabled: boolean;
   autoImages: boolean;
+  // How often the story gets a new picture while autoImages is on
+  // (src/lib/dm/scene-picture-logic.ts).
+  scenePace: ScenePace;
   // Pop scares: the Game Master may land a frightening picture on every
   // screen at once. Off unless the table asks for it.
   popScares: boolean;

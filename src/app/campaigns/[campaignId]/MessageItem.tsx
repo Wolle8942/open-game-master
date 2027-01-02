@@ -6,6 +6,8 @@ import {
   ChevronRight,
   FastForward,
   ImagePlus,
+  Loader2,
+  Paintbrush,
   Pencil,
   Pin,
   RefreshCw,
@@ -45,7 +47,7 @@ import {
   copyAction,
   reportAction, disputeAction } from "@/app/campaigns/[campaignId]/MessageParts";
 import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]/useCampaignStream";
-import { locationMapSlot, scenePictureSlot } from "@/app/campaigns/[campaignId]/mediaSlot";
+import { locationMapSlot, mediaSlotSpins, scenePictureSlot } from "@/app/campaigns/[campaignId]/mediaSlot";
 import { useT } from "@/lib/locale";
 import { companionSpeechWords } from "@/lib/i18n/line-readers";
 import { useShare } from "@/components/share/useShare";
@@ -89,6 +91,7 @@ export const MessageItem = memo(function MessageItem({
   onLoreCheck,
   onRenarrate,
   onContinueScene,
+  onPaint,
   onTakeBack,
   onSelectVariant,
   onBrowseShop,
@@ -133,6 +136,9 @@ export const MessageItem = memo(function MessageItem({
   // Reroll this narration's prose (lead only, latest DM message only).
   onRenarrate?: (message: CampaignMessage) => void;
   onContinueScene?: (message: CampaignMessage) => void;
+  // Ask for a picture of this passage (the newest one). Resolves to an error
+  // string, or null once it is on its way.
+  onPaint?: (message: CampaignMessage) => Promise<string | null>;
   onTakeBack?: (message: CampaignMessage) => void;
   // Browse the rerolled takes; the picked one is what the table reads.
   onSelectVariant?: (message: CampaignMessage, index: number) => void;
@@ -162,6 +168,8 @@ export const MessageItem = memo(function MessageItem({
   // An uploaded picture on its way to this passage. The image itself arrives
   // through image_ready like a rendered one, so this only drives the spinner.
   const [attaching, setAttaching] = useState(false);
+  // The server reading the passage for its picture, until it is queued.
+  const [painting, setPainting] = useState(false);
   const pictureRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const { share, dialog: shareDialog } = useShare();
@@ -184,6 +192,15 @@ export const MessageItem = memo(function MessageItem({
       selection.addRange(held);
     }
   };
+
+  async function paint() {
+    setPainting(true);
+    const error = (await onPaint?.(message)) ?? null;
+    setPainting(false);
+    if (error) {
+      void appNotice(error);
+    }
+  }
 
   async function attachPicture(file: File) {
     setAttaching(true);
@@ -349,6 +366,19 @@ export const MessageItem = memo(function MessageItem({
         icon: <ImagePlus className="size-3.5" />,
         busy: attaching,
         onSelect: () => pictureRef.current?.click(),
+      });
+    }
+    // The first picture has its own button under the words; this is another try.
+    if (onPaint && message.generatedImage) {
+      actions.push({
+        id: "paint",
+        name: t("Paint this moment"),
+        label: t("Paint this moment"),
+        hint: t("Paint this moment: a picture of what was just told, here and on the table's screen"),
+        glyph: "tab-handout",
+        icon: <Paintbrush className="size-3.5" />,
+        busy: painting || Boolean(message.imageRequest?.needed && !message.generatedImage),
+        onSelect: () => void paint(),
       });
     }
     if (onReplayAudio) {
@@ -544,6 +574,12 @@ export const MessageItem = memo(function MessageItem({
               status={pictureSlot.status}
               fallbackStartedAt={message.createdAt}
             />
+          ) : null}
+          {onPaint && !message.generatedImage && !mediaSlotSpins(pictureSlot) ? (
+            <button type="button" disabled={painting} aria-busy={painting} onClick={() => void paint()} className={cn(ui.btnSecondary, "mt-3 min-h-10 gap-2 text-sm")}>
+              {painting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Paintbrush className="size-4" aria-hidden="true" />}
+              {t("Paint this moment")}
+            </button>
           ) : null}
           {narrationFailure ? (
             // The story carries on without the voice, but not silently

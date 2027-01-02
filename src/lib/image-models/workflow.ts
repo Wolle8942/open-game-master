@@ -57,7 +57,16 @@ export type WorkflowRequest = {
   // repaints only the masked region, at full strength, and the rest is put
   // back exactly as it was.
   turn?: { image: string; mask: string };
+  // The names ComfyUI stored pictures to work from under (/upload/image): the
+  // faces of the people in the scene. Only for a model takesReferences names.
+  references?: readonly string[];
 };
+
+// How many pictures this model can be handed beside the words, so the people
+// it paints look like their portraits. 0 for one that reads words alone.
+export function takesReferences(model: ComfyModel): number {
+  return model.graph.encode === "qwen-image-21" ? 4 : 0;
+}
 
 // "4:3" for 1024x768.
 function aspectRatio(width: number, height: number): string {
@@ -132,7 +141,12 @@ export function buildModelWorkflow(model: ComfyModel, request: WorkflowRequest):
   let negative: Ref;
   let latent: Ref | null = null;
   if (recipe.encode === "qwen-image-21") {
-    const encoded = add("TextEncodeQwenImage21", { clip, prompt: text, negative_prompt: negativeText, resolution: 1024, vae });
+    const shown = Object.fromEntries(
+      (request.references ?? [])
+        .slice(0, takesReferences(model))
+        .map((image, index) => [`images.image_${index + 1}`, [add("LoadImage", { image }), 0]]),
+    );
+    const encoded = add("TextEncodeQwenImage21", { clip, prompt: text, negative_prompt: negativeText, resolution: 1024, vae, ...shown });
     positive = [encoded, 0];
     negative = [encoded, 1];
   } else if (recipe.encode === "mage-flow") {

@@ -593,6 +593,7 @@ export const codexAdapter: HarnessAdapter = {
   signInHint: "codex login",
   lockdown: "contained",
   paints: true,
+  references: 4,
   async probe(binary, env) {
     const version = await runProgram(binary, ["--version"], env, 15_000);
     const installed = version.code === 0;

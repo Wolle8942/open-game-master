@@ -43,6 +43,9 @@ const REJOIN_PROMPT_START = "You read what the players at a tabletop RPG table j
 // The read of a turn for a pop scare (src/lib/dm/scare-judge.ts
 // SCARE_PROMPT_START), spelled here as the parting read's is.
 const SCARE_PROMPT_START = "You read one passage a horror tabletop game's narrator just told the players";
+// The read of a passage for its picture (src/lib/dm/scene-picture-logic.ts
+// SCENE_READER_START), spelled here as the parting read's is.
+const SCENE_READER_START = "You are the illustrator's eye at a tabletop role-playing game";
 // The prologue read before the first scene (src/lib/dm/prologue-logic.ts
 // PROLOGUE_PROMPT_START): none, unless the test writes one with
 // model.prologue(text).
@@ -232,6 +235,8 @@ export async function fakeModel({ slots = 0, counts = null, strict = true, noSlo
   let prologueText = "";
   const prologueRequests = [];
   let scareScript = [];
+  let sceneScript = [];
+  const sceneRequests = [];
   const scareRequests = [];
   let recapScript = [];
   const recapRequests = [];
@@ -465,6 +470,14 @@ export async function fakeModel({ slots = 0, counts = null, strict = true, noSlo
         scareRequests.push(body);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(scareScript.shift() ?? { scare: false, sound: "none", picture: "" }) } }] }));
+        return;
+      }
+      // The read of a passage for its picture: nothing new, unless the test
+      // says what the reader saw with model.scenes([...]).
+      if (String(body.messages?.[0]?.content ?? "").startsWith(SCENE_READER_START)) {
+        sceneRequests.push(body);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(sceneScript.shift() ?? { change: "none", picture: "An empty room." }) } }] }));
         return;
       }
       // The read of an ended session for the World tab's From play
@@ -710,6 +723,11 @@ export async function fakeModel({ slots = 0, counts = null, strict = true, noSlo
       scareRequests.length = 0;
     },
     scareRequests,
+    scenes: (entries) => {
+      sceneScript = [...entries];
+      sceneRequests.length = 0;
+    },
+    sceneRequests,
     // What the session recap's reads answer, in order (a string, or
     // failure(status) for a read that fails), and the reads it was sent.
     recapRequests,

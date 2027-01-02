@@ -252,6 +252,23 @@ model lists, at 1K where it offers it. Notes:
   for the device on the app's **Story AI** screen, and it covers every
   picture in every campaign on that device, covers and portraits included.
 
+## Scene pictures
+
+On the table's screen (`/tv`) a painted scene stands in place of the location
+map while the story is told; phones keep the map, and a fight keeps its board.
+A campaign picks how often in Story AI > Scene pictures: Off, Rarely (a new
+place, after a fight), Normal (also a big turn) or Often. Any player can ask
+for one with "Paint this moment" under the newest passage.
+
+- `src/lib/dm/scene-picture-logic.ts` decides when a picture is due. The
+  helper model then reads the passage as it was read aloud, never the GM's
+  notes, and writes what to paint.
+- The narration never waits. The picture before stays up until the new one is
+  ready and has been told, then the two crossfade.
+- Painters that take pictures are handed the portraits of the people in the
+  scene (`imageReferencesMax`), so a hero keeps their face. The others get the
+  portrait's words.
+
 ## The story image tool
 
 The narrator asks for a picture by calling the `generate_image` tool with a

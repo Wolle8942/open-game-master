@@ -17,7 +17,7 @@ import {
 } from "@/lib/image-models/curate";
 import { FOLDER_LOADER, type ComfyFolder, type ComfyModel, type ModelFiles } from "@/lib/image-models/types";
 import { VERIFIED_ROWS } from "@/lib/image-models/verified";
-import { buildModelWorkflow, modelDimensions } from "@/lib/image-models/workflow";
+import { buildModelWorkflow, modelDimensions, takesReferences } from "@/lib/image-models/workflow";
 import { readComfyFiles } from "@/lib/setup/discovery-logic";
 import type { AspectPreset, GeneratedImage, ImageMode } from "@/lib/types";
 import { recordMediaFile } from "@/lib/media-access";
@@ -572,7 +572,9 @@ export async function generateComfyImage(options: {
   mode: ImageMode;
   aspect: AspectPreset;
   seed?: number;
-  hasReferences?: boolean;
+  // Pictures of the people in it, for a model that can be shown them
+  // (workflow.ts takesReferences); any other paints from the words alone.
+  references?: readonly Buffer[];
   negative?: string;
   // A pop scare that changes (issue 1343): the scene's picture, which the
   // model repaints in one region (src/lib/image-models/turn-mask.ts) and
@@ -599,10 +601,17 @@ export async function generateComfyImage(options: {
       mask: await uploadToComfy(url, turnMaskPng(width, height), `ogm-turn-mask-${width}x${height}.png`, "image/png"),
     };
   }
+  const references: string[] = [];
+  for (const bytes of (options.references ?? []).slice(0, takesReferences(model))) {
+    const kind = sniffImage(bytes);
+    if (kind) {
+      references.push(await uploadToComfy(url, bytes, `ogm-face-${crypto.randomUUID()}.${kind.ext}`, kind.mime));
+    }
+  }
   // A model that runs without a negative prompt has nowhere to put a table
   // boundary's picture negatives, and they are not folded into the prompt:
   // "Leave out: blood, wounds" in a positive prompt paints blood and wounds.
-  const workflow = buildModelWorkflow(model, { prompt: options.prompt, negative: options.negative, width, height, seed, files, turn });
+  const workflow = buildModelWorkflow(model, { prompt: options.prompt, negative: options.negative, width, height, seed, files, turn, references });
 
   // Painted when the storyteller on this machine is quiet, and stopped for a
   // turn where one card holds both (src/lib/comfy-beside-storyteller.ts).
@@ -649,8 +658,5 @@ export async function generateComfyImage(options: {
     seed,
     warnings: undefined,
   };
-  if (options.hasReferences) {
-    picture.warnings = ["Character reference images are not used by the ComfyUI backend."];
-  }
   return picture;
 }

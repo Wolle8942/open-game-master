@@ -13,6 +13,8 @@ export type ToldPlace = {
   asOf: string | null;
   // See PlaceStep.
   held: boolean;
+  // The passages not yet read out to their end, by id.
+  untold: ReadonlySet<string>;
 };
 
 const WRITING: ReadonlySet<CampaignState["dmStatus"]> = new Set(["thinking", "rolling", "narrating"]);
@@ -97,5 +99,6 @@ export function useToldPlace(state: CampaignState): ToldPlace {
     const ahead = new Set(untold.filter((passage) => passage.id !== narrationSpeaker?.messageId).map((passage) => passage.id));
     return messages.findLast((message) => message.authorType === "dm" && message.toldAtId === placeId && !ahead.has(message.id))?.id ?? null;
   }, [placeId, current, messages, untold, narrationSpeaker?.messageId]);
-  return { placeId, asOf, held: step.held };
+  const ahead = useMemo(() => new Set(untold.map((passage) => passage.id)), [untold]);
+  return { placeId, asOf, held: step.held, untold: ahead };
 }

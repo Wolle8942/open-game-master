@@ -56,6 +56,12 @@ export function harnessEditsReady(): boolean {
   return harnessImagesReady() && isHarnessId(painter) && Boolean(ADAPTERS[painter].edits);
 }
 
+// How many pictures of people its image tool can be shown beside the words.
+export function harnessReferencesMax(): number {
+  const painter = painterId(harnessConfig());
+  return harnessImagesReady() && isHarnessId(painter) ? (ADAPTERS[painter].references ?? 0) : 0;
+}
+
 // Whether the admin's program may paint for the tables right now.
 export function harnessImagesReady(): boolean {
   const config = harnessConfig();
@@ -125,6 +131,8 @@ export async function generateHarnessImage(options: {
   // A picture to change instead of a blank page: the run is handed this
   // file and the editing tool, and the prompt says what changes.
   source?: Buffer;
+  // Pictures of the people in it, handed over with the request.
+  references?: readonly Buffer[];
 }): Promise<GeneratedImage> {
   const config = harnessConfig();
   const painter = painterId(config);
@@ -142,6 +150,12 @@ export async function generateHarnessImage(options: {
   if (options.source && (!source || !ADAPTERS[painter].edits)) {
     throw new Error("The server's agent program cannot change that picture.");
   }
+  const shown = (options.references ?? [])
+    .slice(0, ADAPTERS[painter].references ?? 0)
+    .flatMap((bytes) => {
+      const accepted = acceptImage(bytes);
+      return accepted ? [`data:${sniffImage(accepted.bytes)?.mime};base64,${accepted.bytes.toString("base64")}`] : [];
+    });
   const started = Date.now();
   const cwd = makeRunDir("odm-harness-img-");
   const sourceFile = source ? `${SOURCE_NAME}.${source.ext}` : "";
@@ -214,9 +228,11 @@ export async function generateHarnessImage(options: {
               source ? `Change ${sourceFile}: ${options.prompt}` : `Draw: ${options.prompt}`,
               source ? "Keep its shape and size." : `Shape: ${ASPECT_WORDS[options.aspect]}.`,
               options.negative ? `Leave out: ${options.negative}.` : "",
+              shown.length ? "Hand the attached pictures to the image tool as its reference images." : "",
             ]
               .filter(Boolean)
               .join("\n"),
+            shown,
           );
         })
         .catch((error) => finish(null, error instanceof Error ? error : new Error(String(error))));

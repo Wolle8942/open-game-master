@@ -30,6 +30,7 @@ import { fightBegan, judgeTurnScare } from "@/lib/dm/scare-judge";
 import { prepareSceneNotes } from "@/lib/dm/scene-notes";
 import type { ImageRequest } from "@/lib/types";
 import { fulfillAutoImage } from "@/lib/dm/images";
+import { stagesScenes, stageScene } from "@/lib/dm/scene-picture";
 import { settleTurnMap } from "@/lib/dm/map-read";
 import { followQuests } from "@/lib/dm/quest-check";
 import { imageProducerReady } from "@/lib/image-generate";
@@ -291,13 +292,16 @@ export function finalize(context: TurnContext, turn: DmTurn, failed: string, spo
   // it is told (scare-judge.ts): its picture is held off the passage until
   // then, so a scare shows no placeholder first.
   const judging = !scare && imageEnabled && turn.actor === "ai" && scareCouldLand(context.campaign);
+  // Any other picture is the server's to decide on and to word, from what was
+  // told (scene-picture.ts), so the narrator's own request hangs nowhere yet.
+  const staging = !judging && !scare && imageEnabled && turn.actor === "ai" && !failed && stagesScenes(context.campaign);
   const seq = claimed ?? allocateSeq(campaignId);
   const message = insertCampaignMessage({
     campaignId,
     seq,
     authorType: "dm",
     content,
-    imageRequest: judging ? undefined : pictureRequest,
+    imageRequest: judging || staging ? undefined : pictureRequest,
     locationId: turn.locationId ?? undefined,
     // Links the narration back to the conversation it came from so the lead
     // can reroll its prose (src/lib/dm/renarrate.ts) without re-running the
@@ -392,6 +396,8 @@ export function finalize(context: TurnContext, turn: DmTurn, failed: string, spo
   void followQuests(context.campaign);
   if (judging) {
     void judgeTurnScare(context.campaign, message.id, message.content, pictureRequest ?? null, fightBegan(turnCalls(turn.conversation, [])));
+  } else if (staging) {
+    void stageScene(context.campaign, message.id, pictureRequest ?? null);
   } else if (message.imageRequest && imageProducerReady(context.campaign.settings)) {
     void fulfillAutoImage(campaignId, message.id, message.imageRequest, context.campaign.settings);
   }

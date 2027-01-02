@@ -15,6 +15,10 @@ import type { CampaignLocation, MediaStatus } from "@/app/campaigns/[campaignId]
 // and no description: nobody in the room can scroll or tap them, and the map
 // panel this replaces read a whole module's places out to the table.
 //
+// While the story is told a painted scene takes the map's place
+// (tv-scene-logic.ts), which is what a table looks at when it is not asking
+// where the door is.
+//
 // A map is squarer than a television, so the party stands on its left and
 // the people it has met here on its right.
 export function TvPlace({
@@ -26,6 +30,7 @@ export function TvPlace({
   party = [],
   people = [],
   speaking = "",
+  pictures = [],
 }: {
   locations: CampaignLocation[];
   // The place the voice is at, which the scene may have left (useToldPlace.ts).
@@ -38,6 +43,9 @@ export function TvPlace({
   people?: TvFace[];
   // Whom the narration speaks for now, by id.
   speaking?: string;
+  // The story's picture, in place of the map, after the one it takes over
+  // from (useTvScene.ts). Empty: the map.
+  pictures?: readonly string[];
 }) {
   const t = useT();
   const place = locations.find((location) => location.id === placeId) ?? null;
@@ -49,11 +57,24 @@ export function TvPlace({
   const picture = place.mapImage?.url ?? mapPlaceholder({ scene: place.ambience?.bed, genre }, place.id);
   const drawing = !place.mapImage && status !== undefined && status.state !== "failed";
   return (
-    <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place>
-      <figcaption className="gold-title shrink-0 px-14 pt-1 text-center font-display text-2xl lg:text-4xl">{place.name}</figcaption>
+    <figure className="flex h-full w-full flex-col items-center gap-2" data-tv-place data-tv-told={pictures.length ? "" : undefined}>
+      <figcaption className="gold-title relative z-[1] shrink-0 px-14 pt-1 text-center font-display text-2xl lg:text-4xl">{place.name}</figcaption>
       <div className={peopled ? "tv-place" : "flex min-h-0 w-full flex-1"}>
         {peopled ? <TvFaces label={t("The party")} people={party} speaking={speaking} /> : null}
         <div className="tv-place-map relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
+          {pictures.length ? (
+            pictures.map((url, index) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={url}
+                src={url}
+                alt={index === pictures.length - 1 ? t("Scene") : ""}
+                className={index === pictures.length - 1 ? "tv-scene" : "tv-scene tv-scene-going"}
+                data-tv-scene
+              />
+            ))
+          ) : (
+            <>
           {/* The whole picture, not a copy sized for a panel: a TV is the
               largest screen at the table. */}
           {place.mapImage ? (
@@ -69,6 +90,8 @@ export function TvPlace({
               {t("Drawing the map...")}
             </p>
           ) : null}
+            </>
+          )}
         </div>
         {peopled ? <TvFaces label={t("Also here")} people={people} speaking={speaking} /> : null}
       </div>

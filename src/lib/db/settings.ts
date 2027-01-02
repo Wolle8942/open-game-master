@@ -3,8 +3,8 @@ import { openAiImagesConfigured, openAiImagesNeedModel } from "@/lib/openai-imag
 import { configuredDefaultStorySettings } from "@/lib/runtime-defaults";
 import { isDeviceWorld } from "@/lib/server-env";
 import { isLocalTextModelId, isTextProvider } from "@/lib/text-models";
-import { ART_STYLE_TEXT_MAX, isArtStyle, isImageBackend, isProseSize } from "@/lib/types";
-import type { AspectPreset, ImageMode, StorySettings } from "@/lib/types";
+import { ART_STYLE_TEXT_MAX, isArtStyle, isImageBackend, isProseSize, SCENE_PACES } from "@/lib/types";
+import type { AspectPreset, ImageMode, ScenePace, StorySettings } from "@/lib/types";
 
 // Merge stored campaign StorySettings over the env-configured defaults and
 // coerce every field back into a valid value. Lived in the retired solo
@@ -70,6 +70,7 @@ export function normalizeSettings(
     imageMode: choice("imageMode", isImageMode),
     imageGenerationEnabled: choice("imageGenerationEnabled", isSwitch),
     autoImages: choice("autoImages", isSwitch),
+    scenePace: choice("scenePace", (value): value is ScenePace => SCENE_PACES.includes(value as ScenePace)),
     popScares: choice("popScares", isSwitch),
     mapPeople: choice("mapPeople", isSwitch),
     npcPortraits: choice("npcPortraits", isSwitch),

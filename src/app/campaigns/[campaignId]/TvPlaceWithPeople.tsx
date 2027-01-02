@@ -9,6 +9,7 @@ import { owedLevel } from "@/app/campaigns/[campaignId]/tv-level-up-logic";
 import type { CampaignState } from "@/app/campaigns/[campaignId]/useCampaignStream";
 import { useScenePeople } from "@/app/campaigns/[campaignId]/useScenePeople";
 import { useSpeakingFace } from "@/app/campaigns/[campaignId]/useSpeakingFace";
+import { useTvScene } from "@/app/campaigns/[campaignId]/useTvScene";
 import type { ToldPlace } from "@/app/campaigns/[campaignId]/useToldPlace";
 import { conditionWord } from "@/lib/battlemap/hand-display";
 import { useLocale, useT } from "@/lib/locale";
@@ -21,6 +22,7 @@ export function TvPlaceWithPeople({ campaignId, state, told, rolling, onTitleSho
   const locale = useLocale();
   const speaking = useSpeakingFace(state.narrationSpeaker);
   const { party, people } = useScenePeople(campaignId, state, told);
+  const pictures = useTvScene(state, told);
   const heroes = useMemo(() => {
     const sheets = new Map(state.sheets.map((sheet) => [sheet.id, sheet]));
     return party.flatMap((id) => {
@@ -49,6 +51,7 @@ export function TvPlaceWithPeople({ campaignId, state, told, rolling, onTitleSho
         party={heroes}
         people={others}
         speaking={speaking}
+        pictures={pictures}
       />
       <TvFound state={state} busy={rolling.size > 0} />
       <TvArrival state={state} placeId={told.placeId} busy={rolling.size > 0} onTitleShown={onTitleShown} />

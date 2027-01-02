@@ -8560,7 +8560,6 @@
     "Auto scenes": "Scènes auto",
     "Pop scares": "Sursauts",
     "A sudden full-screen picture at a frightening moment. Off until you switch it on. A device set to reduce motion never plays it.": "Une image soudaine en plein écran à un moment effrayant. Désactivé tant que tu ne l’actives pas. Un appareil réglé pour réduire les animations ne l’affiche jamais.",
-    "An AI Game Master uses it only with Auto scenes on.": "Un maître du jeu IA ne s’en sert que si les scènes auto sont activées.",
     "Close the picture": "Fermer l’image",
     "No picture model is saved on this device, so nothing is painted. Save your key again from Story AI on the app's home screen, which picks one from the key's list, or pick one in Admin > Image generation.": "Aucun modèle d’image n’est enregistré sur cet appareil, donc aucune illustration n’est générée. Sauvegarde à nouveau ta clé depuis l’IA de l’histoire sur l’écran d’accueil de l’application, qui en choisira un dans la liste, ou sélectionnes-en un dans Admin > Génération d’images.",
     "No picture model is picked on this server, so nothing is painted. An admin picks one in Admin > Image generation.": "Aucun modèle d’image n’est sélectionné sur ce serveur, donc aucune illustration n’est générée. Un administrateur peut en choisir un dans Admin > Génération d’images.",
@@ -19291,7 +19290,21 @@
     "Tick a box when its slot is spent.": "Coche une case quand son emplacement est dépensé.",
     "Unarmed strike": "Attaque à mains nues",
     "Unlimited": "Illimitée",
-    "{n} hr": "{n} h"
+    "{n} hr": "{n} h",
+    "Scene pictures": "Images de scène",
+    "No picture comes by itself. Anyone can still ask for one under the newest passage.": "Aucune image n’arrive d’elle-même. Chacun peut tout de même en demander une sous le dernier passage.",
+    "A picture at each new place and after a fight. The table's screen shows it in place of the map.": "Une image à chaque nouveau lieu et après un combat. L’écran de la table la montre à la place de la carte.",
+    "A picture at each new place, after a fight and at a big turn of the story. The table's screen shows it in place of the map.": "Une image à chaque nouveau lieu, après un combat et à un grand tournant de l’histoire. L’écran de la table la montre à la place de la carte.",
+    "A picture whenever the scene changes. The table's screen shows it in place of the map. Each one is a picture your image service may charge for.": "Une image dès que la scène change. L’écran de la table la montre à la place de la carte. Chacune est une image que votre service d’images peut facturer.",
+    "An AI Game Master uses it only while scene pictures are on.": "Un maître du jeu IA ne s’en sert que si les images de scène sont activées.",
+    "Paint this moment": "Peindre ce moment",
+    "Paint this moment: a picture of what was just told, here and on the table's screen": "Peindre ce moment : une image de ce qui vient d’être raconté, ici et sur l’écran de la table",
+    "The picture could not be asked for.": "L’image n’a pas pu être demandée.",
+    "That passage is no longer there.": "Ce passage n’existe plus.",
+    "Image generation is off for this campaign.": "Les images sont désactivées pour cette campagne.",
+    "A picture is already being painted. Wait for it to finish.": "Une image est déjà en cours. Attendez qu’elle soit terminée.",
+    "Nothing is set up to paint pictures at this table.": "Rien n’est configuré pour peindre des images à cette table.",
+    "The passage could not be read for a picture. Try again in a moment.": "Le passage n’a pas pu être lu pour une image. Réessayez dans un instant."
   },
   "contexts": {
     "this": {
@@ -23870,6 +23883,15 @@
     },
     "dice": {
       "roll.record.kind": "les dés"
+    },
+    "Rarely": {
+      "ai.scenePace": "Rarement"
+    },
+    "Normal": {
+      "ai.scenePace": "Normal"
+    },
+    "Often": {
+      "ai.scenePace": "Souvent"
     }
   },
   "plurals": {

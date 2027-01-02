@@ -39,6 +39,7 @@ export const DEFAULT_STORY_SETTINGS: StorySettings = {
   aspect: "square",
   imageGenerationEnabled: true,
   autoImages: true,
+  scenePace: "normal",
   // A sudden full-screen picture is something a table opts into.
   popScares: false,
   // Both change what a table's pictures show or cost, so it asks for them.

@@ -1,4 +1,4 @@
-import { editStoryImage, generateStoryImage, imageEditsReady, imageProducerReady } from "@/lib/image-generate";
+import { editStoryImage, generateStoryImage, imageEditsReady, imageProducerReady, imageReferencesMax } from "@/lib/image-generate";
 import { imagesAvailable } from "@/lib/capabilities";
 import {
   getCampaignMessage,
@@ -18,6 +18,7 @@ import { presetFor } from "@/lib/worlds/preset";
 import { settingHere } from "@/lib/realms/realm-here";
 import type { AspectPreset, GeneratedImage, ImageRequest, StorySettings } from "@/lib/types";
 import { badArguments, type ToolResult } from "@/lib/dm/tool-errors";
+import { facesOf, referenceWords, sceneOvertaken } from "@/lib/dm/scene-faces";
 import { calmPictureFor, noteAgentPicture, publishScare, scareForRequest, scaresStillOn } from "@/lib/dm/scare";
 import { SWAP_SETTLE_MS, repaintPrompt, scaresOn, swapPrompt } from "@/lib/dm/scare-logic";
 
@@ -71,6 +72,10 @@ export function fulfillMessageImage(
   // one of their own while this one waited and painted.
   const hungBefore = getCampaignMessage(messageId)?.generatedImage?.id;
   return enqueueMediaJob(`image ${messageId}`, async () => {
+    if (sceneOvertaken(campaignId, messageId, request)) {
+      closeImageRequest(campaignId, messageId);
+      return;
+    }
     publishMediaStatus(campaignId, "image", messageId, "generating");
     try {
       const campaign = getCampaignById(campaignId);
@@ -85,15 +90,33 @@ export function fulfillMessageImage(
       const look = artDirection(campaign.settings, presetFor(settingHere(campaign)));
       const typed = typedStyle(campaign.settings, "scene");
       // The AI DM writes its prompt in English, a human DM may not.
-      const english = await toEnglishForImage(campaign, { prompt, style: typed });
+      // One the server staged is English as it was written.
+      const english = request.staged
+        ? { prompt, ...(await toEnglishForImage(campaign, { style: typed })) }
+        : await toEnglishForImage(campaign, { prompt, style: typed });
+      const faces = await facesOf(request, request.staged ? imageReferencesMax(settings) : 0);
       const style = typed ? english.style : look.scene;
-      const paint = (subject: string) =>
-        generateStoryImage(settings, {
-          prompt: scenePrompt(style, subject),
+      const paint = async (subject: string) => {
+        const scene = scenePrompt(style, subject);
+        const ask = {
           mode: request.mode ?? settings.imageMode,
           aspect: request.aspect ?? settings.aspect,
           negative: boundaryNegativeTerms(boundaries),
-        });
+        };
+        if (faces.references.length) {
+          try {
+            return await generateStoryImage(settings, { ...ask, prompt: `${scene} ${referenceWords(faces.shown)}`, references: faces.references });
+          } catch (error) {
+            // An endpoint that takes no pictures says so only when asked;
+            // from then on it is not offered any. Every other failure is
+            // the painter's, and asking again would only cost twice.
+            if (imageReferencesMax(settings) > 0) {
+              throw error;
+            }
+          }
+        }
+        return generateStoryImage(settings, { ...ask, prompt: scene });
+      };
       // A scare that changes: where the backend can change a picture, the
       // scene's last picture, which the table has already looked at, turns
       // into this one (scare-logic.ts calmPicture). The edit refused or
@@ -183,6 +206,19 @@ function recordImageFailure(campaignId: string, messageId: string, reason: strin
   }
 }
 
+// A request nobody waits for any more: the placeholder goes, on every screen
+// and after a reload.
+function closeImageRequest(campaignId: string, messageId: string) {
+  const request = getCampaignMessage(messageId)?.imageRequest;
+  if (!request || !setMessageImageRequest(messageId, { ...request, needed: false })) {
+    return;
+  }
+  const updated = getCampaignMessage(messageId);
+  if (updated) {
+    publishPersisted(campaignId, "message_updated", { message: updated });
+  }
+}
+
 // The picture the AI DM attaches to its own narration. Nobody at the table
 // asked for it, so on a server with no image backend running (setup's "no
 // pictures", which still falls back to ComfyUI) it is dropped rather than
@@ -198,13 +234,7 @@ export async function fulfillAutoImage(
   if (await imagesAvailable(settings)) {
     return fulfillMessageImage(campaignId, messageId, request, settings);
   }
-  if (!setMessageImageRequest(messageId, { ...request, needed: false })) {
-    return;
-  }
-  const updated = getCampaignMessage(messageId);
-  if (updated) {
-    publishPersisted(campaignId, "message_updated", { message: updated });
-  }
+  closeImageRequest(campaignId, messageId);
 }
 
 // generate_image, as an adjudication a person can invoke.

@@ -5,7 +5,7 @@ import { maskStorySettings, scrubStorySettings, withoutAdminOnlyFields } from "@
 import { paintKnownCast } from "@/lib/dm/known-portraits";
 import { publishPersisted } from "@/lib/events";
 import { MAX_MODEL_ID_LENGTH } from "@/lib/text-models";
-import { ART_STYLE_TEXT_MAX, ART_STYLES, IMAGE_BACKENDS, PROSE_SIZE_VALUES } from "@/lib/types";
+import { ART_STYLE_TEXT_MAX, ART_STYLES, IMAGE_BACKENDS, PROSE_SIZE_VALUES, SCENE_PACES } from "@/lib/types";
 import { harnessOfferFor } from "@/lib/harness/policy";
 
 export const runtime = "nodejs";
@@ -57,6 +57,7 @@ const patchSchema = z.object({
   aspect: z.enum(["square", "portrait", "landscape"]).optional(),
   imageGenerationEnabled: z.boolean().optional(),
   autoImages: z.boolean().optional(),
+  scenePace: z.enum(SCENE_PACES).optional(),
   popScares: z.boolean().optional(),
   mapPeople: z.boolean().optional(),
   npcPortraits: z.boolean().optional(),

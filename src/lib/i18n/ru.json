@@ -1256,7 +1256,6 @@
     "Ammunition is counted": "Боеприпасы подсчитываются",
     "Amount": "Величина",
     "An 18. The dice favour you.": "18! Удача на вашей стороне.",
-    "An AI Game Master uses it only with Auto scenes on.": "ИИ-Мастер использует скримеры, только когда включены автоматические иллюстрации сцен.",
     "An API key": "API-ключ",
     "An Atlas map in WorldForge: a picture with places pinned on it.": "Карта атласа в WorldForge: изображение с отмеченными на нём местами.",
     "An NPC only pretends to care for a character open to advances, or the truth comes out.": "НПС лишь притворяется заинтересованным в открытом для ухаживаний персонаже, либо раскрывается правда.",
@@ -26309,7 +26308,21 @@
     "Successes": "Успехи",
     "Temporary": "Временные",
     "Tick a box when its slot is spent.": "Отметьте клетку, когда ячейка потрачена.",
-    "{n} hr": "{n} ч"
+    "{n} hr": "{n} ч",
+    "Scene pictures": "Иллюстрации сцен",
+    "No picture comes by itself. Anyone can still ask for one under the newest passage.": "Сами по себе иллюстрации не появляются. Любой может попросить её под последним отрывком.",
+    "A picture at each new place and after a fight. The table's screen shows it in place of the map.": "Иллюстрация в каждом новом месте и после боя. Экран стола показывает её вместо карты.",
+    "A picture at each new place, after a fight and at a big turn of the story. The table's screen shows it in place of the map.": "Иллюстрация в каждом новом месте, после боя и при крупном повороте истории. Экран стола показывает её вместо карты.",
+    "A picture whenever the scene changes. The table's screen shows it in place of the map. Each one is a picture your image service may charge for.": "Иллюстрация при каждой перемене сцены. Экран стола показывает её вместо карты. За каждую ваш сервис изображений может взимать плату.",
+    "An AI Game Master uses it only while scene pictures are on.": "ИИ-Мастер использует скримеры, только пока включены иллюстрации сцен.",
+    "Paint this moment": "Нарисовать этот момент",
+    "Paint this moment: a picture of what was just told, here and on the table's screen": "Нарисовать этот момент: иллюстрация к только что рассказанному, здесь и на экране стола",
+    "The picture could not be asked for.": "Не удалось запросить иллюстрацию.",
+    "That passage is no longer there.": "Этого отрывка больше нет.",
+    "Image generation is off for this campaign.": "В этой кампании изображения отключены.",
+    "A picture is already being painted. Wait for it to finish.": "Иллюстрация уже рисуется. Дождитесь, пока она будет готова.",
+    "Nothing is set up to paint pictures at this table.": "За этим столом не настроено рисование иллюстраций.",
+    "The passage could not be read for a picture. Try again in a moment.": "Не удалось прочитать отрывок для иллюстрации. Попробуйте чуть позже."
   },
   "contexts": {
     "Home": {
@@ -36840,6 +36853,15 @@
     },
     "Stats": {
       "table.sheet.page": "Параметры"
+    },
+    "Rarely": {
+      "ai.scenePace": "Редко"
+    },
+    "Normal": {
+      "ai.scenePace": "Обычно"
+    },
+    "Often": {
+      "ai.scenePace": "Часто"
     }
   },
   "plurals": {

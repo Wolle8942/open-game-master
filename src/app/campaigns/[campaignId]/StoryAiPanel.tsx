@@ -24,6 +24,7 @@ import {
   ART_STYLES,
   PROSE_SIZE_VALUES,
   type ArtStyle,
+  type ScenePace,
   type ImageBackend,
   type StorySettings,
 } from "@/lib/types";
@@ -555,6 +556,7 @@ export function StoryAiPanel({
                 label={t("Picture speed")}
                 size="sm"
               />
+              {hostOffers(capabilities, "scenePictures") ? null : (
               <button
                 type="button"
                 onClick={() => patch({ autoImages: !settings.autoImages })}
@@ -567,9 +569,36 @@ export function StoryAiPanel({
               >
                 {t("Auto scenes")}
               </button>
+              )}
             </>
           ) : null}
         </div>
+        {settings.imageGenerationEnabled && hostOffers(capabilities, "scenePictures") ? (
+          <div className="reveal flex flex-wrap items-center gap-2">
+            <span className={labelClass}>{t("Scene pictures")}</span>
+            <Select<ScenePace | "off">
+              value={settings.autoImages ? settings.scenePace : "off"}
+              onChange={(pace) => patch(pace === "off" ? { autoImages: false } : { autoImages: true, scenePace: pace })}
+              options={[
+                { value: "off", label: t("Off", { context: "ai.imagesOff" }) },
+                { value: "rare", label: t("Rarely", { context: "ai.scenePace" }) },
+                { value: "normal", label: t("Normal", { context: "ai.scenePace" }) },
+                { value: "often", label: t("Often", { context: "ai.scenePace" }) },
+              ]}
+              label={t("Scene pictures")}
+              size="sm"
+            />
+            <span className="min-w-0 flex-1 basis-56 text-stone-500">
+              {!settings.autoImages
+                ? t("No picture comes by itself. Anyone can still ask for one under the newest passage.")
+                : settings.scenePace === "rare"
+                  ? t("A picture at each new place and after a fight. The table's screen shows it in place of the map.")
+                  : settings.scenePace === "normal"
+                    ? t("A picture at each new place, after a fight and at a big turn of the story. The table's screen shows it in place of the map.")
+                    : t("A picture whenever the scene changes. The table's screen shows it in place of the map. Each one is a picture your image service may charge for.")}
+            </span>
+          </div>
+        ) : null}
         {settings.imageGenerationEnabled &&
         imagesNeedModel &&
         (settings.imageBackend === "openai" || (settings.imageBackend === "comfyui" && serverImagesNeedModel)) ? (
@@ -612,7 +641,7 @@ export function StoryAiPanel({
             </button>
             <span className="min-w-0 flex-1 basis-56 text-stone-500">
               {t("A sudden full-screen picture at a frightening moment. Off until you switch it on. A device set to reduce motion never plays it.")}
-              {settings.popScares && !settings.autoImages ? ` ${t("An AI Game Master uses it only with Auto scenes on.")}` : ""}
+              {settings.popScares && !settings.autoImages ? ` ${t("An AI Game Master uses it only while scene pictures are on.")}` : ""}
             </span>
           </div>
         ) : null}

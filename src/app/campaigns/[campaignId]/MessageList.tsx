@@ -99,6 +99,7 @@ export function MessageList({
   campaignId,
   canRetryTurn = false,
   canIllustrate = false,
+  onPaint,
   rolls,
   sheets,
   members = [],
@@ -143,6 +144,9 @@ export function MessageList({
   // Same shape and same reason: whoever runs the story may upload a picture
   // under any DM passage.
   canIllustrate?: boolean;
+  // A picture of the newest passage, asked for by anybody at the table. Kept
+  // by the caller, so the rows stay as they are.
+  onPaint?: (message: CampaignMessage) => Promise<string | null>;
   rolls: StoredRoll[];
   sheets: CharacterSheet[];
   // Companions who left the party: their lines keep their names and faces.
@@ -546,6 +550,7 @@ export function MessageList({
               ? stableContinue
               : undefined
           }
+          onPaint={message.id === latestDmMessageId ? onPaint : undefined}
           onSelectVariant={stableSelectVariant}
           onBrowseShop={stableBrowseShop}
         />

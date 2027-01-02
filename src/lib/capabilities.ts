@@ -99,6 +99,10 @@ export const SERVER_FEATURES = {
   // fields and the `scare` event (src/lib/dm/scare-logic.ts). An older host
   // drops the field unread, so its switch would never stay on.
   popScares: true,
+  // How often the story gets a picture (story-settings' `scenePace`, which an
+  // older host drops unread) and "Paint this moment" under the newest passage
+  // (POST /api/campaigns/[id]/messages/[messageId]/paint).
+  scenePictures: true,
   // People on place maps and faces for the people the party knows:
   // story-settings' `mapPeople` and `npcPortraits`, which an older host
   // drops unread, so the switches would never stay on.
