@@ -328,7 +328,7 @@ await test("Second Wind (use_resource): the d10 and the fighter's level is \"Sec
     sheet: brakk,
     french: "Second souffle (1d10+3)",
     spanish: "Second Wind (1d10+3)",
-    german: "Second Wind (1d10+3)",
+    german: "Durchschnaufen (1d10+3)",
   });
   assert.equal(world.sheet(brakk.id).currentHp, 12);
 });
@@ -343,7 +343,7 @@ await test("a pool's temporary hit points (use_resource Fighting Spirit): \"Figh
     sheet: sami,
     french: "Fighting Spirit (PV temporaires) (5)",
     spanish: "Fighting Spirit (PG temporales) (5)",
-    german: "Fighting Spirit (temporäre TP) (5)",
+    german: "Kampfgeist (temporäre TP) (5)",
   });
   assert.equal(world.sheet(sami.id).tempHp, 5);
 });
@@ -358,7 +358,7 @@ await test("the long rests a use stays gone (use_resource Limited Wish): the d4 
     sheet: nyx,
     french: "Limited Wish : repos longs avant son retour (1d4)",
     spanish: "Limited Wish: descansos largos hasta que vuelva (1d4)",
-    german: "Limited Wish: lange Rasten bis zur Rückkehr (1d4)",
+    german: "Eingeschränkter Wunsch: lange Rasten bis zur Rückkehr (1d4)",
   });
 });
 
@@ -503,7 +503,7 @@ await test("Hand of Ultimate Mercy (use_resource on a dead character): \"Moe: Ha
     sheet: moe,
     french: "Moe : Hand of Ultimate Mercy sur Tam",
     spanish: "Moe: Hand of Ultimate Mercy sobre Tam",
-    german: "Moe: Hand of Ultimate Mercy auf Tam",
+    german: "Moe: Hand der letzten Gnade auf Tam",
   });
   assert.equal(world.sheet(tam.id).currentHp, 23);
 });
@@ -543,7 +543,7 @@ await test("a drinker's temporary hit points (use_resource Experimental Elixir o
     sheet: ada,
     french: "Restorative Reagents : points de vie temporaires sur Tam",
     spanish: "Restorative Reagents: puntos de golpe temporales sobre Tam",
-    german: "Restorative Reagents: temporäre Trefferpunkte auf Tam",
+    german: "Stärkende Reagenzien: temporäre Trefferpunkte auf Tam",
   });
   assert.equal(world.sheet(tam.id).tempHp, 12);
 });
@@ -587,7 +587,7 @@ await test("a maneuver's temporary hit points (use_resource Superiority Dice, ra
     sheet: rolf,
     french: "Rolf : Ralliement",
     spanish: "Rolf: Rally",
-    german: "Rolf: Rally",
+    german: "Rolf: Sammeln",
   });
   assert.equal(world.sheet(tam.id).tempHp, 7);
 });
@@ -631,7 +631,7 @@ await test("temporary hit points as a turn ends (use_resource Channel Divinity, 
     sheet: una,
     french: "Channel Divinity: Twilight Sanctuary : points de vie temporaires",
     spanish: "Channel Divinity: Twilight Sanctuary: puntos de golpe temporales",
-    german: "Channel Divinity: Twilight Sanctuary: temporäre Trefferpunkte",
+    german: "Göttliche Macht fokussieren: Heiligtum des Zwielichts: temporäre Trefferpunkte",
   });
   assert.equal(world.sheet(tam.id).tempHp, 3 + 9);
   await kit.endFight();
@@ -668,7 +668,7 @@ await test("a pool of dice that heals another (use_resource Healing Light with a
     sheet: cele,
     french: "Healing Light sur Tam (2d6)",
     spanish: "Healing Light sobre Tam (2d6)",
-    german: "Healing Light auf Tam (2d6)",
+    german: "Heilendes Licht auf Tam (2d6)",
   });
   assert.equal(world.sheet(tam.id).currentHp, 12);
 });
@@ -708,7 +708,7 @@ await test("a pool's temporary hit points for another (use_resource Inspiring Le
     sheet: lea,
     french: "Leader inspirant (PV temporaires) sur Tam (8)",
     spanish: "Inspiring Leader (PG temporales) sobre Tam (8)",
-    german: "Inspiring Leader (temporäre TP) auf Tam (8)",
+    german: "Inspirierender Anführer (temporäre TP) auf Tam (8)",
   });
   assert.equal(world.sheet(tam.id).tempHp, 8);
 });
@@ -731,7 +731,7 @@ await test("Combat Wild Shape (use_spell_slot by a Moon druid in a beast's form)
     sheet: lune,
     french: "Combat Wild Shape (1d8)",
     spanish: "Combat Wild Shape (1d8)",
-    german: "Combat Wild Shape (1d8)",
+    german: "Kampfgestalt (1d8)",
   });
 });
 
@@ -745,7 +745,7 @@ await test("Shifting (use_resource by a Beasthide shifter): the level and Consti
     sheet: shif,
     french: "Shif : Shifting (Beasthide), points de vie temporaires",
     spanish: "Shif: Shifting (Beasthide), puntos de golpe temporales",
-    german: "Shif: Shifting (Beasthide), temporäre Trefferpunkte",
+    german: "Shif: Wandlung, temporäre Trefferpunkte",
   });
   assert.equal(world.sheet(shif.id).tempHp, 5 + 2 + 4);
 });
@@ -811,7 +811,7 @@ await test("hit points regained as a turn ends (a Redemption paladin below half 
     sheet: reed,
     french: "Protective Spirit : points de vie récupérés",
     spanish: "Protective Spirit: puntos de golpe recuperados",
-    german: "Protective Spirit: zurückgewonnene Trefferpunkte",
+    german: "Schützender Geist: zurückgewonnene Trefferpunkte",
   });
 });
 
@@ -883,7 +883,7 @@ await test("a spend's row that gives temporary hit points (use_resource Eldritch
     sheet: arti,
     french: "Activate Cannon : points de vie temporaires",
     spanish: "Activate Cannon: puntos de golpe temporales",
-    german: "Activate Cannon: temporäre Trefferpunkte",
+    german: "Kanone einsetzen: temporäre Trefferpunkte",
   });
   assert.equal(world.sheet(tam.id).tempHp, 8);
 });

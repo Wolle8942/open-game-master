@@ -380,7 +380,7 @@ await test("Quivering Palm (pc_attack unarmed, use_resource sets the vibrations,
     turn: out.turnId,
     french: "Paume vibratoire c/ Goblin",
     spanish: "Quivering Palm contra Goblin",
-    german: "Quivering Palm gegen Goblin",
+    german: "Vibrierende Handfläche gegen Goblin",
   });
   assert.equal(kit.enemy(goblin.id).currentHp, 400 - 7 - 50, "the made save takes the 10d10");
 });
@@ -762,7 +762,7 @@ await test("Violent Attraction on a character's hit and on a creature's (pc_atta
       turn: out.turnId,
       french: "Violent Attraction : le coup de Borin sur Goblin",
       spanish: "Violent Attraction: el golpe de Borin sobre Goblin",
-      german: "Violent Attraction: Treffer von Borin auf Goblin",
+      german: "Gewaltsame Anziehung: Treffer von Borin auf Goblin",
     });
   }
   // A table of its own for the creature's hit: the character's hit above
@@ -783,7 +783,7 @@ await test("Violent Attraction on a character's hit and on a creature's (pc_atta
       turn: out.turnId,
       french: "Violent Attraction : le coup de Goblin",
       spanish: "Violent Attraction: el golpe de Goblin",
-      german: "Violent Attraction: Treffer von Goblin",
+      german: "Gewaltsame Anziehung: Treffer von Goblin",
     });
   }
 });
@@ -906,7 +906,7 @@ await test("Necrotic Husk (enemy_attack drops a warlock of The Undead, use_react
     turn: out.turnId,
     french: "Aria : Necrotic Husk",
     spanish: "Aria: Necrotic Husk",
-    german: "Aria: Necrotic Husk",
+    german: "Aria: Nekrotische Hülle",
   });
   assert.equal(made[1].expression, "2d10+20");
 });

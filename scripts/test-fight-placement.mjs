@@ -568,7 +568,9 @@ await test("An NPC by the enemies' boat and a hero across the square start there
   };
   const open = { distance: { feet: 60, quote: QUOTE }, ground: "outdoors", land: "field" };
   for (let seed = 0; seed < 4; seed += 1) {
-    tell(`It is as it was: ${QUOTE}.`);
+    // Named, or the story has not shown them with the party for too long
+    // (stray-followers.ts).
+    tell(`Mirel Ost walks beside the party. It is as it was: ${QUOTE}.`);
     await openedWith(open);
     assert.ok(stand().friend[0] <= 10, `with the party: ${stand().friend}`);
     const told = await openedWith({ ...open, on_their_own: [{ name: "Mirel Ost", from_others: 60, from_enemies: 10, quote: QUOTE }, { name: "Bram", from_others: 50, from_enemies: null, quote: QUOTE }] });

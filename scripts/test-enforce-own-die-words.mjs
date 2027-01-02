@@ -302,7 +302,9 @@ function holds(roll, { before, parts, kind = "custom", sheet = null, by = null, 
 // A die said plain with its roller in front reads the same in Spanish and
 // German as in English, and with a space before the colon in French. `said`:
 // the feature's name in each language that has one.
-const named = (who, name, said = {}) => ({ before: `${who}: ${name}`, french: `${who} : ${said.french ?? name}`, spanish: `${who}: ${said.spanish ?? name}`, german: `${who}: ${said.german ?? name}` });
+// The German names of our own reading of the features.
+const GERMAN = { "Stone's Endurance": "Ausdauer des Steins", "Deflect Missiles": "Geschosse abwehren", "Cutting Words": "Schneidende Worte", "Warding Maneuver": "Schützendes Manöver", "Spirit Shield": "Geisterschild", "Tales from Beyond": "Geschichten aus dem Jenseits" };
+const named = (who, name, said = {}) => ({ before: `${who}: ${name}`, french: `${who} : ${said.french ?? name}`, spanish: `${who}: ${said.spanish ?? name}`, german: `${who}: ${said.german ?? GERMAN[name] ?? name}` });
 
 // ---- a die taken off a blow ----
 
@@ -395,7 +397,7 @@ await test("Bastion of Law's ward (use_resource lays it, enemy_attack hits, use_
     turn: out.turnId,
     french: "Aria : Bastion of Law (2d8)",
     spanish: "Aria: Bastion of Law (2d8)",
-    german: "Aria: Bastion of Law (2d8)",
+    german: "Aria: Bastion des Gesetzes (2d8)",
   });
 });
 
@@ -426,7 +428,7 @@ await test("a sorcerer's Wild Magic Surge (use_spell_slot, then use_resource): t
     turn: out.turnId,
     french: "Aria : Wild Magic Surge (sur un 1, la magie déferle)",
     spanish: "Aria: Wild Magic Surge (con un 1, la magia se desata)",
-    german: "Aria: Wild Magic Surge (bei einer 1 bricht die Magie aus)",
+    german: "Aria: Ausbruch wilder Magie (bei einer 1 bricht die Magie aus)",
   });
   holds(made[1], {
     before: "Aria: Wild Magic Surge, the wild magic table",
@@ -435,7 +437,7 @@ await test("a sorcerer's Wild Magic Surge (use_spell_slot, then use_resource): t
     turn: out.turnId,
     french: "Aria : Wild Magic Surge, la table de magie sauvage",
     spanish: "Aria: Wild Magic Surge, la tabla de magia salvaje",
-    german: "Aria: Wild Magic Surge, die Tabelle der wilden Magie",
+    german: "Aria: Ausbruch wilder Magie, die Tabelle der wilden Magie",
   });
   holds(made[2], {
     before: "Aria: Wild Magic Surge, Loose Change",
@@ -444,7 +446,7 @@ await test("a sorcerer's Wild Magic Surge (use_spell_slot, then use_resource): t
     turn: out.turnId,
     french: "Aria : Wild Magic Surge, Loose Change",
     spanish: "Aria: Wild Magic Surge, Loose Change",
-    german: "Aria: Wild Magic Surge, Loose Change",
+    german: "Aria: Ausbruch wilder Magie, Loose Change",
   });
   assert.equal(made[2].expression, "1d4");
 });
@@ -465,7 +467,7 @@ await test("a barbarian's Wild Surge, shadowy tendrils (use_resource Rage, the s
   const { out, made } = await rolled(world, [1, 5, 2, 7], () => spend(world, bryn, "Rage"));
   const [die, tendrils, temporary] = customs(made);
   assert.equal(customs(made).length, 3);
-  holds(die, { ...named("Bryn", "Wild Surge", { french: "Déferlement sauvage", spanish: "Oleada salvaje", german: "Wilde Woge" }), parts: plain(WILD_SURGE, asSheet(bryn)), sheet: bryn, by: asSheet(bryn), turn: out.turnId });
+  holds(die, { ...named("Bryn", "Wild Surge", { french: "Déferlement sauvage", spanish: "Oleada salvaje", german: "Wilder Ausbruch" }), parts: plain(WILD_SURGE, asSheet(bryn)), sheet: bryn, by: asSheet(bryn), turn: out.turnId });
   holds(tendrils, {
     before: "Bryn: Wild Surge, shadowy tendrils",
     parts: own("shadowy_tendrils", WILD_SURGE, { who: asSheet(bryn) }),
@@ -474,7 +476,7 @@ await test("a barbarian's Wild Surge, shadowy tendrils (use_resource Rage, the s
     turn: out.turnId,
     french: "Bryn : Déferlement sauvage, vrilles d’ombre",
     spanish: "Bryn: Oleada salvaje, zarcillos de sombra",
-    german: "Bryn: Wilde Woge, Schattenranken",
+    german: "Bryn: Wilder Ausbruch, Schattenranken",
   });
   holds(temporary, {
     before: "Bryn: Wild Surge, temporary hit points",
@@ -484,7 +486,7 @@ await test("a barbarian's Wild Surge, shadowy tendrils (use_resource Rage, the s
     turn: out.turnId,
     french: "Bryn : Déferlement sauvage, points de vie temporaires",
     spanish: "Bryn: Oleada salvaje, puntos de golpe temporales",
-    german: "Bryn: Wilde Woge, temporäre Trefferpunkte",
+    german: "Bryn: Wilder Ausbruch, temporäre Trefferpunkte",
   });
 });
 
@@ -500,7 +502,7 @@ await test("a barbarian's Wild Surge, the spirit that bursts and the bolt of lig
     turn: burst.out.turnId,
     french: "Bryn : Déferlement sauvage, l’explosion de l’esprit",
     spanish: "Bryn: Oleada salvaje, el estallido del espíritu",
-    german: "Bryn: Wilde Woge, die Explosion des Geistes",
+    german: "Bryn: Wilder Ausbruch, die Explosion des Geistes",
   });
   const light = await surgingBarbarian();
   // The surge's d8, the bolt's d6, then the goblin's d20.
@@ -513,7 +515,7 @@ await test("a barbarian's Wild Surge, the spirit that bursts and the bolt of lig
     turn: bolt.out.turnId,
     french: "Bryn : Déferlement sauvage, trait de lumière",
     spanish: "Bryn: Oleada salvaje, rayo de luz",
-    german: "Bryn: Wilde Woge, Lichtstrahl",
+    german: "Bryn: Wilder Ausbruch, Lichtstrahl",
   });
 });
 
@@ -530,7 +532,7 @@ await test("Controlled Surge (use_resource Rage at 14th level): the second d8 is
     turn: out.turnId,
     french: "Bryn : Déferlement sauvage (Controlled Surge)",
     spanish: "Bryn: Oleada salvaje (Controlled Surge)",
-    german: "Bryn: Wilde Woge (Controlled Surge)",
+    german: "Bryn: Wilder Ausbruch (Controlled Surge)",
   });
 });
 
@@ -551,7 +553,7 @@ await test("Experimental Elixir (use_resource by an Alchemist): the d6 that pick
     turn: out.turnId,
     french: "Experimental Elixir : son effet",
     spanish: "Experimental Elixir: su efecto",
-    german: "Experimental Elixir: Wirkung",
+    german: "Experimentelles Elixier: Wirkung",
   });
 });
 
@@ -567,7 +569,7 @@ await test("Divine Intervention (use_resource by a cleric of 10th level): the d1
     turn: out.turnId,
     french: "Cora : Intervention divine (10 ou moins)",
     spanish: "Cora: Divine Intervention (10 o menos)",
-    german: "Cora: Divine Intervention (10 oder weniger)",
+    german: "Cora: Göttliche Intervention (10 oder weniger)",
   });
 });
 
@@ -604,7 +606,7 @@ await test("Necrotic Husk (enemy_attack drops a warlock of The Undead, use_react
     turn: out.turnId,
     french: "Aria : Necrotic Husk, recharge (repos longs)",
     spanish: "Aria: Necrotic Husk, recarga (descansos largos)",
-    german: "Aria: Necrotic Husk, Aufladung (lange Rasten)",
+    german: "Aria: Nekrotische Hülle, Aufladung (lange Rasten)",
   });
 });
 
