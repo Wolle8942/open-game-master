@@ -113,6 +113,12 @@ export default {
     await t.tap(card);
     const sheet = page.locator('[role="dialog"]').filter({ has: page.locator("button.sheet-skill") }).first();
     await eventually(() => sheet.isVisible(), { timeoutMs: 20_000, label: "Ysolde's sheet" });
+    // A phone turns the sheet's pages (SheetPages.tsx); the skills have one.
+    for (const key of ["skills", "values"]) {
+      const tab = sheet.locator(`[data-sheet-page="${key}"]`).first();
+      if ((await sheet.locator("button.sheet-skill").locator("visible=true").count()) || !(await tab.isVisible().catch(() => false))) break;
+      await t.tap(tab);
+    }
     await details(sheet, "table");
   },
 };
