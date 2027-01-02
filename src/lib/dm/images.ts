@@ -185,7 +185,7 @@ export function fulfillMessageImage(
       recordImageFailure(campaignId, messageId, reason);
       throw error;
     }
-  });
+  }, request.staged && settings.imageBackend === "harness" ? "scene" : "gpu");
 }
 
 // The failure above is an ephemeral event, and the placeholder reads the

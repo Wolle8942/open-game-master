@@ -5147,6 +5147,7 @@
     "lib/dm/npc-state-tools.ts#first": [["key",1,"the one person npc_state found, handed to withPresence and taken back"]],
     "lib/dm/scene-people-logic.ts#first": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
     "lib/dm/scene-people-logic.ts#whole": [["search",1,"whether the narrator's words show somebody going, or whose going they show, only to take a face down from beside the TV's map; a miss leaves it a little longer and no rule reads it"]],
+    "lib/dm/scene-picture-logic.ts#whole": [["key",2,"a figure's description the server itself wrote for the picture reader (\"the man\"), compared with the same list's, to count alike ones and say first and second; never a record or a name"]],
     "lib/dm/scene-people.ts#whole": [["identity",1,"the group the scene has left at a place against that place's own name, whole names through textKey (party-split.ts keeps groups by place name)"]],
     "lib/scene-bridge-logic.ts#partial": [["pattern",3,"the server's own line about a cut, read back by its fixed shape to translate it and read it aloud"]],
     "lib/language/german-place.ts#partial": [["pattern",10,"a German place name taken apart into its articles, endings and noun, only to say \"im Keller\" in a line; names no record"]],

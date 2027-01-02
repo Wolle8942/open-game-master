@@ -246,7 +246,9 @@ await test("a failed rewrite paints nothing and logs no story text", async () =>
 // call built from story text rewrites it first; any other names why it
 // needs no rewrite. A call added later has to be put on one side.
 const IMAGE_CALLS = {
-  "src/lib/dm/images.ts": { story: 1, fixed: 0 },
+  // A scene picture's words again, with portraits beside them: the reader
+  // wrote them in English (scene-picture.ts).
+  "src/lib/dm/images.ts": { story: 1, fixed: 1 },
   "src/lib/dm/maps.ts": { story: 1, fixed: 0 },
   "src/lib/campaign-cover.ts": { story: 1, fixed: 0 },
   "src/lib/dm/world-ai.ts": { story: 1, fixed: 0 },

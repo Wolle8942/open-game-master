@@ -26,7 +26,11 @@ import { bindUsageScope } from "@/lib/usage/scope";
 // caller's promise then settles when the newer job has run, so whoever was
 // waiting on it still waits for a finished picture.
 
-export type MediaLane = "gpu" | "tts" | `tts:${string}`;
+// "scene" is the scene pictures of an agent program (src/lib/dm/images.ts).
+// It paints on somebody else's machine and takes minutes, and there is one at
+// each new place: in the gpu lane it would hold up that place's own map, which
+// a fight starting there waits for.
+export type MediaLane = "gpu" | "scene" | "tts" | `tts:${string}`;
 
 type Waiting = { superseded: boolean; followers: Array<() => void> };
 
