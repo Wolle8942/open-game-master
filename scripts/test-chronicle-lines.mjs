@@ -80,16 +80,17 @@ test("every sentence of the table reads as the catalog's in every language", () 
 
 // The producers' files, and the words the source assembles from pieces.
 const ENGINE = [
+  "src/lib/db/character-events.ts",
   "src/app/api/campaigns/[campaignId]/companions/adopt/route.ts", "src/app/api/campaigns/[campaignId]/companions/[characterId]/route.ts",
   ...["companion-level", "companion-tools", "death", "departure", "departure-logic", "enemy-damage", "exhaustion-death", "leave-table", "level-up-tracks", "mt-fb-rage-death", "mutations", "party-stash-logic", "purchase-math", "relationship-subject", "relationship-tools", "scheme-tools", "sheet-foe-damage", "shop-tools", "trade-logic", "turncoat"].map((file) => `src/lib/dm/${file}.ts`),
 ].map(read).join("\n");
 const PIECES = {
   " joined the party as an AI companion (party).": [" joined the party as an AI companion (${kind})."],
   " joined the party as an AI companion (guest).": [" joined the party as an AI companion (${kind})."],
-  " left the party.": [' left the party${reason ? `: ${reason}` : "."}'],
-  " left the party: ": [' left the party${reason ? `: ${reason}` : "."}'],
+  " left the party.": ['const LEFT_PARTY = " left the party"'],
+  " left the party: ": ['const LEFT_PARTY = " left the party"'],
   " left the party: the party lead sent them on their way": ['"the party lead sent them on their way"'],
-  " left the party: the fight ended": ['dismissGuestCompanions(campaign, "the fight ended")'],
+  " left the party: the fight ended": ['FIGHT_OVER = "the fight ended"', "dismissGuestCompanions(campaign, FIGHT_OVER)"],
   " offers nothing to ": ['"nothing"', " offers ${"],
 };
 test("the engine still writes the words of every sentence", () => {
